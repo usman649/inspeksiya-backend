@@ -3,8 +3,10 @@ from __future__ import annotations
 import logging
 from typing import Any, Optional
 
-from core.controllers.controllers_serializer import ControllerDefaultResponseSerializer
-from core.utils import BackendPageNumberPagination
+from apps.core.controllers.controllers_serializer import (
+    ControllerDefaultResponseSerializer,
+)
+from apps.core.utils import BackendPageNumberPagination
 from rest_framework import status
 from rest_framework.response import Response
 

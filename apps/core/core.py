@@ -3,7 +3,7 @@ from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import PermissionDenied
 from rest_framework.views import APIView
 
-from apps.authorization.models import User
+from apps.authentication.models import User
 from apps.core.exceptions import InvalidObjectException, ObjectNotFoundException
 
 
