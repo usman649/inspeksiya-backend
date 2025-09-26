@@ -22,7 +22,7 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
         return instance
 
 
-class UserSerializerGet(serializers.ModelSerializer):
+class UserGetSerializer(serializers.ModelSerializer):
     class Meta:
         model = User
         fields = ("id", "username", "full_name", "role", "phone_number")
@@ -48,3 +48,8 @@ class UserLoginSerializer(serializers.Serializer):
             )
         attrs["user"] = user
         return attrs
+
+
+class TokenSerializer(serializers.Serializer):
+    access_token = serializers.CharField()
+    refresh_token = serializers.CharField()
