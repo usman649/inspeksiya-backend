@@ -35,16 +35,13 @@ class BuildingObject(CreatedUpdatedAbstractModel):
         HIGH_RISE = "high_rise", _("High_rise")
         OTHER = "other", _("Other")
 
-    class DocType(models.TextChoices):
-        VERDICT = "verdict", _("Verdict")
-        APZ = "apz", _("Apz")
-        PROJECT = "project", _("Project")
+    class BuildingObjectStatus(models.TextChoices):
+        PENDING = "pending", _("Pending")
+        IN_PROCESS = "in_process", _("In_process")
+        FINISHED = "finished", _("Finished")
 
     city = models.ForeignKey(City, on_delete=models.CASCADE)
-
     name = models.CharField(max_length=255)
-    doc_type = models.CharField(choices=DocType.choices, default=DocType.VERDICT)
-    file = models.FileField(upload_to="building_objects/")
     square = models.FloatField()
     storeys_number = models.PositiveIntegerField(default=0)
     building_object_type = models.CharField(choices=BuildingObjectType.choices, default=BuildingObjectType.GOVERNMENT)
@@ -52,12 +49,31 @@ class BuildingObject(CreatedUpdatedAbstractModel):
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
     address = models.CharField(max_length=255)
+    status = models.CharField(choices=BuildingObjectStatus.choices, default=BuildingObjectStatus.PENDING)
 
     def __str__(self):
         return self.name
 
     class Meta:
         ordering = ("-created_at",)
+
+class BuildingObjectFile(CreatedUpdatedAbstractModel):
+    class DocType(models.TextChoices):
+        VERDICT = "verdict", _("Verdict")
+        APZ = "apz", _("Apz")
+        PROJECT = "project", _("Project")
+        PLAN = "plan", _("Plan")
+
+    building_object = models.ForeignKey(BuildingObject, on_delete=models.CASCADE)
+    doc_type = models.CharField(choices=DocType.choices, default=DocType.VERDICT)
+    file = models.FileField(upload_to="building_objects/")
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        ordering = ("-created_at",)
+
 
 class BuildingObjectStatus(CreatedUpdatedAbstractModel):
     class BuildingObjectStatusType(models.TextChoices):
