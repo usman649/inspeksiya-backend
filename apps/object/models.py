@@ -35,9 +35,15 @@ class BuildingObject(CreatedUpdatedAbstractModel):
         HIGH_RISE = "high_rise", _("High_rise")
         OTHER = "other", _("Other")
 
+    class DocType(models.TextChoices):
+        VERDICT = "verdict", _("Verdict")
+        APZ = "apz", _("Apz")
+        PROJECT = "project", _("Project")
+
     city = models.ForeignKey(City, on_delete=models.CASCADE)
 
     name = models.CharField(max_length=255)
+    doc_type = models.CharField(choices=DocType.choices, default=DocType.VERDICT)
     file = models.FileField(upload_to="building_objects/")
     square = models.FloatField()
     storeys_number = models.PositiveIntegerField(default=0)
