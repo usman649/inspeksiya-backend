@@ -28,7 +28,9 @@ class BaseController:
     def execute(self, *args, **kwargs) -> Any:
         return self._execute(*args, **kwargs)
 
-    def get_response(self, data, *, context: dict = None, many: bool = False) -> dict:
+    def get_response(
+        self, data, *, context: dict = None, many: bool = False
+    ) -> Response:
 
         serializer = self.response_serializer_class(
             data=data, context=context or {}, many=many
