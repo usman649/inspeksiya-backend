@@ -67,6 +67,7 @@ class BuildingDetailSerializer(BuildingObjectShortSerializer):
     building_objects_status = BuildingObjectStatusSerializer(many=True, read_only=True)
     responsible_organizations = OrganizationSerializer(many=True, read_only=True)
     inspector = UserGetSerializer(read_only=True)
+    body_url = serializers.SerializerMethodField()
 
     class Meta(BuildingObjectShortSerializer.Meta):
         fields = BuildingObjectShortSerializer.Meta.fields + (
@@ -74,4 +75,27 @@ class BuildingDetailSerializer(BuildingObjectShortSerializer):
             "building_objects_status",
             "responsible_organizations",
             "inspector",
+            "body_url",
         )
+
+    def get_body_url(self, obj):
+        import requests
+
+        account = "res_qdn"
+        password = "B123qwe123B!B"
+        url = (
+            "http://176.96.243.245/StandardApiAction_login.action"
+            "?account={}&password={}"
+        ).format(account, password)
+        try:
+            response = requests.get(url, timeout=5)
+            data = response.json()
+            jsession = data.get("jsession")
+            devIdno = 3000185
+            return_url = (
+                "http://176.96.243.245/808gps/open/hls/index.html"
+                "?jsession={}&devIdno={}&lang=en"
+            ).format(jsession, devIdno)
+            return return_url
+        except Exception:
+            return None
