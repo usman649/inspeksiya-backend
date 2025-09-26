@@ -33,17 +33,19 @@ class BuildingObject(CreatedUpdatedAbstractModel):
         HOUSE = "house", _("House")
         RESIDENTAL_COMPLEX = "residental_complex", _("Residential_complex")
         HIGH_RISE = "high_rise", _("High_rise")
+        OTHER = "other", _("Other")
 
     city = models.ForeignKey(City, on_delete=models.CASCADE)
 
     name = models.CharField(max_length=255)
-    file = models.FileField(upload_to="media/building_objects/")
+    file = models.FileField(upload_to="building_objects/")
     square = models.FloatField()
     storeys_number = models.PositiveIntegerField(default=0)
     building_object_type = models.CharField(choices=BuildingObjectType.choices, default=BuildingObjectType.GOVERNMENT)
     building_type = models.CharField(choices=BuildingType.choices, default=BuildingType.HOUSE)
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
+    address = models.CharField(max_length=255)
 
     def __str__(self):
         return self.name
