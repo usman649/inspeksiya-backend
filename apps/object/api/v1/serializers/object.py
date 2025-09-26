@@ -91,7 +91,7 @@ class BuildingDetailSerializer(BuildingObjectShortSerializer):
             response = requests.get(url, timeout=5)
             data = response.json()
             jsession = data.get("jsession")
-            devIdno = 3000856
+            devIdno = 3000185
             return_url = (
                 "http://176.96.243.245/808gps/open/hls/index.html"
                 "?jsession={}&devIdno={}&lang=en"
