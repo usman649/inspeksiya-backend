@@ -63,9 +63,13 @@ class OrganizationSerializer(serializers.ModelSerializer):
 
 
 class BuildingDetailSerializer(BuildingObjectShortSerializer):
-    files = BuildingObjectFileSerializer(many=True, read_only=True)
-    building_objects_status = BuildingObjectStatusSerializer(many=True, read_only=True)
-    responsible_organizations = OrganizationSerializer(many=True, read_only=True)
+    files = BuildingObjectFileSerializer(source="files", many=True, read_only=True)
+    building_objects_status = BuildingObjectStatusSerializer(
+        source="building_objects_status", many=True, read_only=True
+    )
+    responsible_organizations = OrganizationSerializer(
+        source="responsible_organizations", many=True, read_only=True
+    )
     inspector = UserGetSerializer(read_only=True)
 
     class Meta(BuildingObjectShortSerializer.Meta):

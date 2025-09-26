@@ -75,7 +75,7 @@ class BuildingObjectFile(CreatedUpdatedAbstractModel):
         PLAN = "plan", _("Plan")
 
     building_object = models.ForeignKey(
-        "object.BuildingObject", on_delete=models.CASCADE
+        "object.BuildingObject", on_delete=models.CASCADE, related_name="files"
     )
     doc_type = models.CharField(choices=DocType.choices, default=DocType.VERDICT)
     file = models.FileField(upload_to="building_objects/")
@@ -95,7 +95,9 @@ class BuildingObjectStatus(CreatedUpdatedAbstractModel):
         FINISHED = "finished", _("Finished")
 
     building_object = models.ForeignKey(
-        "object.BuildingObject", on_delete=models.CASCADE
+        "object.BuildingObject",
+        on_delete=models.CASCADE,
+        related_name="building_objects_status",
     )
     name = models.CharField(max_length=255)
     status = models.CharField(
@@ -118,7 +120,9 @@ class Organization(CreatedUpdatedAbstractModel):
         PLANNER = "planner", _("Planner")
 
     building_object = models.ForeignKey(
-        "object.BuildingObject", on_delete=models.CASCADE
+        "object.BuildingObject",
+        on_delete=models.CASCADE,
+        related_name="responsible_organizations",
     )
     type = models.CharField(
         choices=OrganizationType.choices, default=OrganizationType.PLANNER
