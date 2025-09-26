@@ -1,3 +1,5 @@
+from django.contrib.auth.hashers import check_password, make_password, identify_hasher
+
 from apps.abstraction import CreatedUpdatedAbstractModel
 from django.db import models
 
@@ -29,3 +31,18 @@ class User(CreatedUpdatedAbstractModel):
     @property
     def is_authenticated(self):
         return self.is_active
+
+    def set_password(self, raw_password: str) -> None:
+        self.password = make_password(raw_password)
+
+    def check_password(self, raw_password: str) -> bool:
+        return check_password(raw_password, self.password)
+
+    def save(self, *args, **kwargs):
+        if self.password:
+            try:
+
+                identify_hasher(self.password)
+            except Exception:
+                self.set_password(self.password)
+        super().save(*args, **kwargs)
