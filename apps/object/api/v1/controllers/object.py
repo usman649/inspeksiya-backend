@@ -14,8 +14,8 @@ class BuildingListController(BaseController):
 
     def _execute(self, *args, **kwargs):
         building_objects = BuildingObject.objects.all()
-        return self.get_response(
-            building_objects, many=True, context={"request": self.request}
+        return self.get_paginated_response(
+            building_objects, context={"request": self.request}
         )
 
 

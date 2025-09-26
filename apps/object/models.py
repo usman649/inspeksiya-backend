@@ -81,7 +81,7 @@ class BuildingObjectFile(CreatedUpdatedAbstractModel):
     file = models.FileField(upload_to="building_objects/")
 
     def __str__(self):
-        return self.name
+        return self.doc_type
 
     class Meta:
         ordering = ("-created_at",)
