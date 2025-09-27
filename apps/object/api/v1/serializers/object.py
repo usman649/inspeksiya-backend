@@ -1,4 +1,6 @@
 from rest_framework import serializers
+
+from apps.authentication.models import User
 from apps.object.models import (
     BuildingObject,
     Region,
@@ -42,6 +44,18 @@ class BuildingObjectShortSerializer(serializers.ModelSerializer):
             "address",
             "status",
         )
+
+
+class BuildingObjectCreateUpdateSerializer(BuildingObjectShortSerializer):
+    city = serializers.PrimaryKeyRelatedField(
+        queryset=City.objects.all(),
+    )
+    inspector = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
+    )
+
+    class Meta(BuildingObjectShortSerializer.Meta):
+        fields = BuildingObjectShortSerializer.Meta.fields + ("inspector", "city")
 
 
 class BuildingObjectFileSerializer(serializers.ModelSerializer):
