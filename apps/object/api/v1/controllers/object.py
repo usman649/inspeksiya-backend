@@ -16,8 +16,7 @@ class BuildingListController(BaseController):
     def _execute(self, *args, **kwargs):
         building_objects = BuildingObject.objects.all()
         filterset = BuildingObjectFilter(self.request.query_params, queryset=building_objects)
-        if filterset.is_valid():
-            building_objects = filterset.qs
+        building_objects = filterset.qs
         return self.get_paginated_response(
             building_objects, context={"request": self.request}
         )
