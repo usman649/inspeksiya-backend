@@ -5,8 +5,9 @@ from drf_yasg import openapi
 from apps.core.core import APIViewObject
 from apps.object.api.v1.controllers.object import (
     BuildingListController,
-    BuildingDetailController,
+    BuildingCRUDController,
 )
+from apps.object.api.v1.serializers.object import BuildingDetailSerializer
 from apps.object.models import BuildingObject
 
 
@@ -56,13 +57,21 @@ class BuildingListAPIView(APIView):
                 description="Filter by status",
                 type=openapi.TYPE_STRING,
             ),
-        ]
+        ],
     )
     def get(self, request, *args, **kwargs):
         return BuildingListController(request=request).execute()
 
+    @auto_schema(
+        controller_map={201: BuildingCRUDController},
+        tags=["object"],
+        operation_description="Building Create",
+    )
+    def post(self, request, *args, **kwargs):
+        return BuildingListController(request=request).execute()
 
-class BuildingDetailAPIView(APIViewObject):
+
+class BuildingCRUDAPIView(APIViewObject):
     permission_classes = [
         IsAuthenticated,
     ]
@@ -70,11 +79,31 @@ class BuildingDetailAPIView(APIViewObject):
     lookup_field = "id"
 
     @auto_schema(
-        controller_map={200: BuildingDetailController},
+        controller_map={200: BuildingCRUDController},
         tags=["object"],
         operation_description="Building Detail",
     )
     def get(self, request, *args, **kwargs):
-        return BuildingDetailController(
+        return BuildingCRUDController(
+            request=request, building_object=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={200: BuildingDetailSerializer},
+        operation_description="Building Update",
+        tags=["object"],
+    )
+    def patch(self, request, *args, **kwargs):
+        return BuildingCRUDController(
+            request=request, building_object=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={204: BuildingDetailSerializer},
+        operation_description="Building Delete",
+        tags=["object"],
+    )
+    def delete(self, request, *args, **kwargs):
+        return BuildingCRUDController(
             request=request, building_object=self.get_object()
         ).execute()
