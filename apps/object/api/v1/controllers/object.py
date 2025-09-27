@@ -1,6 +1,7 @@
 from urllib.request import Request
 
 from apps.core.controllers import BaseController
+from apps.object.api.v1.filters.object_filter import BuildingObjectFilter
 from apps.object.api.v1.serializers.object import (
     BuildingObjectShortSerializer,
     BuildingDetailSerializer,
@@ -14,6 +15,8 @@ class BuildingListController(BaseController):
 
     def _execute(self, *args, **kwargs):
         building_objects = BuildingObject.objects.all()
+        filterset = BuildingObjectFilter(self.request.query_params, queryset=building_objects)
+        building_objects = filterset.qs
         return self.get_paginated_response(
             building_objects, context={"request": self.request}
         )
