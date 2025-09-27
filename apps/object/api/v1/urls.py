@@ -3,6 +3,6 @@ from apps.object.api.v1 import views
 
 
 urlpatterns = [
-    path("", views.BuildingListAPIView.as_view(), name="building-list"),
-    path("<int:id>/", views.BuildingCRUDAPIView.as_view(), name="building-detail"),
+    path("", views.FacilityListAPIView.as_view(), name="facility-list"),
+    path("<int:id>/", views.FacilityCRUDAPIView.as_view(), name="facility-detail"),
 ]
