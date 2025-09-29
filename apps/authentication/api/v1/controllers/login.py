@@ -1,3 +1,4 @@
+from apps.authentication.api.v1.filters.user_filter import UserFilter
 from drf_yasg.openapi import Response
 from rest_framework import status
 
@@ -54,5 +55,8 @@ class UserCreateListController(BaseCRUDController):
         )
 
     def get(self, *args, **kwargs) -> Response:
-        user = User.objects.all()
-        return self.get_response(user, many=True, context={"request": self.request})
+        users = User.objects.all()
+        filterset = UserFilter(self.request.query_params, queryset=users)
+        users = filterset.qs 
+        
+        return self.get_response(users, many=True, context={"request": self.request})
