@@ -31,7 +31,7 @@ class FacilityListController(BaseCRUDController):
             facility_objects, context={"request": self.request}
         )
 
-    def post(self, request, *args, **kwargs):
+    def post(self, *args, **kwargs):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         facility = serializer.save()
