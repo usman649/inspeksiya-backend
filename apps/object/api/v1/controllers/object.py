@@ -32,11 +32,11 @@ class FacilityListController(BaseCRUDController):
         )
 
     def post(self, request, *args, **kwargs):
-        serializer = self.serializer_class(data=request.data)
+        serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
-        building_object = serializer.save()
+        facility = serializer.save()
         return self.get_response_object(
-            building_object,
+            facility,
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
         )
