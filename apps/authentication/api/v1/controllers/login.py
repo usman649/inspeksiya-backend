@@ -6,8 +6,10 @@ from apps.authentication.api.v1.serializers.user import (
     UserLoginSerializer,
     TokenSerializer,
     UserGetSerializer,
+    UserSerializerCreateUpdate,
 )
-from apps.core.controllers import BaseController
+from apps.authentication.models import User
+from apps.core.controllers import BaseController, BaseCRUDController
 
 
 class UserLoginController(BaseController):
@@ -35,3 +37,22 @@ class UserMeController(BaseController):
             status_code=status.HTTP_200_OK,
             context={"request": self.request},
         )
+
+
+class UserCreateListController(BaseCRUDController):
+    response_serializer_class = UserGetSerializer
+    serializer_class = UserSerializerCreateUpdate
+
+    def post(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
+        serializer.is_valid(raise_exception=True)
+        user = serializer.save()
+        return self.get_response_object(
+            user, status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )
+
+    def get(self, *args, **kwargs) -> Response:
+        user = User.objects.all()
+        return self.get_response(user, many=True, context={"request": self.request})

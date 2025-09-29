@@ -6,8 +6,29 @@ from apps.core.core import APIViewObject
 from apps.authentication.api.v1.controllers.login import (
     UserLoginController,
     UserMeController,
+    UserCreateListController,
 )
 from apps.core.swagger import auto_schema
+
+
+class UserCreateListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={201: UserCreateListController},
+        tags=["User"],
+        operation_description="User Create",
+    )
+    def post(self, request, *args, **kwargs):
+        return UserCreateListController(request=request)
+
+    @auto_schema(
+        controller_map={200: UserCreateListController},
+        tags=["User"],
+        operation_description="User List",
+    )
+    def get(self, request, *args, **kwargs):
+        return UserCreateListController(request=request)
 
 
 class UserLoginAPIView(APIView):
