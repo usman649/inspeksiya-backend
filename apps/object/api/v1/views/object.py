@@ -6,9 +6,14 @@ from apps.core.core import APIViewObject
 from apps.object.api.v1.controllers.object import (
     FacilityListController,
     FacilityCRUDController,
+    OrganizationCreateController,
+    OrganizationUpdateDeleteController,
+    FacilityFileCreateController,
+    FacilityFileUpdateDeleteController,
+    FacilityStatusCreateController,
+    FacilityStatusUpdateDeleteController,
 )
-from apps.object.api.v1.serializers.object import FacilityDetailSerializer
-from apps.object.models import Facility
+from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
 
 
 class FacilityListAPIView(APIView):
@@ -18,7 +23,7 @@ class FacilityListAPIView(APIView):
 
     @auto_schema(
         controller_map={200: FacilityListController},
-        tags=["facility"],
+        tags=["Facility"],
         operation_description="Facility List",
         manual_parameters=[
             openapi.Parameter(
@@ -64,7 +69,7 @@ class FacilityListAPIView(APIView):
 
     @auto_schema(
         controller_map={201: FacilityCRUDController},
-        tags=["object"],
+        tags=["Facility Create"],
         operation_description="Facility Create",
     )
     def post(self, request, *args, **kwargs):
@@ -80,7 +85,7 @@ class FacilityCRUDAPIView(APIViewObject):
 
     @auto_schema(
         controller_map={200: FacilityCRUDController},
-        tags=["facility"],
+        tags=["Facility"],
         operation_description="Facility Detail",
     )
     def get(self, request, *args, **kwargs):
@@ -89,9 +94,9 @@ class FacilityCRUDAPIView(APIViewObject):
         ).execute()
 
     @auto_schema(
-        controller_map={200: FacilityDetailSerializer},
+        controller_map={200: FacilityCRUDController},
         operation_description="Facility Update",
-        tags=["object"],
+        tags=["Facility"],
     )
     def patch(self, request, *args, **kwargs):
         return FacilityCRUDController(
@@ -99,11 +104,144 @@ class FacilityCRUDAPIView(APIViewObject):
         ).execute()
 
     @auto_schema(
-        controller_map={204: FacilityDetailSerializer},
+        controller_map={204: FacilityCRUDController},
         operation_description="Facility Delete",
-        tags=["facility"],
+        tags=["Facility"],
     )
     def delete(self, request, *args, **kwargs):
         return FacilityCRUDController(
             request=request, facility=self.get_object()
+        ).execute()
+
+
+class FacilityOrganizationAPIView(APIViewObject):
+    permission_classes = [
+        IsAuthenticated,
+    ]
+    model = Facility
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={201: OrganizationCreateController},
+        tags=["Facility Create"],
+        operation_description="Create an organization responsible for Facility. "
+        "(ID - facility identifier)",
+    )
+    def post(self, request, *args, **kwargs):
+        return OrganizationCreateController(
+            request=request, facility_obj=self.get_object()
+        ).execute()
+
+
+class FacilityOrganizationUpdateDeleteAPIView(APIViewObject):
+    permission_classes = [
+        IsAuthenticated,
+    ]
+    model = Organization
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: OrganizationCreateController},
+        tags=["Organization"],
+        operation_description="Update an organization responsible for Facility."
+        "(ID - organization identifier)",
+    )
+    def patch(self, request, *args, **kwargs):
+        return OrganizationUpdateDeleteController(
+            request=request, organization_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={204: OrganizationCreateController},
+        tags=["Organization"],
+        operation_description="Delete organization",
+    )
+    def delete(self, request, *args, **kwargs):
+        return OrganizationUpdateDeleteController(
+            request=request, organization_obj=self.get_object()
+        ).execute()
+
+
+class FacilityFileCreateAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = Facility
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={201: FacilityFileCreateController},
+        tags=["Facility Create"],
+        operation_description="Facility File Create",
+    )
+    def post(self, request, *args, **kwargs):
+        return FacilityFileCreateController(
+            request=request, facility_obj=self.get_object()
+        ).execute()
+
+
+class FacilityFileUpdateDeleteAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = FacilityFile
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: FacilityFileUpdateDeleteController},
+        tags=["Facility File"],
+        operation_description="Facility File Update." "(ID - facility identifier)",
+    )
+    def patch(self, request, *args, **kwargs):
+        return FacilityFileUpdateDeleteController(
+            request=request, facility_file_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={204: FacilityFileUpdateDeleteController},
+        tags=["Facility File"],
+        operation_description="Facility File Delete." "(ID - facility identifier)",
+    )
+    def delete(self, request, *args, **kwargs):
+        return FacilityFileUpdateDeleteController(
+            request=request, facility_file_obj=self.get_object()
+        ).execute()
+
+
+class FacilityStatusCreateAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = Facility
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={201: FacilityStatusCreateController},
+        tags=["Facility Create"],
+        operation_description="Facility Status Create.(ID - facility identifier)",
+    )
+    def post(self, request, *args, **kwargs):
+        return FacilityStatusCreateController(
+            request=request, facility_obj=self.get_object()
+        ).execute()
+
+
+class FacilityStatusUpdateDeleteAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = FacilityStatus
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: FacilityStatusUpdateDeleteController},
+        tags=["Facility Status"],
+        operation_description="Facility Status Update.(ID - facility satus identifier)",
+    )
+    def patch(self, request, *args, **kwargs):
+        return FacilityStatusUpdateDeleteController(
+            request, facility_status_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        {204: FacilityStatusUpdateDeleteController},
+        tags=["Facility Status"],
+        operation_description="Facility Status Delete."
+        "(ID - facility status identifier)",
+    )
+    def delete(self, request, *args, **kwargs):
+        return FacilityStatusUpdateDeleteController(
+            request, facility_status_obj=self.get_object()
         ).execute()

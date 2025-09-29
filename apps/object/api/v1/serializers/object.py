@@ -64,10 +64,20 @@ class FacilityFileSerializer(serializers.ModelSerializer):
         fields = ("id", "file", "doc_type")
 
 
+class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
+    class Meta(FacilityFileSerializer.Meta):
+        fields = FacilityFileSerializer.Meta.fields + ("facility",)
+
+
 class FacilityStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = FacilityStatus
         fields = ("id", "status", "name", "start_date", "end_date")
+
+
+class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
+    class Meta(FacilityStatusSerializer.Meta):
+        fields = FacilityStatusSerializer.Meta.fields + ("facility",)
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
@@ -76,10 +86,19 @@ class OrganizationSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "type", "inn", "director_full_name", "address")
 
 
+class OrganizationCreateUpdateSerializer(OrganizationSerializer):
+    class Meta(OrganizationSerializer.Meta):
+        fields = OrganizationSerializer.Meta.fields + ("facility",)
+        read_only_fields = ("facility",)
+
+
 class FacilityDetailSerializer(FacilityShortSerializer):
     files = FacilityFileSerializer(many=True, read_only=True)
     facility_status = FacilityStatusSerializer(many=True, read_only=True)
-    responsible_organizations = OrganizationSerializer(many=True, read_only=True)
+    responsible_organizations = OrganizationSerializer(
+        many=True,
+        read_only=True,
+    )
     inspector = UserGetSerializer(read_only=True)
     body_url = serializers.SerializerMethodField()
 
