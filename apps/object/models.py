@@ -25,19 +25,19 @@ class City(CreatedUpdatedAbstractModel):
         ordering = ("-created_at",)
 
 
-class BuildingObject(CreatedUpdatedAbstractModel):
-    class BuildingObjectType(models.TextChoices):
+class Facility(CreatedUpdatedAbstractModel):
+    class FacilityOwnership(models.TextChoices):
         GOVERNMENT = "government", _("Government")
         PRIVATE = "private", _("Private")
 
-    class BuildingType(models.TextChoices):
+    class FacilityType(models.TextChoices):
         SCHOOL = "school", _("School")
         HOUSE = "house", _("House")
         RESIDENTAL_COMPLEX = "residental_complex", _("Residential_complex")
         HIGH_RISE = "high_rise", _("High_rise")
         OTHER = "other", _("Other")
 
-    class BuildingObjectStatus(models.TextChoices):
+    class FacilityStage(models.TextChoices):
         PENDING = "pending", _("Pending")
         IN_PROCESS = "in_process", _("In_process")
         FINISHED = "finished", _("Finished")
@@ -47,17 +47,17 @@ class BuildingObject(CreatedUpdatedAbstractModel):
     name = models.CharField(max_length=255)
     square = models.FloatField()
     storeys_number = models.PositiveIntegerField(default=0)
-    building_object_type = models.CharField(
-        choices=BuildingObjectType.choices, default=BuildingObjectType.GOVERNMENT
+    facility_ownership = models.CharField(
+        choices=FacilityOwnership.choices, default=FacilityOwnership.GOVERNMENT
     )
-    building_type = models.CharField(
-        choices=BuildingType.choices, default=BuildingType.HOUSE
+    facility_type = models.CharField(
+        choices=FacilityType.choices, default=FacilityType.HOUSE
     )
     latitude = models.FloatField(default=0.0)
     longitude = models.FloatField(default=0.0)
     address = models.CharField(max_length=255)
     status = models.CharField(
-        choices=BuildingObjectStatus.choices, default=BuildingObjectStatus.PENDING
+        choices=FacilityStage.choices, default=FacilityStage.PENDING
     )
 
     def __str__(self):
@@ -67,18 +67,18 @@ class BuildingObject(CreatedUpdatedAbstractModel):
         ordering = ("-created_at",)
 
 
-class BuildingObjectFile(CreatedUpdatedAbstractModel):
+class FacilityFile(CreatedUpdatedAbstractModel):
     class DocType(models.TextChoices):
         VERDICT = "verdict", _("Verdict")
         APZ = "apz", _("Apz")
         PROJECT = "project", _("Project")
         PLAN = "plan", _("Plan")
 
-    building_object = models.ForeignKey(
-        "object.BuildingObject", on_delete=models.CASCADE, related_name="files"
+    facility = models.ForeignKey(
+        "object.Facility", on_delete=models.CASCADE, related_name="files"
     )
     doc_type = models.CharField(choices=DocType.choices, default=DocType.VERDICT)
-    file = models.FileField(upload_to="building_objects/")
+    file = models.FileField(upload_to="facility/")
 
     def __str__(self):
         return self.doc_type
@@ -87,22 +87,22 @@ class BuildingObjectFile(CreatedUpdatedAbstractModel):
         ordering = ("-created_at",)
 
 
-class BuildingObjectStatus(CreatedUpdatedAbstractModel):
-    class BuildingObjectStatusType(models.TextChoices):
+class FacilityStatus(CreatedUpdatedAbstractModel):
+    class FacilityStatusType(models.TextChoices):
         PENDING = "pending", _("Pending")
         IN_PROCESS = "in_process", _("In_process")
         DELAY = "delay", _("Delay")
         FINISHED = "finished", _("Finished")
 
-    building_object = models.ForeignKey(
-        "object.BuildingObject",
+    facility = models.ForeignKey(
+        "object.Facility",
         on_delete=models.CASCADE,
-        related_name="building_objects_status",
+        related_name="facility_status",
     )
     name = models.CharField(max_length=255)
     status = models.CharField(
-        choices=BuildingObjectStatusType.choices,
-        default=BuildingObjectStatusType.PENDING,
+        choices=FacilityStatusType.choices,
+        default=FacilityStatusType.PENDING,
     )
     start_date = models.DateField()
     end_date = models.DateField()
@@ -119,8 +119,8 @@ class Organization(CreatedUpdatedAbstractModel):
         BUILDING = "building", _("Building")
         PLANNER = "planner", _("Planner")
 
-    building_object = models.ForeignKey(
-        "object.BuildingObject",
+    facility = models.ForeignKey(
+        "object.Facility",
         on_delete=models.CASCADE,
         related_name="responsible_organizations",
     )

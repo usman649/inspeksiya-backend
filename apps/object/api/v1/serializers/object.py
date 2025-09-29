@@ -2,11 +2,11 @@ from rest_framework import serializers
 
 from apps.authentication.models import User
 from apps.object.models import (
-    BuildingObject,
+    Facility,
     Region,
     City,
-    BuildingObjectFile,
-    BuildingObjectStatus,
+    FacilityFile,
+    FacilityStatus,
     Organization,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
@@ -26,19 +26,19 @@ class CitySerializer(serializers.ModelSerializer):
         fields = ("id", "name", "region")
 
 
-class BuildingObjectShortSerializer(serializers.ModelSerializer):
+class FacilityShortSerializer(serializers.ModelSerializer):
     city = CitySerializer(read_only=True)
 
     class Meta:
-        model = BuildingObject
+        model = Facility
         fields = (
             "id",
             "city",
             "name",
             "square",
             "storeys_number",
-            "building_object_type",
-            "building_type",
+            "facility_ownership",
+            "facility_type",
             "latitude",
             "longitude",
             "address",
@@ -46,7 +46,7 @@ class BuildingObjectShortSerializer(serializers.ModelSerializer):
         )
 
 
-class BuildingObjectCreateUpdateSerializer(BuildingObjectShortSerializer):
+class FacilityCreateUpdateSerializer(FacilityShortSerializer):
     city = serializers.PrimaryKeyRelatedField(
         queryset=City.objects.all(),
     )
@@ -54,19 +54,19 @@ class BuildingObjectCreateUpdateSerializer(BuildingObjectShortSerializer):
         queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
     )
 
-    class Meta(BuildingObjectShortSerializer.Meta):
-        fields = BuildingObjectShortSerializer.Meta.fields + ("inspector", "city")
+    class Meta(FacilityShortSerializer.Meta):
+        fields = FacilityShortSerializer.Meta.fields + ("inspector", "city")
 
 
-class BuildingObjectFileSerializer(serializers.ModelSerializer):
+class FacilityFileSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BuildingObjectFile
+        model = FacilityFile
         fields = ("id", "file", "doc_type")
 
 
-class BuildingObjectStatusSerializer(serializers.ModelSerializer):
+class FacilityStatusSerializer(serializers.ModelSerializer):
     class Meta:
-        model = BuildingObjectStatus
+        model = FacilityStatus
         fields = ("id", "status", "name", "start_date", "end_date")
 
 
@@ -76,17 +76,17 @@ class OrganizationSerializer(serializers.ModelSerializer):
         fields = ("id", "name", "type", "inn", "director_full_name", "address")
 
 
-class BuildingDetailSerializer(BuildingObjectShortSerializer):
-    files = BuildingObjectFileSerializer(many=True, read_only=True)
-    building_objects_status = BuildingObjectStatusSerializer(many=True, read_only=True)
+class FacilityDetailSerializer(FacilityShortSerializer):
+    files = FacilityFileSerializer(many=True, read_only=True)
+    facility_status = FacilityStatusSerializer(many=True, read_only=True)
     responsible_organizations = OrganizationSerializer(many=True, read_only=True)
     inspector = UserGetSerializer(read_only=True)
     body_url = serializers.SerializerMethodField()
 
-    class Meta(BuildingObjectShortSerializer.Meta):
-        fields = BuildingObjectShortSerializer.Meta.fields + (
+    class Meta(FacilityShortSerializer.Meta):
+        fields = FacilityShortSerializer.Meta.fields + (
             "files",
-            "building_objects_status",
+            "facility_status",
             "responsible_organizations",
             "inspector",
             "body_url",

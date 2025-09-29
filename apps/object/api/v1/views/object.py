@@ -4,22 +4,22 @@ from apps.core.swagger import auto_schema
 from drf_yasg import openapi
 from apps.core.core import APIViewObject
 from apps.object.api.v1.controllers.object import (
-    BuildingListController,
-    BuildingCRUDController,
+    FacilityListController,
+    FacilityCRUDController,
 )
-from apps.object.api.v1.serializers.object import BuildingDetailSerializer
-from apps.object.models import BuildingObject
+from apps.object.api.v1.serializers.object import FacilityDetailSerializer
+from apps.object.models import Facility
 
 
-class BuildingListAPIView(APIView):
+class FacilityListAPIView(APIView):
     permission_classes = [
         IsAuthenticated,
     ]
 
     @auto_schema(
-        controller_map={200: BuildingListController},
-        tags=["object"],
-        operation_description="Building List",
+        controller_map={200: FacilityListController},
+        tags=["facility"],
+        operation_description="Facility List",
         manual_parameters=[
             openapi.Parameter(
                 name="inspector",
@@ -40,15 +40,15 @@ class BuildingListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
-                name="building_object_type",
+                name="facility_ownership",
                 in_=openapi.IN_QUERY,
-                description="Filter by building object type",
+                description="Filter by facility ownership",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
-                name="building_type",
+                name="facility_type",
                 in_=openapi.IN_QUERY,
-                description="Filter by building type",
+                description="Filter by facility type",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
@@ -60,50 +60,50 @@ class BuildingListAPIView(APIView):
         ],
     )
     def get(self, request, *args, **kwargs):
-        return BuildingListController(request=request).execute()
+        return FacilityListController(request=request).execute()
 
     @auto_schema(
-        controller_map={201: BuildingCRUDController},
+        controller_map={201: FacilityCRUDController},
         tags=["object"],
-        operation_description="Building Create",
+        operation_description="Facility Create",
     )
     def post(self, request, *args, **kwargs):
-        return BuildingListController(request=request).execute()
+        return FacilityListController(request=request).execute()
 
 
-class BuildingCRUDAPIView(APIViewObject):
+class FacilityCRUDAPIView(APIViewObject):
     permission_classes = [
         IsAuthenticated,
     ]
-    model = BuildingObject
+    model = Facility
     lookup_field = "id"
 
     @auto_schema(
-        controller_map={200: BuildingCRUDController},
-        tags=["object"],
-        operation_description="Building Detail",
+        controller_map={200: FacilityCRUDController},
+        tags=["facility"],
+        operation_description="Facility Detail",
     )
     def get(self, request, *args, **kwargs):
-        return BuildingCRUDController(
-            request=request, building_object=self.get_object()
+        return FacilityCRUDController(
+            request=request, facility=self.get_object()
         ).execute()
 
     @auto_schema(
-        controller_map={200: BuildingDetailSerializer},
-        operation_description="Building Update",
+        controller_map={200: FacilityDetailSerializer},
+        operation_description="Facility Update",
         tags=["object"],
     )
     def patch(self, request, *args, **kwargs):
-        return BuildingCRUDController(
-            request=request, building_object=self.get_object()
+        return FacilityCRUDController(
+            request=request, facility=self.get_object()
         ).execute()
 
     @auto_schema(
-        controller_map={204: BuildingDetailSerializer},
-        operation_description="Building Delete",
-        tags=["object"],
+        controller_map={204: FacilityDetailSerializer},
+        operation_description="Facility Delete",
+        tags=["facility"],
     )
     def delete(self, request, *args, **kwargs):
-        return BuildingCRUDController(
-            request=request, building_object=self.get_object()
+        return FacilityCRUDController(
+            request=request, facility=self.get_object()
         ).execute()

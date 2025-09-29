@@ -4,9 +4,9 @@ from apps.object.models import (
     City,
     Region,
     Organization,
-    BuildingObject,
-    BuildingObjectFile,
-    BuildingObjectStatus,
+    Facility,
+    FacilityFile,
+    FacilityStatus,
 )
 
 
@@ -33,32 +33,32 @@ class CityAdmin(admin.ModelAdmin):
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
     list_display = ["id", "name", "type", "address", "director_full_name"]
-    search_fields = ["name", "building_object__name", "director_full_name"]
-    raw_id_fields = ["building_object"]
+    search_fields = ["name", "facility__name", "director_full_name"]
+    raw_id_fields = ["facility"]
 
 
-@admin.register(BuildingObjectFile)
-class BuildingObjectFileAdmin(admin.ModelAdmin):
+@admin.register(FacilityFile)
+class FacilityFileAdmin(admin.ModelAdmin):
     list_display = ["id", "doc_type"]
-    search_fields = ["doc_type", "building_object__name"]
-    raw_id_fields = ["building_object"]
+    search_fields = ["doc_type", "facility__name"]
+    raw_id_fields = ["facility"]
 
 
-@admin.register(BuildingObjectStatus)
-class BuildingObjectStatusAdmin(admin.ModelAdmin):
+@admin.register(FacilityStatus)
+class FacilityStatusAdmin(admin.ModelAdmin):
     list_display = ["id", "status", "name"]
-    search_fields = ["name", "building_object__name"]
+    search_fields = ["name", "facility__name"]
     list_filter = ["status"]
-    raw_id_fields = ["building_object"]
+    raw_id_fields = ["facility"]
 
 
-class BuildingObjectStatusTabularInline(admin.TabularInline):
-    model = BuildingObjectStatus
+class FacilityStatusTabularInline(admin.TabularInline):
+    model = FacilityStatus
     extra = 0
 
 
-class BuildingObjectFileTabularInline(admin.TabularInline):
-    model = BuildingObjectFile
+class FacilityFileTabularInline(admin.TabularInline):
+    model = FacilityFile
     extra = 0
 
 
@@ -67,23 +67,23 @@ class OrganizationTabularInline(admin.TabularInline):
     extra = 0
 
 
-@admin.register(BuildingObject)
-class BuildingObjectAdmin(admin.ModelAdmin):
+@admin.register(Facility)
+class FacilityAdmin(admin.ModelAdmin):
     list_display = [
         "id",
         "name",
         "square",
         "storeys_number",
-        "building_object_type",
-        "building_type",
+        "facility_ownership",
+        "facility_type",
         "address",
         "status",
     ]
     search_fields = ["name", "address"]
-    list_filter = ["status", "building_object_type", "building_type"]
+    list_filter = ["status", "facility_ownership", "facility_type"]
     raw_id_fields = ["city", "inspector"]
     inlines = [
-        BuildingObjectStatusTabularInline,
-        BuildingObjectFileTabularInline,
+        FacilityStatusTabularInline,
+        FacilityFileTabularInline,
         OrganizationTabularInline,
     ]

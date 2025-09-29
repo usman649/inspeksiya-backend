@@ -3,28 +3,28 @@ from urllib.request import Request
 from rest_framework import status
 
 from apps.core.controllers import BaseCRUDController
-from apps.object.api.v1.filters.object_filter import BuildingObjectFilter
+from apps.object.api.v1.filters.object_filter import FacilityFilter
 from apps.object.api.v1.serializers.object import (
-    BuildingObjectShortSerializer,
-    BuildingDetailSerializer,
-    BuildingObjectCreateUpdateSerializer,
+    FacilityShortSerializer,
+    FacilityDetailSerializer,
+    FacilityCreateUpdateSerializer,
 )
-from apps.object.models import BuildingObject
+from apps.object.models import Facility
 from rest_framework.response import Response
 
 
-class BuildingListController(BaseCRUDController):
-    response_serializer_class = BuildingObjectShortSerializer
-    serializer_class = BuildingObjectCreateUpdateSerializer
+class FacilityListController(BaseCRUDController):
+    response_serializer_class = FacilityShortSerializer
+    serializer_class = FacilityCreateUpdateSerializer
 
     def get(self, *args, **kwargs):
-        building_objects = BuildingObject.objects.all()
-        filterset = BuildingObjectFilter(
-            self.request.query_params, queryset=building_objects
+        facility_objects = Facility.objects.all()
+        filterset = FacilityFilter(
+            self.request.query_params, queryset=facility_objects
         )
-        building_objects = filterset.qs
+        facility_objects = filterset.qs
         return self.get_paginated_response(
-            building_objects, context={"request": self.request}
+            facility_objects, context={"request": self.request}
         )
 
     def post(self, request, *args, **kwargs):
@@ -38,22 +38,22 @@ class BuildingListController(BaseCRUDController):
         )
 
 
-class BuildingCRUDController(BaseCRUDController):
-    response_serializer_class = BuildingDetailSerializer
-    serializer_class = BuildingObjectCreateUpdateSerializer
+class FacilityCRUDController(BaseCRUDController):
+    response_serializer_class = FacilityDetailSerializer
+    serializer_class = FacilityCreateUpdateSerializer
 
-    def __init__(self, request: Request, building_object: BuildingObject):
+    def __init__(self, request: Request, facility: Facility):
         super().__init__(request)
-        self.building_object = building_object
+        self.facility = facility
 
     def get(self, *args, **kwargs) -> Response:
         return self.get_response_object(
-            self.building_object, context={"request": self.request}
+            self.facility, context={"request": self.request}
         )
 
     def patch(self, *args, **kwargs) -> Response:
-        serializer = BuildingObjectCreateUpdateSerializer(
-            instance=self.building_object,
+        serializer = FacilityCreateUpdateSerializer(
+            instance=self.facility,
             data=self.request.data,
             context={"request": self.request},
             partial=True,
@@ -61,11 +61,11 @@ class BuildingCRUDController(BaseCRUDController):
         serializer.is_valid(raise_exception=True)
         serializer.save()
         return self.get_response_object(
-            self.building_object, context={"request": self.request}
+            self.facility, context={"request": self.request}
         )
 
     def delete(self, *args, **kwargs) -> Response:
-        self.building_object.delete()
+        self.facility.delete()
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
