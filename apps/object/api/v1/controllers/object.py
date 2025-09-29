@@ -2,14 +2,20 @@ from urllib.request import Request
 
 from rest_framework import status
 
-from apps.core.controllers import BaseCRUDController
+from apps.core.controllers import BaseCRUDController, BaseController
 from apps.object.api.v1.filters.object_filter import FacilityFilter
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
     FacilityDetailSerializer,
     FacilityCreateUpdateSerializer,
+    OrganizationSerializer,
+    OrganizationCreateUpdateSerializer,
+    FacilityFileSerializer,
+    FacilityFileSerializerCreateUpdateSerializer,
+    FacilityStatusSerializer,
+    FacilityStatusCreateUpdateSerializer,
 )
-from apps.object.models import Facility
+from apps.object.models import Facility, Organization, FacilityFile
 from rest_framework.response import Response
 
 
@@ -19,9 +25,7 @@ class FacilityListController(BaseCRUDController):
 
     def get(self, *args, **kwargs):
         facility_objects = Facility.objects.all()
-        filterset = FacilityFilter(
-            self.request.query_params, queryset=facility_objects
-        )
+        filterset = FacilityFilter(self.request.query_params, queryset=facility_objects)
         facility_objects = filterset.qs
         return self.get_paginated_response(
             facility_objects, context={"request": self.request}
@@ -69,3 +73,144 @@ class FacilityCRUDController(BaseCRUDController):
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
+
+
+class OrganizationCreateController(BaseController):
+    response_serializer_class = OrganizationSerializer
+    serializer_class = OrganizationCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_obj: Facility):
+        super().__init__(request)
+        self.facility_obj = facility_obj
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        organization = serializer.save(facility=self.facility_obj)
+        return self.get_response_object(
+            organization,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": self.request},
+        )
+
+
+class OrganizationUpdateDeleteController(BaseCRUDController):
+    response_serializer_class = OrganizationSerializer
+    serializer_class = OrganizationCreateUpdateSerializer
+
+    def __init__(self, request: Request, organization_obj: Organization):
+        super().__init__(request)
+        self.organization_obj = organization_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(
+            data=self.request.data,
+            instance=self.organization_obj,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        organization = serializer.save()
+        return self.get_response_object(
+            organization,
+            status_code=status.HTTP_200_OK,
+            context={"request": self.request},
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        self.organization_obj.delete()
+        return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class FacilityFileCreateController(BaseController):
+    response_serializer_class = FacilityFileSerializer
+    serializer_class = FacilityFileSerializerCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_obj: Facility):
+        super().__init__(request)
+        self.facility_obj = facility_obj
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        facility_file = serializer.save(facility=self.facility_obj)
+        return self.get_response_object(
+            facility_file,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": self.request},
+        )
+
+
+class FacilityFileUpdateDeleteController(BaseCRUDController):
+    response_serializer_class = FacilityFileSerializer
+    serializer_class = FacilityFileSerializerCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_file_obj: FacilityFile):
+        super().__init__(request)
+        self.facility_file_obj = facility_file_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(
+            data=self.request.data,
+            instance=self.facility_file_obj,
+            partial=True,
+            context={"request": self.request},
+        )
+        serializer.is_valid(raise_exception=True)
+        facility_file = serializer.save()
+        return self.get_response_object(
+            facility_file,
+            status_code=status.HTTP_200_OK,
+            context={"request": self.request},
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        self.facility_file_obj.delete()
+        return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class FacilityStatusCreateController(BaseController):
+    response_serializer_class = FacilityStatusSerializer
+    serializer_class = FacilityStatusCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_obj: Facility):
+        super().__init__(request)
+        self.facility_obj = facility_obj
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        facility_status = serializer.save(facility=self.facility_obj)
+        return self.get_response_object(
+            facility_status,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": self.request},
+        )
+
+
+class FacilityStatusUpdateDeleteController(BaseCRUDController):
+    response_serializer_class = FacilityStatusSerializer
+    serializer_class = FacilityStatusCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_status_obj: Facility):
+        super().__init__(request)
+        self.facility_status_obj = facility_status_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(
+            data=self.request.data,
+            instance=self.facility_status_obj,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        facility_status = serializer.save()
+        return self.get_response_object(
+            facility_status,
+            status_code=status.HTTP_200_OK,
+            context={"request": self.request},
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        self.facility_status_obj.delete()
+        return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)

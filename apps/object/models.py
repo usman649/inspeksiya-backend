@@ -123,7 +123,8 @@ class Organization(CreatedUpdatedAbstractModel):
         "object.Facility",
         on_delete=models.CASCADE,
         related_name="responsible_organizations",
-        blank=True, null=True
+        blank=True,
+        null=True,
     )
     type = models.CharField(
         choices=OrganizationType.choices, default=OrganizationType.PLANNER
@@ -140,20 +141,20 @@ class Organization(CreatedUpdatedAbstractModel):
         return self.name
 
     class Meta:
-        ordering = ("-created_at",) 
+        ordering = ("-created_at",)
 
 
 class BodyCamera(CreatedUpdatedAbstractModel):
-    inspector = models.OneToOneField("authentication.User", on_delete=models.SET_NULL, null=True, related_name="inspector_body_cam")
+    inspector = models.OneToOneField(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="inspector_body_cam",
+    )
     device_no = models.PositiveIntegerField()
 
     def __str__(self):
         return str(self.device_no)
-    
+
     class Meta:
         ordering = ("-created_at",)
-
-    
-
-
-
