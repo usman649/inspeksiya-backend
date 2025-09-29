@@ -123,6 +123,7 @@ class Organization(CreatedUpdatedAbstractModel):
         "object.Facility",
         on_delete=models.CASCADE,
         related_name="responsible_organizations",
+        blank=True, null=True
     )
     type = models.CharField(
         choices=OrganizationType.choices, default=OrganizationType.PLANNER
