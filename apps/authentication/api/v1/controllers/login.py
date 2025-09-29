@@ -59,4 +59,4 @@ class UserCreateListController(BaseCRUDController):
         filterset = UserFilter(self.request.query_params, queryset=users)
         users = filterset.qs
 
-        return self.get_response(users, many=True, context={"request": self.request})
+        return self.get_paginated_response(users, context={"request": self.request})
