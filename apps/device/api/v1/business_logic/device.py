@@ -1,0 +1,28 @@
+import requests
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+class DeviceBusinessLogic:
+    @staticmethod
+    def login_service():
+        account = os.getenv("USERNAME")
+        password = os.getenv("PASSWORD")
+        url = (
+            f"{os.getenv("BASE_URL", "")}StandardApiAction_login.action"
+            "?account={}&password={}"
+        ).format(account, password)
+        response = requests.get(url, timeout=5)
+        data = response.json()
+        jsession = data.get("jsession")
+        return jsession
+
+    @staticmethod
+    def locations_service(jsession):
+        return_data = (
+            "{}StandardApiAction_vehicleStatus.action?jsession={}"
+        ).format(os.getenv("BASE_URL", ""), jsession)
+        response = requests.get(url=return_data).json()
+        response_data = response.get("infos")
+        return response_data
