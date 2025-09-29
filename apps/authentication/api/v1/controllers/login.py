@@ -57,6 +57,6 @@ class UserCreateListController(BaseCRUDController):
     def get(self, *args, **kwargs) -> Response:
         users = User.objects.all()
         filterset = UserFilter(self.request.query_params, queryset=users)
-        users = filterset.qs 
-        
+        users = filterset.qs
+
         return self.get_response(users, many=True, context={"request": self.request})

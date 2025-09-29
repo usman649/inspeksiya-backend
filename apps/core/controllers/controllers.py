@@ -29,14 +29,18 @@ class BaseController:
         return self._execute(*args, **kwargs)
 
     def get_response(
-        self, data, *, context: dict = None, many: bool = False
+        self,
+        obj,
+        *,
+        context: dict = None,
+        many: bool = False,
+        status_code: int = status.HTTP_200_OK,
     ) -> Response:
 
         serializer = self.response_serializer_class(
-            data=data, context=context or {}, many=many
+            obj, context=context or {}, many=many
         )
-        serializer.is_valid(raise_exception=True)
-        return serializer.data
+        return Response(serializer.data, status=status_code)
 
     def get_response_object(
         self, obj=None, *, context: dict = None, status_code: int = status.HTTP_200_OK
