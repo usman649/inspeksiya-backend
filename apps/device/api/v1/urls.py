@@ -4,5 +4,10 @@ from apps.device.api.v1 import views
 
 urlpatterns = [
     path("", views.BodyCameraListAPIView.as_view(), name="body-camera-list"),
-    path("stream/", views.BodyCameraCRUDAPIVIew.as_view(), name="body-camera-crud"),
+    path("stream/", views.BodyCameraStreamAPIView.as_view(), name="body-camera-stream"),
+    path(
+        "tracking/",
+        views.BodyCameraTrackingAPIView.as_view(),
+        name="body-camera-tracking",
+    ),
 ]

@@ -2,6 +2,19 @@ from rest_framework import serializers
 from apps.device.models import BodyCamera
 
 
+class BodyCameraTrackingSerializer(serializers.Serializer):
+    device_no = serializers.CharField(source="id")
+    latitude = serializers.CharField(source="mlat")
+    longitude = serializers.CharField(source="mlng")
+    gps_last_upload = serializers.CharField(source="gt")
+    owner_name = serializers.CharField(source="abbr")
+    speed = serializers.SerializerMethodField()
+
+    def get_speed(self, obj):
+        sp = obj.get("sp") or 0
+        return int(sp / 10)
+
+
 class BodyCameraStreamSerializer(serializers.Serializer):
     request_type = serializers.IntegerField()
     channel_number = serializers.IntegerField()

@@ -2,8 +2,9 @@ from apps.device.api.v1.serializers import (
     BodyCameraSerializer,
     BodyCameraCreateUpdateSerializer,
     BodyCameraStreamSerializer,
+    BodyCameraTrackingSerializer,
 )
-from apps.core.controllers import BaseCRUDController
+from apps.core.controllers import BaseCRUDController, BaseController
 from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
@@ -33,10 +34,10 @@ class BodyCameraCreateListController(BaseCRUDController):
         )
 
 
-class BodyCameraCRUDController(BaseCRUDController):
+class BodyCameraStreamController(BaseController):
     response_serializer_class = BodyCameraStreamSerializer
 
-    def get(self, *args, **kwargs):
+    def _execute(self, *args, **kwargs):
         jsession = DeviceBusinessLogic.login_service()
         response_data = {
             "jsession": jsession,
@@ -50,4 +51,19 @@ class BodyCameraCRUDController(BaseCRUDController):
             response_data,
             context={"request": self.request},
             status_code=status.HTTP_200_OK,
+        )
+
+
+class BodyCameraTrackingController(BaseCRUDController):
+    response_serializer_class = BodyCameraTrackingSerializer
+
+    def _execute(self, *args, **kwargs):
+        params = self.request.query_params
+        response_data = DeviceBusinessLogic.tracking_service(
+            device_no=params.get("device_no"),
+            start_time=params.get("start_time"),
+            end_time=params.get("end_time"),
+        )
+        return self.get_response(
+            response_data, many=True, context={"request": self.request}
         )

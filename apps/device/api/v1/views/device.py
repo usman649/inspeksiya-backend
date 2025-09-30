@@ -2,9 +2,11 @@ from rest_framework.views import APIView
 from rest_framework.permissions import IsAuthenticated
 from apps.device.api.v1.controllers.device import (
     BodyCameraCreateListController,
-    BodyCameraCRUDController,
+    BodyCameraStreamController,
+    BodyCameraTrackingController,
 )
 from apps.core.swagger import auto_schema
+from drf_yasg import openapi
 
 
 class BodyCameraListAPIView(APIView):
@@ -28,13 +30,45 @@ class BodyCameraListAPIView(APIView):
         return BodyCameraCreateListController(request=request).execute()
 
 
-class BodyCameraCRUDAPIVIew(APIView):
+class BodyCameraStreamAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     @auto_schema(
-        controller_map={200: BodyCameraCRUDController},
+        controller_map={200: BodyCameraStreamController},
         tags=["BodyCamera"],
-        operation_descriptino="BodyCamera Detail",
+        operation_descriptino="BodyCamera Stream",
     )
     def get(self, request, *args, **kwargs):
-        return BodyCameraCRUDController(request=request).execute()
+        return BodyCameraStreamController(request=request).execute()
+
+
+class BodyCameraTrackingAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={200: BodyCameraTrackingController},
+        tags=["BodyCamera"],
+        operation_description="BodyCamera Tracking",
+        manual_parameters=[
+            openapi.Parameter(
+                name="device_no",
+                in_=openapi.IN_QUERY,
+                description="Device number",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="start_time",
+                in_=openapi.IN_QUERY,
+                description="Body camera tracking start time",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="end_time",
+                in_=openapi.IN_QUERY,
+                description="Body camera tracking ent time",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return BodyCameraTrackingController(request=request).execute()
