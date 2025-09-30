@@ -17,6 +17,7 @@ SECRET_KEY = os.getenv(
     "django-insecure-tc_2ej06a_gxi!ws+n-(ou!!*=#fhtio$qxb#yhsiq1o30ex_p",
 )
 
+SERVER_IP_ADDRESS = os.getenv("SERVER_IP_ADDRESS", "")
 
 DEBUG = bool(int(os.getenv("DEBUG", 1)))
 
@@ -37,7 +38,7 @@ INSTALLED_APPS = [
     "apps.admin_panel",
     "apps.authentication",
     "apps.object",
-    "apps.device"
+    "apps.device",
 ]
 
 MIDDLEWARE = [
