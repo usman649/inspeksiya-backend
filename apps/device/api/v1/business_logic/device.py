@@ -27,3 +27,13 @@ class DeviceBusinessLogic:
         response = requests.get(url=return_data).json()
         response_data = response.get("infos")
         return response_data
+
+    @staticmethod
+    def tracking_service(device_no, start_time, end_time):
+        return_data = (
+            "{}StandardApiAction_queryTrackDetail.action?devIdno={}"
+            "&begintime={}&endtime={}"
+        ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
+        response = requests.get(url=return_data).json()
+        response_data = response.get("tracks")
+        return response_data
