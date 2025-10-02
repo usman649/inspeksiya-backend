@@ -8,6 +8,13 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
 )
+from apps.device.models import BodyCamera
+
+
+@admin.register(BodyCamera)
+class BodyCameraAdmin(admin.ModelAdmin):
+    list_display = ["id", "inspector", "device_no"]
+    search_fields = ["device_no"]
 
 
 @admin.register(User)
