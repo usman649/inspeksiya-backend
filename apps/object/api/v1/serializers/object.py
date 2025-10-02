@@ -78,6 +78,7 @@ class FacilityFileSerializer(serializers.ModelSerializer):
 class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
     class Meta(FacilityFileSerializer.Meta):
         fields = FacilityFileSerializer.Meta.fields + ("facility",)
+        read_only_fields = ("facility",)
 
 
 class FacilityStatusSerializer(serializers.ModelSerializer):
@@ -89,6 +90,7 @@ class FacilityStatusSerializer(serializers.ModelSerializer):
 class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
     class Meta(FacilityStatusSerializer.Meta):
         fields = FacilityStatusSerializer.Meta.fields + ("facility",)
+        read_only_fields = ("facility",)
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
