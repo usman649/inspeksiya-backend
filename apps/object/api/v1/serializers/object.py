@@ -49,8 +49,8 @@ class FacilityShortSerializer(serializers.ModelSerializer):
 class FacilityMapSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
-    square = serializers.FloatField()
-    storeys_number = serializers.FloatField()
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
