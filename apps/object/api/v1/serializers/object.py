@@ -46,15 +46,11 @@ class FacilityShortSerializer(serializers.ModelSerializer):
         )
 
 
-class FacilityMapSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Facility
-        fields = (
-            "id",
-            "name",
-            "latitude",
-            "longitude",
-        )
+class FacilityMapSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    name = serializers.CharField(read_only=True)
+    square = serializers.FloatField(read_only=True)
+    storeys_number = serializers.FloatField(read_only=True)
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
