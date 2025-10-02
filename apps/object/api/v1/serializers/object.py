@@ -46,6 +46,17 @@ class FacilityShortSerializer(serializers.ModelSerializer):
         )
 
 
+class FacilityMapSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "latitude",
+            "longitude",
+        )
+
+
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
     city = serializers.PrimaryKeyRelatedField(
         queryset=City.objects.all(),

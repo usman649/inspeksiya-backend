@@ -24,7 +24,11 @@ class FacilityListController(BaseCRUDController):
     serializer_class = FacilityCreateUpdateSerializer
 
     def get(self, *args, **kwargs):
-        facility_objects = Facility.objects.all()
+        facility_objects = (
+            Facility.objects.all()
+            .select_related("inspector", "city", "inspector__inspector_body_cam")
+            .prefetch_related("files", "facility_status", "responsible_organizations")
+        )
         filterset = FacilityFilter(self.request.query_params, queryset=facility_objects)
         facility_objects = filterset.qs
         return self.get_paginated_response(
