@@ -23,9 +23,18 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
 
 
 class UserGetSerializer(serializers.ModelSerializer):
+    body_camera_id = serializers.IntegerField(source="inspector_body_cam.device_no")
+
     class Meta:
         model = User
-        fields = ("id", "username", "full_name", "role", "phone_number")
+        fields = (
+            "id",
+            "username",
+            "full_name",
+            "role",
+            "phone_number",
+            "body_camera_id",
+        )
 
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
