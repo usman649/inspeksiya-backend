@@ -39,6 +39,7 @@ INSTALLED_APPS = [
     "apps.authentication",
     "apps.object",
     "apps.device",
+    "apps.violation",
 ]
 
 MIDDLEWARE = [
