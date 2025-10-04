@@ -9,6 +9,13 @@ from apps.object.models import (
     FacilityStatus,
 )
 from apps.device.models import BodyCamera
+from apps.violation.models import Violation
+
+
+@admin.register(Violation)
+class ViolationAdmin(admin.ModelAdmin):
+    list_display = ["id", "facility", "created_at"]
+    search_fields = ["facility__name", "id"]
 
 
 @admin.register(BodyCamera)
