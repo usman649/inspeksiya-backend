@@ -14,7 +14,7 @@ class DeviceBusinessLogic:
             f"{os.getenv("BASE_URL", "")}StandardApiAction_login.action"
             "?account={}&password={}"
         ).format(account, password)
-        response = requests.get(url, timeout=5)
+        response = requests.get(url, timeout=30)
         data = response.json()
         jsession = data.get("jsession")
         return jsession
@@ -35,5 +35,8 @@ class DeviceBusinessLogic:
             "&begintime={}&endtime={}"
         ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
         response = requests.get(url=return_data, timeout=40).json()
+        if not response.get("tracks"):
+            return []
+
         response_data = response.get("tracks")
         return response_data

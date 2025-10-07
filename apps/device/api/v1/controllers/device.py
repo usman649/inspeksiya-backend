@@ -8,6 +8,7 @@ from apps.core.controllers import BaseCRUDController, BaseController
 from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
+from datetime import datetime, timedelta
 
 
 class BodyCameraCreateListController(BaseCRUDController):
@@ -59,10 +60,18 @@ class BodyCameraTrackingController(BaseCRUDController):
 
     def _execute(self, *args, **kwargs):
         params = self.request.query_params
+
+        fmt = "%Y-%m-%d %H:%M:%S"
+        start_time = datetime.strptime(params.get("start_time"), fmt)
+        end_time = datetime.strptime(params.get("end_time"), fmt)
+        diff = end_time - start_time
+        if diff.days > 7:
+            start_time = end_time - timedelta(days=7)
+
         response_data = DeviceBusinessLogic.tracking_service(
             device_no=params.get("device_no"),
-            start_time=params.get("start_time"),
-            end_time=params.get("end_time"),
+            start_time=start_time,
+            end_time=end_time,
         )
         data = [
             device
