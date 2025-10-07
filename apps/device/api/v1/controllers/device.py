@@ -64,6 +64,9 @@ class BodyCameraTrackingController(BaseCRUDController):
             start_time=params.get("start_time"),
             end_time=params.get("end_time"),
         )
-        return self.get_response(
-            response_data, many=True, context={"request": self.request}
-        )
+        data = [
+            device
+            for device in response_data
+            if float(device.get("mlat")) != 0 or float(device.get("mlng")) != 0
+        ]
+        return self.get_response(data, many=True, context={"request": self.request})

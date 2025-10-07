@@ -34,6 +34,6 @@ class DeviceBusinessLogic:
             "{}StandardApiAction_queryTrackDetail.action?devIdno={}"
             "&begintime={}&endtime={}"
         ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
-        response = requests.get(url=return_data).json()
+        response = requests.get(url=return_data, timeout=40).json()
         response_data = response.get("tracks")
         return response_data
