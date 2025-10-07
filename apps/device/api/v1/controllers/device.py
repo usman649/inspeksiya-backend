@@ -65,7 +65,7 @@ class BodyCameraTrackingController(BaseCRUDController):
         start_time = datetime.strptime(params.get("start_time"), fmt)
         end_time = datetime.strptime(params.get("end_time"), fmt)
         diff = end_time - start_time
-        if diff.days > 7:
+        if diff.days >= 7:
             start_time = end_time - timedelta(days=7)
 
         response_data = DeviceBusinessLogic.tracking_service(
