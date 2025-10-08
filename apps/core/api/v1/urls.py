@@ -8,4 +8,10 @@ urlpatterns = [
         views.RegionCitiesAPIView.as_view(),
         name="regions-cities",
     ),
+    path("events/", views.EventCreateUpdateAPIView.as_view(), name="events"),
+    path(
+        "events/<int:id>/",
+        views.EventUpdateDeleteAPIView.as_view(),
+        name="events-update",
+    ),
 ]

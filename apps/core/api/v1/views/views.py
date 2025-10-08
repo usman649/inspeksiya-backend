@@ -1,10 +1,16 @@
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 
 from rest_framework.views import APIView
 
 from apps.core.core import APIViewObject
+from apps.core.models import Event
 from apps.core.swagger import auto_schema
-from apps.core.api.v1.controllers.base import RegionController, CityController
+from apps.core.api.v1.controllers.base import (
+    RegionController,
+    CityController,
+    EventCreateController,
+    EventUpdateDeleteController,
+)
 from apps.object.api.v1.serializers.object import RegionSerializer
 from apps.object.models import Region
 
@@ -33,3 +39,49 @@ class RegionCitiesAPIView(APIViewObject):
     )
     def get(self, request, *args, **kwargs):
         return CityController(request=request, region_obj=self.get_object()).execute()
+
+
+class EventCreateUpdateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={201: EventCreateController},
+        tags=["Event"],
+        operation_description="Event create",
+    )
+    def post(self, request, *args, **kwargs):
+        return EventCreateController(request=request).execute()
+
+    @auto_schema(
+        controller_map={200: EventCreateController},
+        tags=["Event"],
+        operation_description="Event list",
+    )
+    def get(self, request, *args, **kwargs):
+        return EventCreateController(request=request).execute()
+
+
+class EventUpdateDeleteAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = Event
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: EventUpdateDeleteController},
+        tags=["Event"],
+        operation_description="Event update",
+    )
+    def patch(self, request, *args, **kwargs):
+        return EventUpdateDeleteController(
+            request=request, event_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={204: EventUpdateDeleteController},
+        tags=["Event"],
+        operation_description="Event delete",
+    )
+    def delete(self, request, *args, **kwargs):
+        return EventUpdateDeleteController(
+            request=request, event_obj=self.get_object()
+        ).execute()
