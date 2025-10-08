@@ -14,9 +14,29 @@ from apps.object.api.v1.serializers.object import (
     FacilityFileSerializerCreateUpdateSerializer,
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
+    ObjectStatisticsSerializer,
 )
-from apps.object.models import Facility, Organization, FacilityFile
+from apps.object.models import Facility, Organization, FacilityFile, Region
 from rest_framework.response import Response
+from django.db.models import Count, Sum
+
+
+class ObjectsQuantityController(BaseController):
+    response_serializer_class = ObjectStatisticsSerializer
+
+    def _execute(self, *args, **kwargs):
+        total_objects = Region.objects.annotate(
+            facility_quantity=Count("cities__facilities", distinct=True)
+        ).values("name", "facility_quantity")
+        regions_data = list(total_objects)
+        total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
+        return self.get_response_object(
+            obj={
+                "facility_quantity": total_facilities.get("total", 0),
+                "regions_facility_quantity": regions_data,
+            },
+            context={"request": self.request},
+        )
 
 
 class FacilityListController(BaseCRUDController):

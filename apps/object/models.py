@@ -15,7 +15,9 @@ class Region(CreatedUpdatedAbstractModel):
 
 
 class City(CreatedUpdatedAbstractModel):
-    region = models.ForeignKey("object.Region", on_delete=models.CASCADE)
+    region = models.ForeignKey(
+        "object.Region", related_name="cities", on_delete=models.CASCADE
+    )
     name = models.CharField(max_length=255)
 
     def __str__(self):
@@ -43,7 +45,9 @@ class Facility(CreatedUpdatedAbstractModel):
         FINISHED = "finished", _("Finished")
 
     inspector = models.ForeignKey("authentication.User", on_delete=models.PROTECT)
-    city = models.ForeignKey("object.City", on_delete=models.CASCADE)
+    city = models.ForeignKey(
+        "object.City", related_name="facilities", on_delete=models.CASCADE
+    )
     name = models.CharField(max_length=255)
     square = models.FloatField()
     storeys_number = models.PositiveIntegerField(default=0)
