@@ -3,6 +3,7 @@ from apps.device.api.v1.serializers import (
     BodyCameraCreateUpdateSerializer,
     BodyCameraStreamSerializer,
     BodyCameraTrackingSerializer,
+    BodyCameraTrackingParamsSerializer,
 )
 from apps.core.controllers import BaseCRUDController, BaseController
 from rest_framework import status
@@ -57,16 +58,19 @@ class BodyCameraStreamController(BaseController):
 
 class BodyCameraTrackingController(BaseCRUDController):
     response_serializer_class = BodyCameraTrackingSerializer
+    serializer_class = BodyCameraTrackingParamsSerializer
 
     def _execute(self, *args, **kwargs):
         params = self.request.query_params
+        serializer = self.serializer_class(data=params)
+        serializer.is_valid(raise_exception=True)
 
         fmt = "%Y-%m-%d %H:%M:%S"
         start_time = datetime.strptime(params.get("start_time"), fmt)
         end_time = datetime.strptime(params.get("end_time"), fmt)
         diff = end_time - start_time
         if diff.days >= 7:
-            start_time = end_time - timedelta(days=7)
+            start_time = end_time - timedelta(days=6)
 
         response_data = DeviceBusinessLogic.tracking_service(
             device_no=params.get("device_no"),
