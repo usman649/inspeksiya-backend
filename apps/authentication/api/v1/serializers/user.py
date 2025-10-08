@@ -6,7 +6,15 @@ from apps.authentication.models import User
 class UserSerializerCreateUpdate(serializers.ModelSerializer):
     class Meta:
         model = User
-        fields = ("id", "username", "password", "full_name", "role", "phone_number")
+        fields = (
+            "id",
+            "username",
+            "password",
+            "full_name",
+            "role",
+            "phone_number",
+            "is_active",
+        )
         write_only_fields = ("password",)
 
     def create(self, validated_data):
@@ -34,6 +42,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "role",
             "phone_number",
             "body_camera_id",
+            "is_active",
         )
 
 

@@ -1,7 +1,12 @@
 from requests import Response
 from rest_framework import status
 
+from apps.core.api.v1.serializers.event import (
+    EventCreatUpdateSerializer,
+)
+from apps.core.controllers import BaseCRUDController
 from apps.core.controllers.controllers import BaseController
+from apps.core.models import Event
 from apps.object.api.v1.serializers.object import RegionSerializer, CitySerializer
 from apps.object.models import Region, City
 
@@ -24,3 +29,47 @@ class CityController(BaseController):
     def _execute(self, *args, **kwargs) -> Response:
         city = City.objects.filter(region=self.region_obj)
         return self.get_response(city, many=True, status_code=status.HTTP_200_OK)
+
+
+class EventCreateController(BaseCRUDController):
+    response_serializer_class = EventCreatUpdateSerializer
+    serializer_class = EventCreatUpdateSerializer
+
+    def post(self, *args, **kwargs) -> Response:
+        serialize = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
+        serialize.is_valid(raise_exception=True)
+        event_obj = serialize.save(owner=self.request.user)
+        return self.get_response_object(event_obj, status_code=status.HTTP_201_CREATED)
+
+    def get(self, *args, **kwargs) -> Response:
+        events = Event.objects.all()
+        return self.get_response(events, many=True, status_code=status.HTTP_200_OK)
+
+
+class EventUpdateDeleteController(BaseCRUDController):
+    response_serializer_class = EventCreatUpdateSerializer
+    serializer_class = EventCreatUpdateSerializer
+
+    def __init__(self, request, event_obj: Event):
+        super().__init__(request)
+        self.event_obj = event_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        serialize = self.serializer_class(
+            data=self.request.data,
+            instance=self.event_obj,
+            partial=True,
+            context={"request": self.request},
+        )
+        serialize.is_valid(raise_exception=True)
+        event_obj = serialize.save(owner=self.request.user)
+        return self.get_response_object(event_obj, status_code=status.HTTP_200_OK)
+
+    def delete(self, *args, **kwargs) -> Response:
+        self.event_obj.delete()
+        return self.get_response_object(
+            status_code=status.HTTP_204_NO_CONTENT,
+            context={"request": self.request},
+        )

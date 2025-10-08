@@ -8,6 +8,7 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
 )
+from apps.core.models import Event
 from apps.device.models import BodyCamera
 from apps.violation.models import Violation
 
@@ -101,3 +102,15 @@ class FacilityAdmin(admin.ModelAdmin):
         FacilityFileTabularInline,
         OrganizationTabularInline,
     ]
+
+
+@admin.register(Event)
+class EventAdmin(admin.ModelAdmin):
+    list_display = [
+        "id",
+        "title",
+        "date",
+    ]
+    search_fields = ["title", "date"]
+    list_filter = ["date", "created_at"]
+    raw_id_fields = ["owner", "participants"]
