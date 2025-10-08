@@ -24,7 +24,7 @@ class ObjectStatisticsAPIView(APIView):
 
     @auto_schema(
         controller_map={200: ObjectsQuantityController},
-        tags=["Object Stats"],
+        tags=["Statistics"],
         operation_description="Object Stats",
     )
     def get(self, request, *args, **kwargs):
