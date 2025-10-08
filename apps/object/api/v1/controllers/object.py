@@ -14,15 +14,15 @@ from apps.object.api.v1.serializers.object import (
     FacilityFileSerializerCreateUpdateSerializer,
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
-    ObjectStatsSerializer,
+    ObjectStatisticsSerializer,
 )
 from apps.object.models import Facility, Organization, FacilityFile, Region
 from rest_framework.response import Response
 from django.db.models import Count, Sum
 
 
-class ObjectsAmountController(BaseController):
-    response_serializer_class = ObjectStatsSerializer
+class ObjectsQuantityController(BaseController):
+    response_serializer_class = ObjectStatisticsSerializer
 
     def _execute(self, *args, **kwargs):
         total_objects = Region.objects.annotate(
