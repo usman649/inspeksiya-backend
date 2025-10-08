@@ -6,13 +6,17 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationStatisticsSerializer,
 )
 from apps.violation.models import Violation
+from django.utils import timezone
+from datetime import timedelta
 
 
 class ViolationStatisticsController(BaseController):
     response_serializer_class = ViolationStatisticsSerializer
 
     def _execute(self, *args, **kwargs):
-        violations_quantity = Violation.objects.count()
+        violations_quantity = Violation.objects.filter(
+            created_at__gte=timezone.now() - timedelta(days=30)
+        ).count()
         return self.get_response_object(
             obj={"violations_quantity": violations_quantity},
             context={"request": self.request},
