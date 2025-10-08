@@ -30,13 +30,17 @@ class DeviceBusinessLogic:
 
     @staticmethod
     def tracking_service(device_no, start_time, end_time):
-        return_data = (
-            "{}StandardApiAction_queryTrackDetail.action?devIdno={}"
-            "&begintime={}&endtime={}"
-        ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
-        response = requests.get(url=return_data, timeout=40).json()
-        if not response.get("tracks"):
+        try:
+            return_data = (
+                "{}StandardApiAction_queryTrackDetail.action?devIdno={}"
+                "&begintime={}&endtime={}"
+            ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
+            response = requests.get(url=return_data)
+        except requests.Timeout:
             return []
 
-        response_data = response.get("tracks")
+        if not response.json().get("tracks"):
+            return []
+
+        response_data = response.json().get("tracks")
         return response_data
