@@ -5,4 +5,9 @@ urlpatterns = [
     path("users/", views.UserCreateListAPIView.as_view(), name="users-create-list"),
     path("login/", views.UserLoginAPIView.as_view(), name="login"),
     path("me/", views.UserMeAPIView.as_view(), name="me"),
+    path(
+        "users/<int:id>/",
+        views.UserByIDDetailUpdateAPIView.as_view(),
+        name="users-detail-update",
+    ),
 ]

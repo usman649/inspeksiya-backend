@@ -3,11 +3,13 @@ from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.authentication.models import User
 from apps.core.core import APIViewObject
 from apps.authentication.api.v1.controllers.login import (
     UserLoginController,
     UserMeController,
     UserCreateListController,
+    UserByIDADetailUpdateController,
 )
 from apps.core.swagger import auto_schema
 
@@ -29,15 +31,9 @@ class UserCreateListAPIView(APIView):
         operation_description="User List",
         manual_parameters=[
             openapi.Parameter(
-                name="full_name",
+                name="search",
                 in_=openapi.IN_QUERY,
-                description="Filter by full name",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
-                name="phone_number",
-                in_=openapi.IN_QUERY,
-                description="Filter by phone number",
+                description="Filter by full name or username or phone number",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
@@ -62,9 +58,43 @@ class UserLoginAPIView(APIView):
         return UserLoginController(request=self.request).execute()
 
 
+class UserByIDDetailUpdateAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = User
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: UserByIDADetailUpdateController},
+        tags=["User"],
+        operation_description="Login",
+    )
+    def get(self, request, *args, **kwargs):
+        return UserByIDADetailUpdateController(
+            request=request, user_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={200: UserByIDADetailUpdateController},
+        tags=["User"],
+        operation_description="User Update",
+    )
+    def patch(self, request, *args, **kwargs):
+        return UserByIDADetailUpdateController(
+            request=request, user_obj=self.get_object()
+        ).execute()
+
+
 class UserMeAPIView(APIViewObject):
     permission_classes = [IsAuthenticated]
 
     @auto_schema({200: UserMeController}, tags=["User"], operation_description="Me")
     def get(self, *args, **kwargs) -> Response:
+        return UserMeController(request=self.request).execute()
+
+    @auto_schema(
+        controller_map={200: UserByIDADetailUpdateController},
+        tags=["User"],
+        operation_description="User Update",
+    )
+    def patch(self, *args, **kwargs) -> Response:
         return UserMeController(request=self.request).execute()

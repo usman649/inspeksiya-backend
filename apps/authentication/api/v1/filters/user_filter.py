@@ -1,18 +1,21 @@
 import django_filters
+from django.db.models import Q
 from apps.authentication.models import User
 
 
 class UserFilter(django_filters.FilterSet):
-    full_name = django_filters.CharFilter(
-        field_name="full_name", lookup_expr="icontains"
-    )
-    phone_number = django_filters.CharFilter(
-        field_name="phone_number", lookup_expr="icontains"
-    )
+    search = django_filters.CharFilter(method="filter_search")
     role = django_filters.ChoiceFilter(
         field_name="role", choices=User.UserRoles.choices
     )
 
     class Meta:
         model = User
-        fields = ["full_name", "phone_number", "role"]
+        fields = ["search", "role"]
+
+    def filter_search(self, queryset, name, value):
+        return queryset.filter(
+            Q(username__icontains=value)
+            | Q(full_name__icontains=value)
+            | Q(phone_number__icontains=value)
+        )
