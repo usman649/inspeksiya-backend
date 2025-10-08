@@ -2,6 +2,12 @@ from rest_framework import serializers
 from apps.device.models import BodyCamera
 
 
+class BodyCameraTrackingParamsSerializer(serializers.Serializer):
+    device_no = serializers.CharField()
+    start_time = serializers.DateTimeField()
+    end_time = serializers.DateTimeField()
+
+
 class BodyCameraTrackingSerializer(serializers.Serializer):
     device_no = serializers.CharField(source="id")
     latitude = serializers.CharField(source="mlat")
@@ -24,7 +30,7 @@ class BodyCameraStreamSerializer(serializers.Serializer):
 
 
 class BodyCameraSerializer(serializers.ModelSerializer):
-    device_no = serializers.CharField(source="vi")
+    device_no = serializers.CharField(source="di")
     latitude = serializers.CharField(source="mlat")
     longitude = serializers.CharField(source="mlng")
     owner_name = serializers.CharField(source="abbr")
