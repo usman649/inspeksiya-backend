@@ -9,7 +9,7 @@ from apps.core.controllers import BaseCRUDController, BaseController
 from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
-from datetime import datetime, timedelta
+from datetime import timedelta
 
 
 class BodyCameraCreateListController(BaseCRUDController):
@@ -64,10 +64,10 @@ class BodyCameraTrackingController(BaseCRUDController):
         params = self.request.query_params
         serializer = self.serializer_class(data=params)
         serializer.is_valid(raise_exception=True)
+        validated_data = serializer.validated_data
 
-        fmt = "%Y-%m-%d %H:%M:%S"
-        start_time = datetime.strptime(params.get("start_time"), fmt)
-        end_time = datetime.strptime(params.get("end_time"), fmt)
+        start_time = validated_data.get("start_time")
+        end_time = validated_data.get("end_time")
         diff = end_time - start_time
         if diff.days >= 7:
             start_time = end_time - timedelta(days=6)
