@@ -2,7 +2,22 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from apps.core.swagger import auto_schema
 
-from apps.violation.api.v1.controllers.violation import ViolationCreateListController
+from apps.violation.api.v1.controllers.violation import (
+    ViolationCreateListController,
+    ViolationStatisticsController,
+)
+
+
+class ViolationStatisticsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={201: ViolationStatisticsController},
+        tags=["Statistics"],
+        operation_description="Create violation",
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationStatisticsController(request=request).execute()
 
 
 class ViolationCreateListAPIView(APIView):

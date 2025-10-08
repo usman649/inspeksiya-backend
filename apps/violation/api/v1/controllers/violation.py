@@ -1,10 +1,22 @@
 from rest_framework import status
-from apps.core.controllers import BaseCRUDController
+from apps.core.controllers import BaseCRUDController, BaseController
 from apps.violation.api.v1.serializers.violation import (
     ViolationCreateSerializer,
     ViolationListSerializer,
+    ViolationStatisticsSerializer,
 )
 from apps.violation.models import Violation
+
+
+class ViolationStatisticsController(BaseController):
+    response_serializer_class = ViolationStatisticsSerializer
+
+    def _execute(self, *args, **kwargs):
+        violations_quantity = Violation.objects.count()
+        return self.get_response_object(
+            obj={"violations_quantity": violations_quantity},
+            context={"request": self.request},
+        )
 
 
 class ViolationCreateListController(BaseCRUDController):
