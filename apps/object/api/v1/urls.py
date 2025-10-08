@@ -36,4 +36,5 @@ urlpatterns = [
         name="facility-status-create",
     ),
     path("map/", views.FacilityMapListAPIView.as_view(), name="facility-map-list"),
+    path("stats/", views.ObjectStatsAPIView.as_view(), name="object-stats"),
 ]

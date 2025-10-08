@@ -12,8 +12,23 @@ from apps.object.api.v1.controllers.object import (
     FacilityFileUpdateDeleteController,
     FacilityStatusCreateController,
     FacilityStatusUpdateDeleteController,
+    ObjectsAmountController,
 )
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
+
+
+class ObjectStatsAPIView(APIView):
+    permission_classes = [
+        IsAuthenticated,
+    ]
+
+    @auto_schema(
+        controller_map={200: ObjectsAmountController},
+        tags=["Object Stats"],
+        operation_description="Object Stats",
+    )
+    def get(self, request, *args, **kwargs):
+        return ObjectsAmountController(request=request).execute()
 
 
 class FacilityListAPIView(APIView):

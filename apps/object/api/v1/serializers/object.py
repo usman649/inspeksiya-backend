@@ -12,6 +12,11 @@ from apps.object.models import (
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 
 
+class ObjectStatsSerializer(serializers.Serializer):
+    facility_quantity = serializers.IntegerField()
+    regions_facility_quantity = serializers.ListField()
+
+
 class RegionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Region
