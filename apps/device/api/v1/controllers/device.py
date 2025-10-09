@@ -4,12 +4,30 @@ from apps.device.api.v1.serializers import (
     BodyCameraStreamSerializer,
     BodyCameraTrackingSerializer,
     BodyCameraTrackingParamsSerializer,
+    BodyCameraQuantitySerializer,
 )
 from apps.core.controllers import BaseCRUDController, BaseController
 from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
+
+
+class BodyCameraStatisticsController(BaseController):
+    response_serializer_class = BodyCameraQuantitySerializer
+
+    def _execute(self, *args, **kwargs):
+        jsession = DeviceBusinessLogic.login_service()
+        response_data = DeviceBusinessLogic.locations_service(jsession)
+        body_camera_quantity = len(response_data)
+        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+        return self.get_response_object(
+            obj={
+                "body_camera_quantity": body_camera_quantity,
+                "online_devices": online_count,
+            },
+            context={"request": self.request},
+        )
 
 
 class BodyCameraCreateListController(BaseCRUDController):

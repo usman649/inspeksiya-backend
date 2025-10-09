@@ -2,6 +2,11 @@ from rest_framework import serializers
 from apps.device.models import BodyCamera
 
 
+class BodyCameraQuantitySerializer(serializers.Serializer):
+    body_camera_quantity = serializers.IntegerField()
+    online_devices = serializers.IntegerField()
+
+
 class BodyCameraTrackingParamsSerializer(serializers.Serializer):
     device_no = serializers.CharField()
     start_time = serializers.DateTimeField()
