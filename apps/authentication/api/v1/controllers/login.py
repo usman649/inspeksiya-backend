@@ -9,9 +9,21 @@ from apps.authentication.api.v1.serializers.user import (
     UserGetSerializer,
     UserSerializerCreateUpdate,
     UserSelfUpdateSerializer,
+    InspectorQuantitySerializer,
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
+
+
+class InspektorStatisticsController(BaseController):
+    response_serializer_class = InspectorQuantitySerializer
+
+    def _execute(self, *args, **kwargs):
+        inspektor_quantity = User.objects.filter(role="inspector").count()
+        return self.get_response_object(
+            obj={"inspektor_quantity": inspektor_quantity},
+            context={"request": self.request},
+        )
 
 
 class UserLoginController(BaseController):

@@ -10,8 +10,21 @@ from apps.authentication.api.v1.controllers.login import (
     UserMeController,
     UserCreateListController,
     UserByIDADetailUpdateController,
+    InspektorStatisticsController,
 )
 from apps.core.swagger import auto_schema
+
+
+class InspektorStatisticsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={200: InspektorStatisticsController},
+        tags=["Statistics"],
+        operation_description="Inspektor's quantity",
+    )
+    def get(self, request, *args, **kwargs):
+        return InspektorStatisticsController(request=request).execute()
 
 
 class UserCreateListAPIView(APIView):

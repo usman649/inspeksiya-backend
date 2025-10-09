@@ -10,4 +10,9 @@ urlpatterns = [
         views.UserByIDDetailUpdateAPIView.as_view(),
         name="users-detail-update",
     ),
+    path(
+        "statistics/",
+        views.InspektorStatisticsAPIView.as_view(),
+        name="inspektor-statistics",
+    ),
 ]
