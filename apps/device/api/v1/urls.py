@@ -11,8 +11,13 @@ urlpatterns = [
         name="body-camera-tracking",
     ),
     path(
-        "statistics/",
+        "body-camera/statistics/",
         views.BodyCameraStatisticsAPIView.as_view(),
         name="body-camera-statistics",
+    ),
+    path(
+        "camera/statistics/",
+        views.CameraStatisticsAPIView.as_view(),
+        name="camera-statistics",
     ),
 ]

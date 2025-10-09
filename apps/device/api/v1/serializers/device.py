@@ -2,6 +2,10 @@ from rest_framework import serializers
 from apps.device.models import BodyCamera
 
 
+class CameraQuantitySerializer(serializers.Serializer):
+    camera_quantity = serializers.IntegerField()
+
+
 class BodyCameraQuantitySerializer(serializers.Serializer):
     body_camera_quantity = serializers.IntegerField()
     online_devices = serializers.IntegerField()
