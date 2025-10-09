@@ -10,4 +10,9 @@ urlpatterns = [
         views.BodyCameraTrackingAPIView.as_view(),
         name="body-camera-tracking",
     ),
+    path(
+        "statistics/",
+        views.BodyCameraStatisticsAPIView.as_view(),
+        name="body-camera-statistics",
+    ),
 ]
