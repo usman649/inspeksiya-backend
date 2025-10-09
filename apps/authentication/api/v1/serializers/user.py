@@ -3,6 +3,10 @@ from apps.core.exceptions import ValidationError
 from apps.authentication.models import User
 
 
+class InspectorQuantitySerializer(serializers.Serializer):
+    inspektor_quantity = serializers.IntegerField()
+
+
 class UserSerializerCreateUpdate(serializers.ModelSerializer):
     class Meta:
         model = User
