@@ -5,9 +5,22 @@ from apps.device.api.v1.controllers.device import (
     BodyCameraStreamController,
     BodyCameraTrackingController,
     BodyCameraStatisticsController,
+    CameraStatisticsController,
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
+
+
+class CameraStatisticsAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={200: CameraStatisticsController},
+        tags=["Statistics"],
+        operation_description="Camera Statistics",
+    )
+    def get(self, request, *args, **kwargs):
+        return CameraStatisticsController(request=request).execute()
 
 
 class BodyCameraStatisticsAPIView(APIView):
