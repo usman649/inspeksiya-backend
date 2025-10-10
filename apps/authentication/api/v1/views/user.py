@@ -55,6 +55,18 @@ class UserCreateListAPIView(APIView):
                 description="Filter by rol",
                 type=openapi.TYPE_STRING,
             ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Filter city",
+                type=openapi.TYPE_INTEGER,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
