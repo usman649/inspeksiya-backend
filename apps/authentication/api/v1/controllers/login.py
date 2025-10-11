@@ -105,17 +105,19 @@ class UserCreateListController(BaseCRUDController):
 
     def post(self, *args, **kwargs) -> Response:
         data = self.request.data
-        additional_data = data.pop("additional_info")
+        additional_data = data.pop("additional_info", None)
         serializer = self.serializer_class(data=data, context={"request": self.request})
         serializer.is_valid(raise_exception=True)
         user = serializer.save()
 
-        additional_data["user"] = user.id
-        additional_info_serializer = UserAdditionalInformationSerializer(
-            data=additional_data, context={"request": self.request}
-        )
-        additional_info_serializer.is_valid(raise_exception=True)
-        additional_info_serializer.save()
+        if additional_data:
+            additional_data["user"] = user.id
+            additional_info_serializer = UserAdditionalInformationSerializer(
+                data=additional_data, context={"request": self.request}
+            )
+            additional_info_serializer.is_valid(raise_exception=True)
+            additional_info_serializer.save()
+
         return self.get_response_object(
             user, status_code=status.HTTP_201_CREATED, context={"request": self.request}
         )

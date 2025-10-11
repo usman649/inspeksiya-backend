@@ -8,7 +8,7 @@ class UserAdditionalInformationSerializer(serializers.ModelSerializer):
         model = UserAdditionalInformation
         fields = ("id", "user", "shaffof_id", "organization_name", "pinfl")
 
-        read_only_field = ["user"]
+        read_only_field = ("user",)
 
 
 class InspectorQuantitySerializer(serializers.Serializer):
@@ -64,6 +64,8 @@ class UserGetSerializer(serializers.ModelSerializer):
             "body_camera_id",
             "region_name",
             "city_name",
+            "region",
+            "city",
             "is_active",
             "additional_info",
         )
