@@ -14,6 +14,21 @@ class User(CreatedUpdatedAbstractModel):
         SUPERADMIN = "superadmin", _("Superadmin")
         INSPECTOR = "inspector", _("Inspector")
 
+    region = models.ForeignKey(
+        "object.Region",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="user_region",
+    )
+    city = models.ForeignKey(
+        "object.City",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="user_city",
+    )
+
     username = models.CharField(max_length=255, unique=True)
     password = models.CharField(max_length=255)
     full_name = models.CharField(max_length=255)
@@ -46,3 +61,15 @@ class User(CreatedUpdatedAbstractModel):
             except Exception:
                 self.set_password(self.password)
         super().save(*args, **kwargs)
+
+
+class UserAdditionalInformation(CreatedUpdatedAbstractModel):
+    user = models.OneToOneField(
+        "authentication.User",
+        on_delete=models.CASCADE,
+        related_name="user_additional_informations",
+    )
+
+    shaffof_id = models.IntegerField()
+    organization_name = models.CharField(max_length=255)
+    pinfl = models.CharField(max_length=14)

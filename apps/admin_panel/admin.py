@@ -1,5 +1,5 @@
 from django.contrib import admin
-from apps.authentication.models import User
+from apps.authentication.models import User, UserAdditionalInformation
 from apps.object.models import (
     City,
     Region,
@@ -25,11 +25,17 @@ class BodyCameraAdmin(admin.ModelAdmin):
     search_fields = ["device_no"]
 
 
+class UserAdditionalInformationInline(admin.TabularInline):
+    model = UserAdditionalInformation
+    extra = 0
+
+
 @admin.register(User)
 class UserAdmin(admin.ModelAdmin):
     list_display = ["id", "username", "phone_number", "is_active"]
     list_filter = ["is_active", "created_at"]
     search_fields = ["username", "phone_number"]
+    inlines = [UserAdditionalInformationInline]
 
 
 @admin.register(Region)

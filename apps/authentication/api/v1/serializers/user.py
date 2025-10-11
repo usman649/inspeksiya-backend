@@ -1,6 +1,14 @@
 from rest_framework import serializers
 from apps.core.exceptions import ValidationError
-from apps.authentication.models import User
+from apps.authentication.models import User, UserAdditionalInformation
+
+
+class UserAdditionalInformationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserAdditionalInformation
+        fields = ("id", "user", "shaffof_id", "organization_name", "pinfl")
+
+        read_only_field = ("user",)
 
 
 class InspectorQuantitySerializer(serializers.Serializer):
@@ -8,6 +16,8 @@ class InspectorQuantitySerializer(serializers.Serializer):
 
 
 class UserSerializerCreateUpdate(serializers.ModelSerializer):
+    additional_info = UserAdditionalInformationSerializer(required=False)
+
     class Meta:
         model = User
         fields = (
@@ -17,7 +27,10 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
             "full_name",
             "role",
             "phone_number",
+            "region",
+            "city",
             "is_active",
+            "additional_info",
         )
         write_only_fields = ("password",)
 
@@ -36,6 +49,9 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
 
 class UserGetSerializer(serializers.ModelSerializer):
     body_camera_id = serializers.IntegerField(source="inspector_body_cam.device_no")
+    additional_info = UserAdditionalInformationSerializer(read_only=True)
+    region_name = serializers.SerializerMethodField()
+    city_name = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -46,8 +62,19 @@ class UserGetSerializer(serializers.ModelSerializer):
             "role",
             "phone_number",
             "body_camera_id",
+            "region_name",
+            "city_name",
+            "region",
+            "city",
             "is_active",
+            "additional_info",
         )
+
+    def get_region_name(self, obj):
+        return getattr(obj.region, "name", "")
+
+    def get_city_name(self, obj):
+        return getattr(obj.city, "name", "")
 
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):

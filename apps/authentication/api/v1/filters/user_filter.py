@@ -8,10 +8,12 @@ class UserFilter(django_filters.FilterSet):
     role = django_filters.ChoiceFilter(
         field_name="role", choices=User.UserRoles.choices
     )
+    region = django_filters.NumberFilter(field_name="region__id")
+    city = django_filters.NumberFilter(field_name="city__id")
 
     class Meta:
         model = User
-        fields = ["search", "role"]
+        fields = ["search", "role", "region", "city"]
 
     def filter_search(self, queryset, name, value):
         return queryset.filter(
