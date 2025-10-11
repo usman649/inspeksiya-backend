@@ -6,6 +6,7 @@ from django.utils.translation import gettext_lazy as _
 
 class Region(CreatedUpdatedAbstractModel):
     name = models.CharField(max_length=255)
+    shaffof_region_id = models.IntegerField(blank=True, null=True)
 
     def __str__(self):
         return self.name
@@ -19,6 +20,7 @@ class City(CreatedUpdatedAbstractModel):
         "object.Region", related_name="cities", on_delete=models.CASCADE
     )
     name = models.CharField(max_length=255)
+    shaffof_city_id = models.IntegerField(blank=True, null=True)
 
     def __str__(self):
         return self.name
