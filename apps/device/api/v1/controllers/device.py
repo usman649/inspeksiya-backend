@@ -23,7 +23,7 @@ class CameraStatisticsController(BaseController):
                 "camera_quantity": 1000,
                 "ptz_quantity": 577,
                 "ip_quantity": 423,
-                "private_quanity": 340,
+                "private_quantity": 340,
                 "government_quantity": 660,
             },
             context={"request": self.request},
