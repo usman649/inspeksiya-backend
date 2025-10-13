@@ -7,7 +7,11 @@ from apps.core.api.v1.serializers.event import (
 from apps.core.controllers import BaseCRUDController
 from apps.core.controllers.controllers import BaseController
 from apps.core.models import Event
-from apps.object.api.v1.serializers.object import RegionSerializer, CitySerializer
+from apps.object.api.v1.serializers.object import (
+    RegionSerializer,
+    CitySerializer,
+    CityCreateSerializer,
+)
 from apps.object.models import Region, City
 
 
@@ -19,16 +23,25 @@ class RegionController(BaseController):
         return self.get_response(regions, many=True, status_code=status.HTTP_200_OK)
 
 
-class CityController(BaseController):
+class CityController(BaseCRUDController):
     response_serializer_class = CitySerializer
+    serializer_class = CityCreateSerializer
 
     def __init__(self, request, region_obj: Region):
         super().__init__(request)
         self.region_obj = region_obj
 
-    def _execute(self, *args, **kwargs) -> Response:
+    def get(self, *args, **kwargs) -> Response:
         city = City.objects.filter(region=self.region_obj)
         return self.get_response(city, many=True, status_code=status.HTTP_200_OK)
+
+    def post(self, *args, **kwargs):
+        seralizer = self.serializer_class(data=self.request.data)
+        seralizer.is_valid(raise_exception=True)
+        city = seralizer.save(region=self.region_obj)
+        return self.get_response_object(
+            city, context={"request": self.request}, status_code=status.HTTP_201_CREATED
+        )
 
 
 class EventCreateController(BaseCRUDController):

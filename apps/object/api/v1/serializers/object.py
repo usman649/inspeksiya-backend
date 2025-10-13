@@ -31,6 +31,13 @@ class CitySerializer(serializers.ModelSerializer):
         fields = ("id", "name", "region", "shaffof_city_id")
 
 
+class CityCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = City
+        fields = ("id", "name", "region", "shaffof_city_id")
+        read_only_fields = ("region",)
+
+
 class FacilityShortSerializer(serializers.ModelSerializer):
     city = CitySerializer(read_only=True)
 

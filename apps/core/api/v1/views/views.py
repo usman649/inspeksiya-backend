@@ -40,6 +40,14 @@ class RegionCitiesAPIView(APIViewObject):
     def get(self, request, *args, **kwargs):
         return CityController(request=request, region_obj=self.get_object()).execute()
 
+    @auto_schema(
+        controller_map={200: CityController},
+        tags=["City"],
+        operation_description="City create",
+    )
+    def post(self, request, *args, **kwargs):
+        return CityController(request=request, region_obj=self.get_object()).execute()
+
 
 class EventCreateUpdateAPIView(APIView):
     permission_classes = [IsAuthenticated]
