@@ -11,21 +11,21 @@ class UserManager(BaseUserManager):
         if not username:
             raise ValueError("Username is required")
 
+        username = username.lower().strip()
         user = self.model(username=username, **extra_fields)
         user.set_password(password)
         user.save(using=self._db)
         return user
 
     def authenticate(self, username: str, password: str) -> Optional[User]:
-        user = self.filter(username=username, is_active=True).first()
-
+        user = self.filter(username=username.lower(), is_active=True).first()
         if user and user.check_password(password):
             return user
 
         return None
 
     def reset_password(self, username: str, new_password: str) -> Optional["User"]:
-        user = self.filter(username=username, is_active=True).first()
+        user = self.filter(username=username.lower(), is_active=True).first()
         if not user:
             return None
 

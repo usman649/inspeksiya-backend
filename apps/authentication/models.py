@@ -13,6 +13,7 @@ class User(CreatedUpdatedAbstractModel):
         OPERATOR = "operator", _("Operator")
         SUPERADMIN = "superadmin", _("Superadmin")
         INSPECTOR = "inspector", _("Inspector")
+        COMPLAINANT = "complainant", _("Complainant")
 
     region = models.ForeignKey(
         "object.Region",
@@ -52,6 +53,9 @@ class User(CreatedUpdatedAbstractModel):
 
     def check_password(self, raw_password: str) -> bool:
         return check_password(raw_password, self.password)
+
+    def get_role(self) -> str:
+        return self.role
 
     def save(self, *args, **kwargs):
         if self.password:

@@ -12,6 +12,8 @@ from apps.authentication.api.v1.controllers.login import (
     UserByIDADetailUpdateController,
     InspektorStatisticsController,
 )
+from apps.core.exceptions import ObjectNotFoundException
+from apps.core.permissions import IsHrPermission
 from apps.core.swagger import auto_schema
 
 
@@ -28,7 +30,7 @@ class InspektorStatisticsAPIView(APIView):
 
 
 class UserCreateListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission]
 
     @auto_schema(
         controller_map={201: UserCreateListController},
@@ -84,9 +86,20 @@ class UserLoginAPIView(APIView):
 
 
 class UserByIDDetailUpdateAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission]
     model = User
     lookup_field = "id"
+
+    def get_object(self):
+        user = self.request.user
+        obj = super().get_object()
+        if user.get_role() == User.UserRoles.SUPERADMIN:
+            return obj
+        if obj.region != user.region or obj.city != user.city:
+            raise ObjectNotFoundException(
+                message="User not found.", message_key="user_not_found"
+            )
+        return obj
 
     @auto_schema(
         controller_map={200: UserByIDADetailUpdateController},

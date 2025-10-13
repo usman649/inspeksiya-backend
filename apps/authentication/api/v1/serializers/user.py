@@ -46,6 +46,17 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
         instance.save()
         return instance
 
+    def validate_role(self, value):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user and user.get_role() != User.UserRoles.SUPERADMIN:
+            if value == User.UserRoles.SUPERADMIN:
+                raise ValidationError(
+                    message="Only superadministrators can assign SUPERADMIN role.",
+                    message_key="permission_denied",
+                )
+        return value
+
 
 class UserGetSerializer(serializers.ModelSerializer):
     body_camera_id = serializers.IntegerField(source="inspector_body_cam.device_no")
