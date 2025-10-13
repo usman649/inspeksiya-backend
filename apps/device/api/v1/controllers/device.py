@@ -19,7 +19,14 @@ class CameraStatisticsController(BaseController):
 
     def _execute(self, *args, **kwargs):
         return self.get_response_object(
-            obj={"camera_quantity": 1000}, context={"request": self.request}
+            obj={
+                "camera_quantity": 1000,
+                "ptz_quantity": 577,
+                "ip_quantity": 423,
+                "private_quanity": 340,
+                "government_quantity": 660,
+            },
+            context={"request": self.request},
         )
 
 
