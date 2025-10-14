@@ -116,7 +116,7 @@ class UserCreateListController(BaseCRUDController):
         user = self.request.user
 
         queryset = User.objects.select_related("region", "city").prefetch_related(
-            "additional_info"
+            "user_additional_informations"
         )
 
         if user.get_role() != User.UserRoles.SUPERADMIN:
