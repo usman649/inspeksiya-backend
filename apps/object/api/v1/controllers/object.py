@@ -53,9 +53,6 @@ class FacilityListController(BaseCRUDController):
         facility_objects = filterset.qs
         return self.get_paginated_response(
             facility_objects,
-            additional_data={
-                "statistics": {"total": len(facility_objects), "camera_quantity": 1000}
-            },
             context={"request": self.request},
         )
 

@@ -12,6 +12,11 @@ class FacilityMapController(BaseController):
 
     def _execute(self, *args, **kwargs) -> Response:
         facility_objects = Facility.objects.all()
-        return self.get_response(
-            facility_objects, context={"request": self.request}, many=True
+        return Response(
+            data={
+                "data": self.response_serializer_class(
+                    facility_objects, many=True, context={"request": self.request}
+                ).data,
+                "statistics": {"total": len(facility_objects), "camera_quantity": 1000},
+            }
         )
