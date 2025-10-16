@@ -7,6 +7,14 @@ load_dotenv()
 
 class DeviceBusinessLogic:
     @staticmethod
+    def status_service(jsession, status):
+        return_data = (
+            "{}StandardApiAction_getDeviceOlStatus.action?jsession={}&status={}"
+        ).format(os.getenv("BASE_URL", ""), jsession, status)
+        response_data = requests.get(url=return_data).json().get("onlines")
+        return response_data
+
+    @staticmethod
     def login_service():
         account = os.getenv("USERNAME")
         password = os.getenv("PASSWORD")
