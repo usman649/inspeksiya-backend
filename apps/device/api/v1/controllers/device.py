@@ -6,7 +6,9 @@ from apps.device.api.v1.serializers import (
     BodyCameraTrackingParamsSerializer,
     BodyCameraQuantitySerializer,
     CameraQuantitySerializer,
+    BodyCameraParamSerializer,
 )
+from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
 from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
@@ -52,12 +54,42 @@ class BodyCameraCreateListController(BaseCRUDController):
     serializer_class = BodyCameraCreateUpdateSerializer
 
     def get(self, *args, **kwargs):
+        params = self.request.query_params
+        serializer = BodyCameraParamSerializer(data=params)
+        serializer.is_valid(raise_exception=True)
+
         jsession = DeviceBusinessLogic.login_service()
         response_data = DeviceBusinessLogic.locations_service(jsession)
-        return self.get_response(
-            response_data,
-            context={"response": self.request},
-            many=True,
+        body_camera_quantity = len(response_data)
+        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+
+        if serializer.validated_data.get("status") in (0, 1):
+            filtered_data = [
+                device
+                for device in response_data
+                if device.get("ol") == int(params.get("status"))
+            ]
+            return Response(
+                {
+                    "data": self.response_serializer_class(
+                        filtered_data, many=True, context={"request": self.request}
+                    ).data,
+                    "statistics": {
+                        "body_camera_quantity": body_camera_quantity,
+                        "online_quantity": online_count,
+                    },
+                }
+            )
+        return Response(
+            {
+                "data": self.response_serializer_class(
+                    response_data, many=True, context={"request": self.request}
+                ).data,
+                "statistics": {
+                    "body_camera_quantity": body_camera_quantity,
+                    "online_quantity": online_count,
+                },
+            }
         )
 
     def post(self, *args, **kwargs):

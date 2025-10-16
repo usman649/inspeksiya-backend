@@ -42,7 +42,14 @@ class BodyCameraListAPIView(APIView):
         controller_map={200: BodyCameraCreateListController},
         tags=["BodyCamera"],
         operation_description="BodyCamera List",
-        # manual_parameters=[],
+        manual_parameters=[
+            openapi.Parameter(
+                name="status",
+                in_=openapi.IN_QUERY,
+                description="Body camera statis (is_active)",
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
     )
     def get(self, request, *args, **kwargs):
         return BodyCameraCreateListController(request=request).execute()
