@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from apps.violation.models import Violation
 from apps.object.api.v1.serializers.object import FacilityShortSerializer
+from apps.authentication.api.v1.serializers.user import UserGetSerializer
 
 
 class ViolationUpdateSerializer(serializers.ModelSerializer):
@@ -27,6 +28,7 @@ class ViolationCreateSerializer(serializers.ModelSerializer):
 
 class ViolationListSerializer(serializers.ModelSerializer):
     facility = FacilityShortSerializer(read_only=True)
+    inspector = UserGetSerializer(read_only=True)
 
     class Meta:
         model = Violation
