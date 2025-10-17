@@ -8,4 +8,9 @@ urlpatterns = [
         views.ViolationStatisticsAPIView.as_view(),
         name="violation-statistics",
     ),
+    path(
+        "<int:id>/",
+        views.ViolationUpdateDetailAPIView.as_view(),
+        name="violation-update-delete-detail",
+    ),
 ]
