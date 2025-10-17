@@ -3,6 +3,18 @@ from apps.violation.models import Violation
 from apps.object.api.v1.serializers.object import FacilityShortSerializer
 
 
+class ViolationUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Violation
+        fields = ("id", "is_resolved")
+
+
+class ViolationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Violation
+        fields = ("id", "facility", "inspector", "video", "image", "is_resolved")
+
+
 class ViolationStatisticsSerializer(serializers.Serializer):
     violations_quantity = serializers.IntegerField()
 
@@ -10,7 +22,7 @@ class ViolationStatisticsSerializer(serializers.Serializer):
 class ViolationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "facility", "video")
+        fields = ("id", "facility", "inspector", "video", "image")
 
 
 class ViolationListSerializer(serializers.ModelSerializer):
@@ -18,4 +30,4 @@ class ViolationListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Violation
-        fields = ("id", "facility", "video")
+        fields = ("id", "facility", "inspector", "video", "image", "is_resolved")

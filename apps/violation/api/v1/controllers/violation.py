@@ -4,10 +4,13 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationCreateSerializer,
     ViolationListSerializer,
     ViolationStatisticsSerializer,
+    ViolationSerializer,
+    ViolationUpdateSerializer,
 )
 from apps.violation.models import Violation
 from django.utils import timezone
 from datetime import timedelta
+from urllib.request import Request
 
 
 class ViolationStatisticsController(BaseController):
@@ -41,4 +44,32 @@ class ViolationCreateListController(BaseCRUDController):
             violation,
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
+        )
+
+
+class ViolationUpdateDetailController(BaseCRUDController):
+    response_serializer_class = ViolationSerializer
+    serializer_class = ViolationUpdateSerializer
+
+    def __init__(self, request: Request, violation: Violation):
+        super().__init__(request)
+        self.violation = violation
+
+    def patch(self, *args, **kwargs):
+        data = self.request.data
+        serializer = self.serializer_class(
+            data=data,
+            instance=self.violation,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(
+            self.violation, context={"request": self.request}
+        )
+
+    def get(self, *args, **kwargs):
+        return self.get_response_object(
+            self.violation, context={"request": self.request}
         )
