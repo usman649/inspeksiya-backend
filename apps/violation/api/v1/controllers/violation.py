@@ -11,6 +11,7 @@ from apps.violation.models import Violation
 from django.utils import timezone
 from datetime import timedelta
 from urllib.request import Request
+from apps.violation.api.v1.filters.violation_filter import ViolationFilter
 
 
 class ViolationStatisticsController(BaseController):
@@ -32,9 +33,8 @@ class ViolationCreateListController(BaseCRUDController):
 
     def get(self, *args, **kwargs):
         violations = Violation.objects.all()
-        return self.get_paginated_response(
-            violations, context={"request": self.request}
-        )
+        filterset = ViolationFilter(self.request.query_params, queryset=violations).qs
+        return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):
         serializer = self.serializer_class(data=self.request.data)
