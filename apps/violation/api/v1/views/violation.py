@@ -8,6 +8,7 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationStatisticsController,
     ViolationUpdateDetailController,
 )
+from drf_yasg import openapi
 
 
 class ViolationUpdateDetailAPIView(APIViewObject):
@@ -63,6 +64,32 @@ class ViolationCreateListAPIView(APIView):
         controller_map={200: ViolationCreateListController},
         tags=["Violation"],
         operation_description="List of violations",
+        manual_parameters=[
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Filter by facility ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="is_resolved",
+                in_=openapi.IN_QUERY,
+                description="Filter by resolved",
+                type=openapi.TYPE_BOOLEAN,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Filter by city",
+                type=openapi.TYPE_INTEGER,
+            ),
+        ],
     )
     def get(self, request, *args, **kwargs):
         return ViolationCreateListController(request=request).execute()
