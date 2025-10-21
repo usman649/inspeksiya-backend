@@ -58,7 +58,7 @@ jobs:
           mkdir -p ~/.ssh
           ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
           
-          rsync -avz --delete --exclude='.env' -e "ssh -i ssh_key" --exclude='venv' --exclude='.git' ./ ${{ secrets.USERNAME }}@${{ secrets.HOST }}:/home/zerodev/dev/${{ secrets.PROJECT_NAME }}
+          rsync -avz --delete --exclude='.env' --exclude='media' -e "ssh -i ssh_key" --exclude='venv' --exclude='.git' ./ ${{ secrets.USERNAME }}@${{ secrets.HOST }}:/home/zerodev/dev/${{ secrets.PROJECT_NAME }}
           ssh -i ssh_key ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e
             source /home/zerodev/dev/virtualenvs/${{ secrets.PROJECT_NAME }}/bin/activate
