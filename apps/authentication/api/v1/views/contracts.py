@@ -49,7 +49,7 @@ class EmploymentContractListAPIView(APIView):
                 "is_end_time",
                 openapi.IN_QUERY,
                 description="Filter by contract type "
-                "(True - limited, False - unlimited)",
+                "(True - limited, False - unlimited) ",
                 type=openapi.TYPE_BOOLEAN,
             ),
             openapi.Parameter(
