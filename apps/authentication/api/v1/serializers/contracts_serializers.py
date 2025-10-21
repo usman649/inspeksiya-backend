@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.authentication.models import EmploymentContract
+from apps.authentication.models import EmploymentContract, UniversalDocument
 from apps.core.exceptions import ValidationError
 from apps.authentication.api.v1.serializers.user import UserShortSerializer
 
@@ -54,3 +54,17 @@ class EmploymentContractShortSerializer(serializers.ModelSerializer):
             "contract_type",
             "rate",
         )
+
+
+class UniversalDocumentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UniversalDocument
+        fields = ("id", "user", "start_date", "end_date", "reason", "file", "doc_type")
+
+
+class UniversalDocumentShortSerializer(serializers.ModelSerializer):
+    user = UserShortSerializer(read_only=True)
+
+    class Meta:
+        model = UniversalDocument
+        fields = ("id", "user", "start_date", "end_date", "doc_type")

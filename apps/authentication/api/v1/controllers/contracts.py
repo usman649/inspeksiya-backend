@@ -5,13 +5,16 @@ from rest_framework import status
 
 from apps.authentication.api.v1.filters.contracts_filter import (
     EmploymentContractListFilter,
+    UniversalDocumentFilter,
 )
 from apps.authentication.api.v1.serializers.contracts_serializers import (
     EmploymentContractSerializer,
     EmploymentContractShortSerializer,
+    UniversalDocumentSerializer,
+    UniversalDocumentShortSerializer,
 )
 from apps.core.controllers import BaseCRUDController
-from apps.authentication.models import EmploymentContract
+from apps.authentication.models import EmploymentContract, UniversalDocument
 
 
 class EmploymentContractListController(BaseCRUDController):
@@ -73,6 +76,70 @@ class EmploymentContractUpdateDetailsController(BaseCRUDController):
     def get(self, *args, **kwargs) -> Response:
         return self.get_response_object(
             self.contract_obj,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
+
+
+class UniversalDocumentCreateListController(BaseCRUDController):
+    response_serializer_class = UniversalDocumentShortSerializer
+    serializer_class = UniversalDocumentSerializer
+    filterset_class = UniversalDocumentFilter
+
+    def get_queryset(self):
+        user = self.request.user
+        qs = UniversalDocument.objects.filter(user__region=user.region).select_related(
+            "user", "user__region", "user__city"
+        )
+        return qs
+
+    def post(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        universal_document = serializer.save()
+        return self.get_response_object(
+            universal_document,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": self.request},
+        )
+
+    def get(self, *args, **kwargs) -> Response:
+        contracts_qs = self.filterset_class(
+            self.request.query_params,
+            queryset=self.get_queryset(),
+            request=self.request,
+        ).qs
+        return self.get_paginated_response(
+            contracts_qs, context={"request": self.request}
+        )
+
+
+class UniversalDocumentUpdateDetailsController(BaseCRUDController):
+    response_serializer_class = UniversalDocumentSerializer
+    serializer_class = UniversalDocumentSerializer
+
+    def __init__(self, request: Request, universal_document_obj: UniversalDocument):
+        super().__init__(request)
+        self.universal_document_obj = universal_document_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        serializer = UniversalDocumentShortSerializer(
+            data=self.request.data,
+            instance=self.universal_document_obj,
+            partial=True,
+            context={"request": self.request},
+        )
+        serializer.is_valid(raise_exception=True)
+        universal_document = serializer.save()
+        return self.get_response_object(
+            universal_document,
+            status_code=status.HTTP_200_OK,
+            context={"request": self.request},
+        )
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.universal_document_obj,
             context={"request": self.request},
             status_code=status.HTTP_200_OK,
         )

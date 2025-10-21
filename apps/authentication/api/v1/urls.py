@@ -13,6 +13,16 @@ urlpatterns = [
         name="contract-update-details",
     ),
     path(
+        "documents/",
+        views.UniversalDocumentCreateListAPIView.as_view(),
+        name="document",
+    ),
+    path(
+        "documents/<int:id>/",
+        views.UniversalDocumentUpdateDetailsAPIView.as_view(),
+        name="document-update",
+    ),
+    path(
         "users/<int:id>/",
         views.UserByIDDetailUpdateAPIView.as_view(),
         name="users-detail-update",

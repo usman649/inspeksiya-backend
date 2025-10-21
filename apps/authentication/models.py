@@ -132,3 +132,42 @@ class EmploymentContract(CreatedUpdatedAbstractModel):
             f"Employment Contract {self.order_number}, "
             f"{self.start_date}, {self.end_date}"
         )
+
+
+class UniversalDocument(CreatedUpdatedAbstractModel):
+    class DocumentType(models.TextChoices):
+        REFERENCE = "reference", _("Reference / Certificate")
+        UNPAID_LEAVE = "unpaid_leave", _("Unpaid Leave (Without Salary)")
+        VACATION = "vacation", _("Paid Leave / Vacation")
+        BUSINESS_TRIP = "business_trip", _("Business Trip / Official Travel")
+
+    user = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.CASCADE,
+        related_name="documents",
+    )
+    doc_type = models.CharField(
+        max_length=20,
+        choices=DocumentType.choices,
+    )
+    reason = models.TextField(
+        blank=True,
+        null=True,
+    )
+    start_date = models.DateField()
+    end_date = models.DateField(
+        blank=True,
+        null=True,
+    )
+    file = models.FileField(
+        upload_to="documents/%Y/%m/%d/",
+        verbose_name=_("Attached File"),
+        blank=True,
+        null=True,
+    )
+
+    def __str__(self):
+        return f"{self.user.full_name} - {self.get_doc_type_display()}"
+
+    class Meta:
+        ordering = ["-start_date"]

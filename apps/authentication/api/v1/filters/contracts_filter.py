@@ -1,5 +1,5 @@
 from django_filters import rest_framework as filters
-from apps.authentication.models import EmploymentContract
+from apps.authentication.models import EmploymentContract, UniversalDocument
 from django.db.models import Q
 
 
@@ -15,6 +15,27 @@ class EmploymentContractListFilter(filters.FilterSet):
             "search",
             "rate",
             "contract_type",
+        )
+
+    def filter_search(self, queryset, name, value):
+
+        if not value:
+            return queryset
+        return queryset.filter(
+            Q(user__full_name__icontains=value) | Q(order_number__icontains=value)
+        )
+
+
+class UniversalDocumentFilter(filters.FilterSet):
+    search = filters.CharFilter(method="filter_search", label="Search")
+
+    class Meta:
+        model = UniversalDocument
+        fields = (
+            "start_date",
+            "end_date",
+            "doc_type",
+            "search",
         )
 
     def filter_search(self, queryset, name, value):
