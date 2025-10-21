@@ -26,3 +26,11 @@ class FacilityFilter(django_filters.FilterSet):
             "facility_type",
             "status",
         ]
+
+
+class FacilityMapFilter(django_filters.FilterSet):
+    region = django_filters.NumberFilter(field_name="city__region__id")
+
+    class Meta:
+        model = Facility
+        fields = ["city"]
