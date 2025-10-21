@@ -110,6 +110,30 @@ class UserLoginSerializer(serializers.Serializer):
         return attrs
 
 
+class UserShortSerializer(serializers.ModelSerializer):
+    region_name = serializers.SerializerMethodField()
+    city_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "full_name",
+            "role",
+            "phone_number",
+            "region_name",
+            "city_name",
+            "region",
+            "city",
+        )
+
+    def get_region_name(self, obj):
+        return getattr(obj.region, "name", "")
+
+    def get_city_name(self, obj):
+        return getattr(obj.city, "name", "")
+
+
 class TokenSerializer(serializers.Serializer):
     access_token = serializers.CharField()
     refresh_token = serializers.CharField()

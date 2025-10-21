@@ -1,0 +1,52 @@
+from rest_framework import serializers
+from apps.authentication.models import EmploymentContract
+from apps.core.exceptions import ValidationError
+from apps.authentication.api.v1.serializers.user import UserShortSerializer
+
+
+class EmploymentContractSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EmploymentContract
+        fields = [
+            "id",
+            "user",
+            "start_date",
+            "end_date",
+            "start_date_work",
+            "order_number",
+            "order_date",
+            "is_end_time",
+        ]
+
+    def validate(self, attrs):
+        start_date = attrs.get("start_date")
+        end_date = attrs.get("end_date")
+        is_end_time = attrs.get("is_end_time", True)
+
+        if not is_end_time and not end_date:
+            raise ValidationError(
+                message="End date is required for contracts with a fixed term.",
+                message_key="end_date_required",
+            )
+        if start_date and end_date and end_date < start_date:
+            raise ValidationError(
+                message="End date cannot be earlier than the start date.",
+                message_key="end_date_small",
+            )
+
+        return attrs
+
+
+class EmploymentContractShortSerializer(serializers.ModelSerializer):
+    user = UserShortSerializer(read_only=True)
+
+    class Meta:
+        model = EmploymentContract
+        fields = (
+            "id",
+            "user",
+            "start_date",
+            "end_date",
+            "start_date_work",
+            "order_number",
+        )

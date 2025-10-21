@@ -104,3 +104,22 @@ class Attendance(CreatedUpdatedAbstractModel):
     class Meta:
         ordering = ["-created_at"]
         unique_together = ("user", "date")
+
+
+class EmploymentContract(CreatedUpdatedAbstractModel):
+    user = models.ForeignKey(
+        "authentication.User", on_delete=models.PROTECT, related_name="user_contracts"
+    )
+    start_date = models.DateField()
+    end_date = models.DateField(null=True, blank=True)
+    start_date_work = models.DateField()
+    order_number = models.IntegerField()
+    order_date = models.DateField()
+
+    is_end_time = models.BooleanField(default=False)
+
+    def __str__(self):
+        return (
+            f"Employment Contract {self.order_number}, "
+            f"{self.start_date}, {self.end_date}"
+        )
