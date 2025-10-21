@@ -1,5 +1,8 @@
 from django.contrib import admin
-from apps.authentication.models import User, UserAdditionalInformation
+from django import forms
+from django.utils import timezone
+from apps.authentication.models import User, UserAdditionalInformation, Attendance
+from django.core.exceptions import ValidationError
 from apps.object.models import (
     City,
     Region,
@@ -30,12 +33,41 @@ class UserAdditionalInformationInline(admin.TabularInline):
     extra = 0
 
 
+class AttendanceAdminForm(forms.ModelForm):
+    class Meta:
+        model = Attendance
+        fields = "__all__"
+
+    def clean(self):
+        cleaned_data = super().clean()
+        user = cleaned_data.get("user")
+        attendance_date = cleaned_data.get("date") or timezone.now()
+
+        if (
+            Attendance.objects.filter(user=user, date=attendance_date)
+            .exclude(pk=self.instance.pk)
+            .exists()
+        ):
+            raise ValidationError(
+                message="{} sanasida bu foydalanuvchi "
+                "uchun attendance allaqachon yaratilgan.".format(attendance_date.date())
+            )
+
+        return cleaned_data
+
+
+class UserAttendanceInline(admin.TabularInline):
+    model = Attendance
+    form = AttendanceAdminForm
+    extra = 0
+
+
 @admin.register(User)
 class UserAdmin(admin.ModelAdmin):
-    list_display = ["id", "username", "phone_number", "is_active"]
+    list_display = ["id", "username", "phone_number", "role", "is_active"]
     list_filter = ["is_active", "created_at"]
     search_fields = ["username", "phone_number"]
-    inlines = [UserAdditionalInformationInline]
+    inlines = [UserAdditionalInformationInline, UserAttendanceInline]
 
 
 @admin.register(Region)

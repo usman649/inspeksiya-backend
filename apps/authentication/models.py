@@ -1,4 +1,7 @@
+import os
+
 from django.contrib.auth.hashers import check_password, make_password, identify_hasher
+from django.utils import timezone
 
 from apps.abstraction import CreatedUpdatedAbstractModel
 from django.db import models
@@ -77,3 +80,27 @@ class UserAdditionalInformation(CreatedUpdatedAbstractModel):
     shaffof_id = models.IntegerField()
     organization_name = models.CharField(max_length=255)
     pinfl = models.CharField(max_length=14)
+
+
+def attendance_image_path(instance, filename):
+    today = timezone.now()
+    filename_base, filename_ext = os.path.splitext(filename)
+    filename = f"{instance.user.id}_{today}{filename_ext}"
+    return (
+        f"attendance_images/{today.year}/{today.month:02d}/{today.day:02d}/{filename}"
+    )
+
+
+class Attendance(CreatedUpdatedAbstractModel):
+    user = models.ForeignKey(
+        "authentication.User", on_delete=models.PROTECT, related_name="user_attendance"
+    )
+    date = models.DateField(auto_now_add=True)
+    longitude = models.FloatField()
+    latitude = models.FloatField()
+    location_name = models.CharField(max_length=255, null=True, blank=True)
+    image = models.FileField(upload_to=attendance_image_path, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-created_at"]
+        unique_together = ("user", "date")
