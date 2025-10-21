@@ -107,6 +107,10 @@ class Attendance(CreatedUpdatedAbstractModel):
 
 
 class EmploymentContract(CreatedUpdatedAbstractModel):
+    class EmploymentContractTypes(models.TextChoices):
+        main = "main", _("Main")
+        substitute = "substitute", _("Substitute")
+
     user = models.ForeignKey(
         "authentication.User", on_delete=models.PROTECT, related_name="user_contracts"
     )
@@ -115,7 +119,12 @@ class EmploymentContract(CreatedUpdatedAbstractModel):
     start_date_work = models.DateField()
     order_number = models.IntegerField()
     order_date = models.DateField()
-
+    contract_type = models.CharField(
+        max_length=255,
+        choices=EmploymentContractTypes.choices,
+        default=EmploymentContractTypes.main,
+    )
+    rate = models.FloatField(default=0)
     is_end_time = models.BooleanField(default=False)
 
     def __str__(self):

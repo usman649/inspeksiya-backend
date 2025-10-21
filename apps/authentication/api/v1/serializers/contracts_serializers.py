@@ -16,6 +16,8 @@ class EmploymentContractSerializer(serializers.ModelSerializer):
             "order_number",
             "order_date",
             "is_end_time",
+            "contract_type",
+            "rate",
         ]
 
     def validate(self, attrs):
@@ -49,4 +51,6 @@ class EmploymentContractShortSerializer(serializers.ModelSerializer):
             "end_date",
             "start_date_work",
             "order_number",
+            "contract_type",
+            "rate",
         )
