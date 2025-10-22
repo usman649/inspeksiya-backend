@@ -6,6 +6,7 @@ from apps.authentication.api.v1.controllers.contracts import (
     UniversalDocumentCreateListController,
     UniversalDocumentUpdateDetailsController,
 )
+from apps.authentication.models import UniversalDocument
 from apps.core.core import APIView, APIViewObject
 from apps.core.permissions import IsHrPermission
 from apps.core.swagger import auto_schema
@@ -147,6 +148,8 @@ class UniversalDocumentCreateListAPIView(APIView):
 
 class UniversalDocumentUpdateDetailsAPIView(APIViewObject):
     permission_classes = [IsHrPermission]
+    model = UniversalDocument
+    lookup_field = "id"
 
     @auto_schema(
         controller_map={200: UniversalDocumentUpdateDetailsController},
