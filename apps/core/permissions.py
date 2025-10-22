@@ -10,6 +10,7 @@ class IsOperatorPermission(IsAuthenticated):
         return request.user.get_role() in (
             User.UserRoles.OPERATOR,
             User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
         )
 
 
@@ -21,6 +22,7 @@ class IsHrPermission(IsAuthenticated):
         return request.user.get_role() in (
             User.UserRoles.HR,
             User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
         )
 
 
@@ -32,4 +34,5 @@ class IsComplainantPermission(IsAuthenticated):
         return request.user.get_role() in (
             User.UserRoles.COMPLAINANT,
             User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
         )

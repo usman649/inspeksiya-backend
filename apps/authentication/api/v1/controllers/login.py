@@ -19,8 +19,27 @@ from apps.core.controllers import BaseController, BaseCRUDController
 class InspektorStatisticsController(BaseController):
     response_serializer_class = InspectorQuantitySerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+
+            inspector_count = (
+                User.objects.filter(
+                    role="inspector",
+                )
+                .select_related("user", "user__region", "user__city")
+                .count()
+            )
+        else:
+            inspector_count = (
+                User.objects.filter(role="inspector", user__region=user.region)
+                .select_related("user", "user__region", "user__city")
+                .count()
+            )
+        return inspector_count
+
     def _execute(self, *args, **kwargs):
-        inspektor_quantity = User.objects.filter(role="inspector").count()
+        inspektor_quantity = self.get_queryset()
         return self.get_response_object(
             obj={"inspektor_quantity": inspektor_quantity},
             context={"request": self.request},
@@ -115,12 +134,16 @@ class UserCreateListController(BaseCRUDController):
     def _get_user_queryset(self):
         user = self.request.user
 
-        queryset = User.objects.select_related("region", "city").prefetch_related(
-            "user_additional_informations"
-        )
-
-        if user.get_role() != User.UserRoles.SUPERADMIN:
-            queryset = queryset.filter(region=user.region, city=user.city)
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+            queryset = User.objects.select_related("region", "city").prefetch_related(
+                "user_additional_informations"
+            )
+        else:
+            queryset = (
+                User.objects.select_related("user", "user__region", "user__city")
+                .prefetch_related("user_additional_informations")
+                .filter(user__region=user.region)
+            )
 
         filterset = UserFilter(self.request.query_params, queryset=queryset)
         return filterset.qs

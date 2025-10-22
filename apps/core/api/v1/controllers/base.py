@@ -1,6 +1,7 @@
 from requests import Response
 from rest_framework import status
 
+from apps.authentication.models import User
 from apps.core.api.v1.serializers.event import (
     EventCreatUpdateSerializer,
 )
@@ -19,7 +20,15 @@ class RegionController(BaseController):
     response_serializer_class = RegionSerializer
 
     def _execute(self, *args, **kwargs) -> Response:
-        regions = Region.objects.all()
+        if self.request.user.get_role() in [
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_INSPECTOR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            regions = Region.objects.all()
+        else:
+            regions = Region.objects.filter(id=self.request.user.region_id)
         return self.get_response(regions, many=True, status_code=status.HTTP_200_OK)
 
 

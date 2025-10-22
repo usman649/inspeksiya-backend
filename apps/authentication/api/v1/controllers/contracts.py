@@ -14,7 +14,7 @@ from apps.authentication.api.v1.serializers.contracts_serializers import (
     UniversalDocumentShortSerializer,
 )
 from apps.core.controllers import BaseCRUDController
-from apps.authentication.models import EmploymentContract, UniversalDocument
+from apps.authentication.models import EmploymentContract, UniversalDocument, User
 
 
 class EmploymentContractListController(BaseCRUDController):
@@ -24,11 +24,16 @@ class EmploymentContractListController(BaseCRUDController):
 
     def get_queryset(self):
         user = self.request.user
-        qs = (
-            EmploymentContract.objects.filter(user__region=user.region)
-            .select_related("user", "user__region", "user__city")
-            .order_by("-start_date")
-        )
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+            qs = EmploymentContract.objects.select_related(
+                "user", "user__region", "user__city"
+            ).order_by("-start_date")
+        else:
+            qs = (
+                EmploymentContract.objects.filter(user__region=user.region)
+                .select_related("user", "user__region", "user__city")
+                .order_by("-start_date")
+            )
         return qs
 
     def get(self, *args, **kwargs) -> Response:
@@ -88,9 +93,14 @@ class UniversalDocumentCreateListController(BaseCRUDController):
 
     def get_queryset(self):
         user = self.request.user
-        qs = UniversalDocument.objects.filter(user__region=user.region).select_related(
-            "user", "user__region", "user__city"
-        )
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+            qs = UniversalDocument.objects.select_related(
+                "user", "user__region", "user__city"
+            )
+        else:
+            qs = UniversalDocument.objects.filter(
+                user__region=user.region
+            ).select_related("user", "user__region", "user__city")
         return qs
 
     def post(self, *args, **kwargs) -> Response:

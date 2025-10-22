@@ -2,6 +2,7 @@ from urllib.request import Request
 
 from rest_framework import status
 
+from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
 from apps.object.api.v1.filters.object_filter import FacilityFilter
 from apps.object.api.v1.serializers.object import (
@@ -43,13 +44,34 @@ class FacilityListController(BaseCRUDController):
     response_serializer_class = FacilityShortSerializer
     serializer_class = FacilityCreateUpdateSerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            facility_objects = (
+                Facility.objects.all()
+                .select_related("inspector", "city", "inspector__inspector_body_cam")
+                .prefetch_related(
+                    "files", "facility_status", "responsible_organizations"
+                )
+            )
+        else:
+            facility_objects = (
+                Facility.objects.filter(city__region=user.region)
+                .select_related("inspector", "city", "inspector__inspector_body_cam")
+                .prefetch_related(
+                    "files", "facility_status", "responsible_organizations"
+                )
+            )
+        return facility_objects
+
     def get(self, *args, **kwargs):
-        facility_objects = (
-            Facility.objects.all()
-            .select_related("inspector", "city", "inspector__inspector_body_cam")
-            .prefetch_related("files", "facility_status", "responsible_organizations")
+        filterset = FacilityFilter(
+            self.request.query_params, queryset=self.get_queryset()
         )
-        filterset = FacilityFilter(self.request.query_params, queryset=facility_objects)
         facility_objects = filterset.qs
         return self.get_paginated_response(
             facility_objects,

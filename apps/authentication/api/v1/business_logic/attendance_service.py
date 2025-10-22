@@ -61,8 +61,8 @@ class AttendanceService:
         request_user: User, name_filter: Optional[str]
     ) -> QuerySet[User]:
         base = User.objects.filter(role=User.UserRoles.INSPECTOR)
-        if request_user.get_role() != User.UserRoles.SUPERADMIN:
-            base = base.filter(city=request_user.city, region=request_user.region)
+        if request_user.get_role() == User.UserRoles.HR:
+            base = base.filter(region=request_user.region)
         if name_filter:
             base = base.filter(full_name__icontains=name_filter)
         return base.only("id", "full_name")

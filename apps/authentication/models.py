@@ -13,10 +13,14 @@ from django.utils.translation import gettext_lazy as _
 class User(CreatedUpdatedAbstractModel):
     class UserRoles(models.TextChoices):
         HR = "hr", _("HR")
-        OPERATOR = "operator", _("Operator")
+        REPUBLIC_HR = "republic_hr", _("Republic HR")
+        OPERATOR = "republic_operator", _("Republic Operator")
+        REPUBLIC_OPERATOR = "operator", _("Operator")
         SUPERADMIN = "superadmin", _("Superadmin")
         INSPECTOR = "inspector", _("Inspector")
+        REPUBLIC_INSPECTOR = "republic_inspector", _("Republic Inspector")
         COMPLAINANT = "complainant", _("Complainant")
+        REPUBLIC_COMPLAINANT = "republic_complainant", _("Republic Complainant")
 
     region = models.ForeignKey(
         "object.Region",
