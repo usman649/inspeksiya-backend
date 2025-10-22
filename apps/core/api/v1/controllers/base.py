@@ -25,6 +25,7 @@ class RegionController(BaseController):
             User.UserRoles.REPUBLIC_INSPECTOR,
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
+            User.UserRoles.SUPERADMIN,
         ]:
             regions = Region.objects.all()
         else:
