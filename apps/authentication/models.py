@@ -41,7 +41,7 @@ class User(CreatedUpdatedAbstractModel):
     password = models.CharField(max_length=255)
     full_name = models.CharField(max_length=255)
     role = models.CharField(
-        max_length=15, choices=UserRoles.choices, default=UserRoles.OPERATOR
+        max_length=50, choices=UserRoles.choices, default=UserRoles.OPERATOR
     )
     phone_number = models.CharField(max_length=14, unique=True)
     is_active = models.BooleanField(default=True)
