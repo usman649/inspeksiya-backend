@@ -7,7 +7,7 @@ from apps.authentication.api.v1.serializers.user import UserShortSerializer
 class EmploymentContractSerializer(serializers.ModelSerializer):
     class Meta:
         model = EmploymentContract
-        fields = [
+        fields = (
             "id",
             "user",
             "start_date",
@@ -18,7 +18,7 @@ class EmploymentContractSerializer(serializers.ModelSerializer):
             "is_end_time",
             "contract_type",
             "rate",
-        ]
+        )
 
     def validate(self, attrs):
         start_date = attrs.get("start_date")
@@ -37,6 +37,13 @@ class EmploymentContractSerializer(serializers.ModelSerializer):
             )
 
         return attrs
+
+
+class EmploymentContractDetailSerializer(EmploymentContractSerializer):
+    user = UserShortSerializer(read_only=True)
+
+    class Meta(EmploymentContractSerializer.Meta):
+        fields = EmploymentContractSerializer.Meta.fields + ("user",)
 
 
 class EmploymentContractShortSerializer(serializers.ModelSerializer):

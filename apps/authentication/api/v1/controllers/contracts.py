@@ -12,6 +12,7 @@ from apps.authentication.api.v1.serializers.contracts_serializers import (
     EmploymentContractShortSerializer,
     UniversalDocumentSerializer,
     UniversalDocumentShortSerializer,
+    EmploymentContractDetailSerializer,
 )
 from apps.core.controllers import BaseCRUDController
 from apps.authentication.models import EmploymentContract, UniversalDocument, User
@@ -58,7 +59,7 @@ class EmploymentContractListController(BaseCRUDController):
 
 
 class EmploymentContractUpdateDetailsController(BaseCRUDController):
-    response_serializer_class = EmploymentContractSerializer
+    response_serializer_class = EmploymentContractDetailSerializer
     serializer_class = EmploymentContractSerializer
 
     def __init__(self, request: Request, contract_obj: EmploymentContract):
