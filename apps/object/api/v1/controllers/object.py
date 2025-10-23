@@ -1,7 +1,6 @@
 from urllib.request import Request
 
 from rest_framework import status
-from rest_framework.exceptions import NotFound
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
@@ -17,9 +16,8 @@ from apps.object.api.v1.serializers.object import (
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
-    SyncCreateUpdateSerializer,
 )
-from apps.object.models import Facility, Organization, FacilityFile, Region, City
+from apps.object.models import Facility, Organization, FacilityFile, Region
 from rest_framework.response import Response
 from django.db.models import Count, Sum
 
@@ -268,10 +266,14 @@ class FacilityStatusUpdateDeleteController(BaseCRUDController):
 class FacilitySyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
-        return self.get_response_object(status_code=status.HTTP_201_CREATED, obj={"message" : "Response is OK"}, context={"request": self.request})
+        return self.get_response_object(
+            status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )
 
 
 class ApplicationSyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
-        return self.get_response_object(status_code=status.HTTP_201_CREATED, obj={"message" : "Response is OK"}, context={"request": self.request})
+        return self.get_response_object(
+            status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )
