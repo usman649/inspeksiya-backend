@@ -271,50 +271,59 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
         self.facility_id = facility_id
 
     def patch(self, *args, **kwargs):
-        response_data = FacilitySyncCreateUpdateBusinessLogic.check_object(self.facility_id)
-        if not response_data:
-            raise NotFound(detail="Object not found in shaffof.")
+        # response_data = FacilitySyncCreateUpdateBusinessLogic.check_object(self.facility_id)
+        # if not response_data:
+        #     raise NotFound(detail="Object not found in shaffof.")
+        #
+        # region_data = response_data["city"]["region"]
+        # region, _ = Region.objects.get_or_create(
+        #     shaffof_region_id=region_data["shaffof_region_id"],
+        #     defaults={"name": region_data["name"]}
+        # )
+        #
+        # city_data = response_data["city"]
+        # city, _ = City.objects.get_or_create(
+        #     shaffof_city_id=city_data["shaffof_city_id"],
+        #     defaults={"name": city_data["name"], "region": region}
+        # )
+        #
+        # inspector_data = response_data["inspector"]
+        # inspector, _ = User.objects.get_or_create(
+        #     username=inspector_data["username"],
+        #     defaults={
+        #         "full_name": inspector_data["full_name"],
+        #         "phone_number": inspector_data["phone_number"],
+        #         "role": inspector_data["role"],
+        #     },
+        # )
+        #
+        # facility_defaults = {
+        #     "city": city,
+        #     "inspector": inspector,
+        #     "name": response_data["name"],
+        #     "square": response_data["square"],
+        #     "storeys_number": response_data["storeys_number"],
+        #     "facility_ownership": response_data["facility_ownership"],
+        #     "facility_type": response_data["facility_type"],
+        #     "latitude": response_data["latitude"],
+        #     "longitude": response_data["longitude"],
+        #     "address": response_data["address"],
+        #     "status": response_data["status"],
+        # }
+        #
+        # facility, created = Facility.objects.update_or_create(
+        #     id=self.facility_id,
+        #     defaults=facility_defaults,
+        # )
 
-        region_data = response_data["city"]["region"]
-        region, _ = Region.objects.get_or_create(
-            shaffof_region_id=region_data["shaffof_region_id"],
-            defaults={"name": region_data["name"]}
-        )
+        # message = "Facility created successfully." if created else "Facility updated successfully."
+        return Response({"message": "Response is OK"})
 
-        city_data = response_data["city"]
-        city, _ = City.objects.get_or_create(
-            shaffof_city_id=city_data["shaffof_city_id"],
-            defaults={"name": city_data["name"], "region": region}
-        )
 
-        inspector_data = response_data["inspector"]
-        inspector, _ = User.objects.get_or_create(
-            username=inspector_data["username"],
-            defaults={
-                "full_name": inspector_data["full_name"],
-                "phone_number": inspector_data["phone_number"],
-                "role": inspector_data["role"],
-            },
-        )
+class ApplicationSyncCreateUpdateController(BaseCRUDController):
+    def __init__(self, request, application_id: int):
+        super().__init__(request)
+        self.application_id = application_id
 
-        facility_defaults = {
-            "city": city,
-            "inspector": inspector,
-            "name": response_data["name"],
-            "square": response_data["square"],
-            "storeys_number": response_data["storeys_number"],
-            "facility_ownership": response_data["facility_ownership"],
-            "facility_type": response_data["facility_type"],
-            "latitude": response_data["latitude"],
-            "longitude": response_data["longitude"],
-            "address": response_data["address"],
-            "status": response_data["status"],
-        }
-
-        facility, created = Facility.objects.update_or_create(
-            id=self.facility_id,
-            defaults=facility_defaults,
-        )
-
-        message = "Facility created successfully." if created else "Facility updated successfully."
-        return Response({"message": message})
+    def patch(self, *args, **kwargs):
+        return Response({"message": "Response is OK"})

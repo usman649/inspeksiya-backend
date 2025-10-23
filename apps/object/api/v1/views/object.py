@@ -13,7 +13,8 @@ from apps.object.api.v1.controllers.object import (
     FacilityStatusCreateController,
     FacilityStatusUpdateDeleteController,
     ObjectsQuantityController,
-    FacilitySyncCreateUpdateController
+    FacilitySyncCreateUpdateController,
+    ApplicationSyncCreateUpdateController
 )
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
 
@@ -277,4 +278,21 @@ class FacilitySyncCreateUpdateAPIView(APIView):
         facility_id = kwargs.get("id")
         return FacilitySyncCreateUpdateController(
             request, facility_id=facility_id
+        ).execute()
+
+
+class ApplicationSyncCreateUpdateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    # model = Application
+    lookup_field = 'id'
+
+    @auto_schema(
+        controller_map={200: ApplicationSyncCreateUpdateController},
+        tags=["Application Sync"],
+        operation_description="Application Sync Create Update.",
+    )
+    def patch(self, request, *args, **kwargs):
+        application_id = kwargs.get("id")
+        return ApplicationSyncCreateUpdateController(
+            request, application_id=application_id
         ).execute()

@@ -43,5 +43,10 @@ urlpatterns = [
         "sync/<int:id>/",
         views.FacilitySyncCreateUpdateAPIView.as_view(),
         name="facility-sync-create-update",
+    ),
+    path(
+        "application/sync/<int:id>/",
+        views.ApplicationSyncCreateUpdateAPIView.as_view(),
+        name="application-sync-create-update"
     )
 ]
