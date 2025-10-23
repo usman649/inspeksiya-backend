@@ -18,6 +18,7 @@ class EmploymentContractSerializer(serializers.ModelSerializer):
             "is_end_time",
             "contract_type",
             "rate",
+            "file",
         )
 
     def validate(self, attrs):
