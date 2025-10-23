@@ -133,7 +133,7 @@ class UniversalDocumentUpdateDetailsController(BaseCRUDController):
         self.universal_document_obj = universal_document_obj
 
     def patch(self, *args, **kwargs) -> Response:
-        serializer = UniversalDocumentShortSerializer(
+        serializer = self.serializer_class(
             data=self.request.data,
             instance=self.universal_document_obj,
             partial=True,
