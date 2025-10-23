@@ -261,3 +261,19 @@ class FacilityStatusUpdateDeleteController(BaseCRUDController):
     def delete(self, *args, **kwargs) -> Response:
         self.facility_status_obj.delete()
         return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
+
+
+class FacilitySyncCreateUpdateController(BaseCRUDController):
+
+    def post(self, *args, **kwargs):
+        return self.get_response_object(
+            status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )
+
+
+class ApplicationSyncCreateUpdateController(BaseCRUDController):
+
+    def post(self, *args, **kwargs):
+        return self.get_response_object(
+            status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )

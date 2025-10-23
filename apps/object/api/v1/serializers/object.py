@@ -153,3 +153,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             return return_url
         except Exception:
             return None
+
+
+class SyncCreateUpdateSerializer(serializers.Serializer):
+    shaffof_id = serializers.IntegerField(required=True)

@@ -39,4 +39,14 @@ urlpatterns = [
     path(
         "statistics/", views.ObjectStatisticsAPIView.as_view(), name="object-statistics"
     ),
+    path(
+        "sync/",
+        views.FacilitySyncCreateUpdateAPIView.as_view(),
+        name="facility-sync-create-update",
+    ),
+    path(
+        "application/sync/",
+        views.ApplicationSyncCreateUpdateAPIView.as_view(),
+        name="application-sync-create-update"
+    )
 ]

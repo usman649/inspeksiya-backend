@@ -40,6 +40,7 @@ INSTALLED_APPS = [
     "apps.object",
     "apps.device",
     "apps.violation",
+    "rest_framework.authtoken",
 ]
 
 MIDDLEWARE = [
@@ -102,6 +103,7 @@ DATABASES = {
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "apps.authentication.custom_jwt.CustomJwtAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
     ),
     "DEFAULT_FILTER_BACKENDS": (
         "rest_framework.filters.SearchFilter",

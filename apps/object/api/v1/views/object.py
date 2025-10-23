@@ -1,5 +1,6 @@
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
+from rest_framework.authentication import TokenAuthentication
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
 from apps.core.core import APIViewObject
@@ -13,7 +14,10 @@ from apps.object.api.v1.controllers.object import (
     FacilityStatusCreateController,
     FacilityStatusUpdateDeleteController,
     ObjectsQuantityController,
+    FacilitySyncCreateUpdateController,
+    ApplicationSyncCreateUpdateController,
 )
+from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
 
 
@@ -260,3 +264,29 @@ class FacilityStatusUpdateDeleteAPIView(APIViewObject):
         return FacilityStatusUpdateDeleteController(
             request, facility_status_obj=self.get_object()
         ).execute()
+
+
+class FacilitySyncCreateUpdateAPIView(APIView):
+    authentication_classes = [TokenAuthentication]
+
+    @auto_schema(
+        controller_map={200: FacilitySyncCreateUpdateController},
+        request_body=SyncCreateUpdateSerializer,
+        tags=["Facility Sync"],
+        operation_description="Facility Sync Create Update.",
+    )
+    def post(self, request, *args, **kwargs):
+        return FacilitySyncCreateUpdateController(request).execute()
+
+
+class ApplicationSyncCreateUpdateAPIView(APIView):
+    authentication_classes = [TokenAuthentication]
+
+    @auto_schema(
+        controller_map={200: ApplicationSyncCreateUpdateController},
+        request_body=SyncCreateUpdateSerializer,
+        tags=["Application Sync"],
+        operation_description="Application Sync Create Update.",
+    )
+    def post(self, request, *args, **kwargs):
+        return ApplicationSyncCreateUpdateController(request).execute()
