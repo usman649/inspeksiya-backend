@@ -1,4 +1,4 @@
-from rest_framework.permissions import IsAuthenticated
+from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
@@ -16,6 +16,7 @@ from apps.object.api.v1.controllers.object import (
     FacilitySyncCreateUpdateController,
     ApplicationSyncCreateUpdateController
 )
+from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
 
 
@@ -265,34 +266,32 @@ class FacilityStatusUpdateDeleteAPIView(APIViewObject):
 
 
 class FacilitySyncCreateUpdateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-    model = Facility
+    permission_classes = [AllowAny]
     lookup_field = 'id'
 
     @auto_schema(
         controller_map={200: FacilitySyncCreateUpdateController},
+        request_body=SyncCreateUpdateSerializer,
         tags=["Facility Sync"],
         operation_description="Facility Sync Create Update.",
     )
-    def patch(self, request, *args, **kwargs):
-        facility_id = kwargs.get("id")
+    def post(self, request, *args, **kwargs):
         return FacilitySyncCreateUpdateController(
-            request, facility_id=facility_id
+            request
         ).execute()
 
 
 class ApplicationSyncCreateUpdateAPIView(APIView):
-    permission_classes = [IsAuthenticated]
-    # model = Application
+    permission_classes = [AllowAny]
     lookup_field = 'id'
 
     @auto_schema(
         controller_map={200: ApplicationSyncCreateUpdateController},
+        request_body=SyncCreateUpdateSerializer,
         tags=["Application Sync"],
         operation_description="Application Sync Create Update.",
     )
-    def patch(self, request, *args, **kwargs):
-        application_id = kwargs.get("id")
+    def post(self, request, *args, **kwargs):
         return ApplicationSyncCreateUpdateController(
-            request, application_id=application_id
+            request
         ).execute()
