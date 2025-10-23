@@ -13,6 +13,7 @@ from apps.authentication.api.v1.serializers.contracts_serializers import (
     UniversalDocumentSerializer,
     UniversalDocumentShortSerializer,
     EmploymentContractDetailSerializer,
+    UniversalDocumentDetailSerializer,
 )
 from apps.core.controllers import BaseCRUDController
 from apps.authentication.models import EmploymentContract, UniversalDocument, User
@@ -124,7 +125,7 @@ class UniversalDocumentCreateListController(BaseCRUDController):
 
 
 class UniversalDocumentUpdateDetailsController(BaseCRUDController):
-    response_serializer_class = UniversalDocumentSerializer
+    response_serializer_class = UniversalDocumentDetailSerializer
     serializer_class = UniversalDocumentSerializer
 
     def __init__(self, request: Request, universal_document_obj: UniversalDocument):

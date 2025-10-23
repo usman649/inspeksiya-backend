@@ -69,6 +69,13 @@ class UniversalDocumentSerializer(serializers.ModelSerializer):
         fields = ("id", "user", "start_date", "end_date", "reason", "file", "doc_type")
 
 
+class UniversalDocumentDetailSerializer(UniversalDocumentSerializer):
+    user = UserShortSerializer(read_only=True)
+
+    class Meta(UniversalDocumentSerializer.Meta):
+        fields = UniversalDocumentSerializer.Meta.fields + ("user",)
+
+
 class UniversalDocumentShortSerializer(serializers.ModelSerializer):
     user = UserShortSerializer(read_only=True)
 
