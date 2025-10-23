@@ -41,7 +41,6 @@ class EmploymentContractListController(BaseCRUDController):
         contracts_qs = self.filterset_class(
             self.request.query_params,
             queryset=self.get_queryset(),
-            request=self.request,
         ).qs
         return self.get_paginated_response(
             contracts_qs, context={"request": self.request}
@@ -118,7 +117,6 @@ class UniversalDocumentCreateListController(BaseCRUDController):
         contracts_qs = self.filterset_class(
             self.request.query_params,
             queryset=self.get_queryset(),
-            request=self.request,
         ).qs
         return self.get_paginated_response(
             contracts_qs, context={"request": self.request}

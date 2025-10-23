@@ -121,7 +121,7 @@ class EmploymentContract(CreatedUpdatedAbstractModel):
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
     start_date_work = models.DateField()
-    order_number = models.IntegerField()
+    order_number = models.CharField(max_length=255)
     order_date = models.DateField()
     contract_type = models.CharField(
         max_length=255,
@@ -129,6 +129,13 @@ class EmploymentContract(CreatedUpdatedAbstractModel):
         default=EmploymentContractTypes.main,
     )
     rate = models.FloatField(default=0)
+
+    file = models.FileField(
+        upload_to="contracts/%Y/%m/",
+        verbose_name=_("Attached File"),
+        blank=True,
+        null=True,
+    )
     is_end_time = models.BooleanField(default=False)
 
     def __str__(self):
