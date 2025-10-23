@@ -1,5 +1,6 @@
 from rest_framework.permissions import IsAuthenticated, AllowAny
 from rest_framework.views import APIView
+from rest_framework.authentication import TokenAuthentication
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
 from apps.core.core import APIViewObject
@@ -266,7 +267,7 @@ class FacilityStatusUpdateDeleteAPIView(APIViewObject):
 
 
 class FacilitySyncCreateUpdateAPIView(APIView):
-    permission_classes = [AllowAny]
+    authentication_classes = [TokenAuthentication]
     lookup_field = 'id'
 
     @auto_schema(
@@ -282,7 +283,7 @@ class FacilitySyncCreateUpdateAPIView(APIView):
 
 
 class ApplicationSyncCreateUpdateAPIView(APIView):
-    permission_classes = [AllowAny]
+    authentication_classes = [TokenAuthentication]
     lookup_field = 'id'
 
     @auto_schema(
