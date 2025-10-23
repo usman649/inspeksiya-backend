@@ -13,6 +13,7 @@ from apps.object.api.v1.controllers.object import (
     FacilityStatusCreateController,
     FacilityStatusUpdateDeleteController,
     ObjectsQuantityController,
+    FacilitySyncCreateUpdateController
 )
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
 
@@ -259,4 +260,21 @@ class FacilityStatusUpdateDeleteAPIView(APIViewObject):
     def delete(self, request, *args, **kwargs):
         return FacilityStatusUpdateDeleteController(
             request, facility_status_obj=self.get_object()
+        ).execute()
+
+
+class FacilitySyncCreateUpdateAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    model = Facility
+    lookup_field = 'id'
+
+    @auto_schema(
+        controller_map={200: FacilitySyncCreateUpdateController},
+        tags=["Facility Sync"],
+        operation_description="Facility Sync Create Update.",
+    )
+    def patch(self, request, *args, **kwargs):
+        facility_id = kwargs.get("id")
+        return FacilitySyncCreateUpdateController(
+            request, facility_id=facility_id
         ).execute()

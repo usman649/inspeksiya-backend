@@ -39,4 +39,9 @@ urlpatterns = [
     path(
         "statistics/", views.ObjectStatisticsAPIView.as_view(), name="object-statistics"
     ),
+    path(
+        "sync/<int:id>/",
+        views.FacilitySyncCreateUpdateAPIView.as_view(),
+        name="facility-sync-create-update",
+    )
 ]
