@@ -172,10 +172,6 @@ class Conclution(CreatedUpdatedAbstractModel):
     )
     comment = models.TextField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
-    is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return str(self.id)
-
-    class Meta:
-        ordering = ("-created_at",)

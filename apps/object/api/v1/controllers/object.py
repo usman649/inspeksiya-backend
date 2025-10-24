@@ -18,6 +18,8 @@ from apps.object.api.v1.serializers.object import (
     ObjectStatisticsSerializer,
     ConclutionSerializer,
     ConclutionCreateSerializer,
+    ConclutionDetailSerializer,
+    ConclutionUpdateSerializer,
 )
 from apps.object.models import Facility, Organization, FacilityFile, Region, Conclution
 from rest_framework.response import Response
@@ -28,10 +30,21 @@ class ConclutionCreateListController(BaseCRUDController):
     response_serializer_class = ConclutionSerializer
     serializer_class = ConclutionCreateSerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+            qs = Conclution.objects.select_related(
+                "facility__city__region", "facility__city"
+            )
+        else:
+            qs = Conclution.objects.filter(
+                facility__city__region=user.region
+            ).select_related("facility__city", "facility__city__region")
+        return qs
+
     def get(self, *args, **kwargs):
-        conclutions = Conclution.objects.all()
         return self.get_paginated_response(
-            conclutions, context={"request": self.request}
+            queryset=self.get_queryset(), context={"request": self.request}
         )
 
     def post(self, *args, **kwargs):
@@ -42,6 +55,33 @@ class ConclutionCreateListController(BaseCRUDController):
             conclution,
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
+        )
+
+
+class ConclutionDetailUpdateController(BaseCRUDController):
+    response_serializer_class = ConclutionDetailSerializer
+    seralizer_class = ConclutionUpdateSerializer
+
+    def __init__(self, request: Request, conclution: Conclution):
+        super().__init__(request)
+        self.conclution = conclution
+
+    def get(self, *args, **kwargs):
+        return self.get_response_object(
+            self.conclution, context={"request": self.request}
+        )
+
+    def patch(self, *args, **kwargs):
+        serializer = ConclutionUpdateSerializer(
+            instance=self.conclution,
+            data=self.request.data,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(
+            self.conclution, context={"request": self.request}
         )
 
 

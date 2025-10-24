@@ -72,15 +72,7 @@ class ConclutionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Conclution
-        fields = (
-            "id",
-            "inspector",
-            "compliance",
-            "facility",
-            "created_at",
-            "ended_at",
-            "is_active",
-        )
+        fields = ("id", "inspector", "compliance", "facility", "created_at", "ended_at")
 
 
 class ConclutionDetailSerializer(serializers.ModelSerializer):
@@ -94,8 +86,13 @@ class ConclutionDetailSerializer(serializers.ModelSerializer):
             "comment",
             "created_at",
             "ended_at",
-            "is_active",
         )
+
+
+class ConclutionUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conclution
+        fields = ("comment", "ended_at")
 
 
 class FacilityMapSerializer(serializers.Serializer):

@@ -19,16 +19,8 @@ from apps.violation.models import Violation
 
 @admin.register(Conclution)
 class ConclutionsAdmin(admin.ModelAdmin):
-    list_display = [
-        "id",
-        "inspector",
-        "facility",
-        "created_at",
-        "ended_at",
-        "is_active",
-    ]
+    list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
     search_fields = ["inspector__name", "facility__name"]
-    list_filter = ["is_active"]
 
 
 @admin.register(Violation)
