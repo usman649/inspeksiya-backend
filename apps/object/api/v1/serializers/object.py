@@ -8,8 +8,15 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
     Organization,
+    Conclution,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
+
+
+class ConclutionCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conclution
+        fields = ("id", "inspector", "facility")
 
 
 class ObjectStatisticsSerializer(serializers.Serializer):
@@ -55,6 +62,39 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "longitude",
             "address",
             "status",
+        )
+
+
+class ConclutionSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer(read_only=True)
+    compliance = UserGetSerializer(read_only=True)
+    facility = FacilityShortSerializer(read_only=True)
+
+    class Meta:
+        model = Conclution
+        fields = (
+            "id",
+            "inspector",
+            "compliance",
+            "facility",
+            "created_at",
+            "ended_at",
+            "is_active",
+        )
+
+
+class ConclutionDetailSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conclution
+        fields = (
+            "id",
+            "inspector",
+            "compliance",
+            "facility",
+            "comment",
+            "created_at",
+            "ended_at",
+            "is_active",
         )
 
 

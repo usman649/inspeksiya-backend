@@ -148,3 +148,34 @@ class Organization(CreatedUpdatedAbstractModel):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class Conclution(CreatedUpdatedAbstractModel):
+    inspector = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="conclution_inspector",
+    )
+    compliance = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        related_name="conclution_compliance",
+        blank=True,
+        null=True,
+    )
+    facility = models.ForeignKey(
+        "object.Facility",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="conclution_facility",
+    )
+    comment = models.TextField(blank=True, null=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return str(self.id)
+
+    class Meta:
+        ordering = ("-created_at",)

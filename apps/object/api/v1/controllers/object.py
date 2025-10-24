@@ -16,10 +16,33 @@ from apps.object.api.v1.serializers.object import (
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
+    ConclutionSerializer,
+    ConclutionCreateSerializer,
 )
-from apps.object.models import Facility, Organization, FacilityFile, Region
+from apps.object.models import Facility, Organization, FacilityFile, Region, Conclution
 from rest_framework.response import Response
 from django.db.models import Count, Sum
+
+
+class ConclutionCreateListController(BaseCRUDController):
+    response_serializer_class = ConclutionSerializer
+    serializer_class = ConclutionCreateSerializer
+
+    def get(self, *args, **kwargs):
+        conclutions = Conclution.objects.all()
+        return self.get_paginated_response(
+            conclutions, context={"request": self.request}
+        )
+
+    def post(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        conclution = serializer.save()
+        return self.get_response_object(
+            conclution,
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
+        )
 
 
 class ObjectsQuantityController(BaseController):

@@ -16,9 +16,30 @@ from apps.object.api.v1.controllers.object import (
     ObjectsQuantityController,
     FacilitySyncCreateUpdateController,
     ApplicationSyncCreateUpdateController,
+    ConclutionCreateListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
+
+
+class ConclutionAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={200: ConclutionCreateListController},
+        tags=["Conclution"],
+        operation_description="Conclutions list",
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionCreateListController(request=request).execute()
+
+    @auto_schema(
+        controller_map={200: ConclutionCreateListController},
+        tags=["Conclution"],
+        operation_description="Conclutions create",
+    )
+    def post(self, request, *args, **kwargs):
+        return ConclutionCreateListController(request=request).execute()
 
 
 class ObjectStatisticsAPIView(APIView):
