@@ -16,6 +16,7 @@ from apps.object.api.v1.controllers.object import (
     ObjectsQuantityController,
     FacilitySyncCreateUpdateController,
     ApplicationSyncCreateUpdateController,
+    ApplicationListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
@@ -290,3 +291,15 @@ class ApplicationSyncCreateUpdateAPIView(APIView):
     )
     def post(self, request, *args, **kwargs):
         return ApplicationSyncCreateUpdateController(request).execute()
+
+
+class ApplicationListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={200: ApplicationListController},
+        tags=["Applications"],
+        operation_description="Applications List",
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationListController(request=request).execute()

@@ -8,6 +8,7 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
     Organization,
+    Application,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 
@@ -157,3 +158,9 @@ class FacilityDetailSerializer(FacilityShortSerializer):
 
 class SyncCreateUpdateSerializer(serializers.Serializer):
     shaffof_id = serializers.IntegerField(required=True)
+
+
+class ApplicationListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Application
+        fields = "__all__"

@@ -16,8 +16,9 @@ from apps.object.api.v1.serializers.object import (
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
+    ApplicationListSerializer,
 )
-from apps.object.models import Facility, Organization, FacilityFile, Region
+from apps.object.models import Facility, Organization, FacilityFile, Region, Application
 from rest_framework.response import Response
 from django.db.models import Count, Sum
 
@@ -276,4 +277,17 @@ class ApplicationSyncCreateUpdateController(BaseCRUDController):
     def post(self, *args, **kwargs):
         return self.get_response_object(
             status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )
+
+
+class ApplicationListController(BaseController):
+    response_serializer_class = ApplicationListSerializer
+
+    def get_queryset(self):
+        return Application.objects.all()
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset()
+        return self.get_paginated_response(
+            applications, context={"request": self.request}
         )
