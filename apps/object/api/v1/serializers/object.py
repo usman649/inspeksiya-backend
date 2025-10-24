@@ -11,9 +11,23 @@ from apps.object.models import (
     Conclution,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
+from datetime import datetime, timedelta
+from apps.core.exceptions import (
+    ConclutionCommentExistException,
+    ConclutionCommentWriteTimeException,
+    ConclutionEndedAtTimeException,
+)
 
 
 class ConclutionCreateSerializer(serializers.ModelSerializer):
+    inspector = serializers.SlugRelatedField(
+        slug_field="user_additional_informations__shaffof_id",
+        queryset=User.objects.all(),
+    )
+    facility = serializers.SlugRelatedField(
+        slug_field="shaffof_facility_id", queryset=Facility.objects.all()
+    )
+
     class Meta:
         model = Conclution
         fields = ("id", "inspector", "facility")
@@ -92,7 +106,29 @@ class ConclutionDetailSerializer(serializers.ModelSerializer):
 class ConclutionUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Conclution
-        fields = ("comment", "ended_at")
+        fields = ("comment",)
+
+    def validate(self, attrs):
+        if self.instance.comment:
+            raise ConclutionCommentExistException()
+        elif not self.instance.ended_at:
+            return attrs
+        elif attrs.get("comment") and (
+            self.instance.ended_at + timedelta(minutes=30) < datetime.now()
+        ):
+            raise ConclutionCommentWriteTimeException()
+        return attrs
+
+
+class ConclutionShaffofUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conclution
+        fields = ("ended_at",)
+
+    def validate(self, attrs):
+        if self.instance.ended_at:
+            raise ConclutionEndedAtTimeException()
+        return attrs
 
 
 class FacilityMapSerializer(serializers.Serializer):

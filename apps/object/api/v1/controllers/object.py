@@ -20,6 +20,7 @@ from apps.object.api.v1.serializers.object import (
     ConclutionCreateSerializer,
     ConclutionDetailSerializer,
     ConclutionUpdateSerializer,
+    ConclutionShaffofUpdateSerializer,
 )
 from apps.object.models import Facility, Organization, FacilityFile, Region, Conclution
 from rest_framework.response import Response
@@ -50,17 +51,36 @@ class ConclutionCreateListController(BaseCRUDController):
     def post(self, *args, **kwargs):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
-        conclution = serializer.save()
+        serializer.save()
         return self.get_response_object(
-            conclution,
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
         )
 
 
+class ConclutionShaffofUpdateController(BaseController):
+    response_serializer_class = ConclutionSerializer
+    serializer_class = ConclutionShaffofUpdateSerializer
+
+    def __init__(self, request: Request, conclution: Conclution):
+        super().__init__(request)
+        self.conclution = conclution
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            instance=self.conclution,
+            data=self.request.data,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(context={"request": self.request})
+
+
 class ConclutionDetailUpdateController(BaseCRUDController):
     response_serializer_class = ConclutionDetailSerializer
-    seralizer_class = ConclutionUpdateSerializer
+    serializer_class = ConclutionUpdateSerializer
 
     def __init__(self, request: Request, conclution: Conclution):
         super().__init__(request)
@@ -72,7 +92,7 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         )
 
     def patch(self, *args, **kwargs):
-        serializer = ConclutionUpdateSerializer(
+        serializer = self.serializer_class(
             instance=self.conclution,
             data=self.request.data,
             context={"request": self.request},

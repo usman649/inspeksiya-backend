@@ -65,6 +65,7 @@ class Facility(CreatedUpdatedAbstractModel):
     status = models.CharField(
         choices=FacilityStage.choices, default=FacilityStage.PENDING
     )
+    shaffof_facility_id = models.IntegerField(blank=True, null=True)
 
     def __str__(self):
         return self.name

@@ -60,4 +60,9 @@ urlpatterns = [
         views.ConclutionDetailUpdateAPIView.as_view(),
         name="conclution-detail-update",
     ),
+    path(
+        "conclutions/shaffof/<int:id>/",
+        views.ConclutionUpdateShaffofAPIView.as_view(),
+        name="conclution-shaffof-update",
+    ),
 ]
