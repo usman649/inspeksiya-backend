@@ -57,6 +57,27 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
                 )
         return value
 
+    def validate(self, attrs):
+        city = attrs.get("city")
+        region = attrs.get("region")
+
+        if city and region:
+            if city.region_id != region.id:
+                raise ValidationError(
+                    message="The selected city does not belong to the current region.",
+                    message_key="city_region_mismatch",
+                )
+
+        elif city and not region and hasattr(self, "instance") and self.instance:
+            existing_region = self.instance.region
+            if existing_region and city.region_id != existing_region.id:
+                raise ValidationError(
+                    message="The selected city does not belong to the current region.",
+                    message_key="city_region_mismatch",
+                )
+
+        return attrs
+
 
 class UserGetSerializer(serializers.ModelSerializer):
     body_camera_id = serializers.IntegerField(source="inspector_body_cam.device_no")

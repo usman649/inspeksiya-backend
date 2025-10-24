@@ -154,9 +154,7 @@ class UserCreateListController(BaseCRUDController):
         serializer = self.serializer_class(data=data, context={"request": self.request})
         serializer.is_valid(raise_exception=True)
         if self.request.user.get_role() != User.UserRoles.SUPERADMIN:
-            user = serializer.save(
-                region=self.request.user.region, city=self.request.user.city
-            )
+            user = serializer.save(region=self.request.user.region)
         else:
             user = serializer.save()
 
