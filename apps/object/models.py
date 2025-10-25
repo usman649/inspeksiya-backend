@@ -65,6 +65,7 @@ class Facility(CreatedUpdatedAbstractModel):
     status = models.CharField(
         choices=FacilityStage.choices, default=FacilityStage.PENDING
     )
+    shaffof_facility_id = models.IntegerField(blank=True, null=True)
 
     def __str__(self):
         return self.name
@@ -230,3 +231,30 @@ class Application(CreatedUpdatedAbstractModel):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class Conclution(CreatedUpdatedAbstractModel):
+    inspector = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="conclution_inspector",
+    )
+    compliance = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        related_name="conclution_compliance",
+        blank=True,
+        null=True,
+    )
+    facility = models.ForeignKey(
+        "object.Facility",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="conclution_facility",
+    )
+    comment = models.TextField(blank=True, null=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
+
+    def __str__(self):
+        return str(self.id)

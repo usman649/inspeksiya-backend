@@ -9,8 +9,28 @@ from apps.object.models import (
     FacilityStatus,
     Organization,
     Application,
+    Conclution,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
+from datetime import datetime, timedelta
+from apps.core.exceptions import (
+    ConclutionCommentExistException,
+    ConclutionCommentWriteTimeException,
+)
+
+
+class ConclutionCreateSerializer(serializers.ModelSerializer):
+    inspector = serializers.SlugRelatedField(
+        slug_field="user_additional_informations__shaffof_id",
+        queryset=User.objects.all(),
+    )
+    facility = serializers.SlugRelatedField(
+        slug_field="shaffof_facility_id", queryset=Facility.objects.all()
+    )
+
+    class Meta:
+        model = Conclution
+        fields = ("id", "inspector", "facility")
 
 
 class ObjectStatisticsSerializer(serializers.Serializer):
@@ -57,6 +77,53 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "address",
             "status",
         )
+
+
+class ConclutionSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer(read_only=True)
+    compliance = UserGetSerializer(read_only=True)
+    facility = FacilityShortSerializer(read_only=True)
+
+    class Meta:
+        model = Conclution
+        fields = ("id", "inspector", "compliance", "facility", "created_at", "ended_at")
+
+
+class ConclutionDetailSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer(read_only=True)
+    compliance = UserGetSerializer(read_only=True)
+    facility = FacilityShortSerializer(read_only=True)
+
+    class Meta(ConclutionSerializer.Meta):
+        fields = ConclutionSerializer.Meta.fields + ("comment",)
+
+
+class ConclutionUpdateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Conclution
+        fields = ("comment",)
+
+    def validate(self, attrs):
+        if self.instance.comment:
+            raise ConclutionCommentExistException()
+        elif not self.instance.ended_at:
+            return attrs
+        elif attrs.get("comment") and (
+            self.instance.ended_at + timedelta(minutes=30) < datetime.now()
+        ):
+            raise ConclutionCommentWriteTimeException()
+        return attrs
+
+
+class ConclutionShaffofFinishedSerializer(serializers.ModelSerializer):
+    inspector = serializers.SlugRelatedField(
+        slug_field="user_additional_informations__shaffof_id",
+        queryset=User.objects.all(),
+    )
+
+    class Meta:
+        model = Conclution
+        fields = ("inspector",)
 
 
 class FacilityMapSerializer(serializers.Serializer):

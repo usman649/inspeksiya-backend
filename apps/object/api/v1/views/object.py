@@ -18,6 +18,9 @@ from apps.object.api.v1.controllers.object import (
     ApplicationSyncCreateUpdateController,
     ApplicationListController,
     ApplicationDetailController,
+    ConclutionCreateListController,
+    ConclutionDetailUpdateController,
+    ConclutionShaffofFinishedController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -27,6 +30,70 @@ from apps.object.models import (
     FacilityStatus,
     Application,
 )
+from apps.core.permissions import IsComplainantPermission
+from apps.object.models import Conclution
+
+
+class ConclutionCreateShaffofAPIView(APIView):
+    authentication_classes = [TokenAuthentication]
+
+    @auto_schema(
+        controller_map={201: ConclutionCreateListController},
+        tags=["Shaffof Conclution"],
+        operation_description="Conclutions create",
+    )
+    def post(self, request, *args, **kwargs):
+        return ConclutionCreateListController(request=request).execute()
+
+
+class ConclutionShaffofFinishedAPIView(APIView):
+    authentication_classes = [TokenAuthentication]
+
+    @auto_schema(
+        controller_map={200: ConclutionShaffofFinishedController},
+        tags=["Shaffof Conclution"],
+        operation_description="Conclution inspector work finished",
+    )
+    def post(self, request, *args, **kwargs):
+        return ConclutionShaffofFinishedController(request=request).execute()
+
+
+class ConclutionListAPIView(APIView):
+    permission_classes = [IsComplainantPermission]
+
+    @auto_schema(
+        controller_map={200: ConclutionCreateListController},
+        tags=["Conclution"],
+        operation_description="Conclutions list",
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionCreateListController(request=request).execute()
+
+
+class ConclutionDetailUpdateAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = Conclution
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: ConclutionDetailUpdateController},
+        tags=["Conclution"],
+        operation_description="Conclutions detail",
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionDetailUpdateController(
+            request=request, conclution=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={200: ConclutionDetailUpdateController},
+        tags=["Conclution"],
+        operation_description="Conclutions update",
+    )
+    def patch(self, request, *args, **kwargs):
+        return ConclutionDetailUpdateController(
+            request=request, conclution=self.get_object()
+        ).execute()
 
 
 class ObjectStatisticsAPIView(APIView):

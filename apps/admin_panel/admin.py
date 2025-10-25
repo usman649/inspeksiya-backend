@@ -11,10 +11,17 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
     Application,
+    Conclution,
 )
 from apps.core.models import Event
 from apps.device.models import BodyCamera
 from apps.violation.models import Violation
+
+
+@admin.register(Conclution)
+class ConclutionsAdmin(admin.ModelAdmin):
+    list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
+    search_fields = ["inspector__name", "facility__name"]
 
 
 @admin.register(Violation)
