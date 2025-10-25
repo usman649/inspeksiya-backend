@@ -89,17 +89,12 @@ class ConclutionSerializer(serializers.ModelSerializer):
 
 
 class ConclutionDetailSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Conclution
-        fields = (
-            "id",
-            "inspector",
-            "compliance",
-            "facility",
-            "comment",
-            "created_at",
-            "ended_at",
-        )
+    inspector = UserGetSerializer(read_only=True)
+    compliance = UserGetSerializer(read_only=True)
+    facility = FacilityShortSerializer(read_only=True)
+
+    class Meta(ConclutionSerializer.Meta):
+        fields = ConclutionSerializer.Meta.fields + ("comment",)
 
 
 class ConclutionUpdateSerializer(serializers.ModelSerializer):
