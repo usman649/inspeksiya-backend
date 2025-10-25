@@ -15,7 +15,6 @@ from datetime import datetime, timedelta
 from apps.core.exceptions import (
     ConclutionCommentExistException,
     ConclutionCommentWriteTimeException,
-    ConclutionEndedAtTimeException,
 )
 
 
@@ -120,15 +119,15 @@ class ConclutionUpdateSerializer(serializers.ModelSerializer):
         return attrs
 
 
-class ConclutionShaffofUpdateSerializer(serializers.ModelSerializer):
+class ConclutionShaffofFinishedSerializer(serializers.ModelSerializer):
+    inspector = serializers.SlugRelatedField(
+        slug_field="user_additional_informations__shaffof_id",
+        queryset=User.objects.all(),
+    )
+
     class Meta:
         model = Conclution
-        fields = ("ended_at",)
-
-    def validate(self, attrs):
-        if self.instance.ended_at:
-            raise ConclutionEndedAtTimeException()
-        return attrs
+        fields = ("inspector",)
 
 
 class FacilityMapSerializer(serializers.Serializer):

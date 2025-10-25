@@ -18,7 +18,7 @@ from apps.object.api.v1.controllers.object import (
     ApplicationSyncCreateUpdateController,
     ConclutionCreateListController,
     ConclutionDetailUpdateController,
-    ConclutionShaffofUpdateController,
+    ConclutionShaffofFinishedController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
@@ -38,20 +38,16 @@ class ConclutionCreateShaffofAPIView(APIView):
         return ConclutionCreateListController(request=request).execute()
 
 
-class ConclutionUpdateShaffofAPIView(APIViewObject):
+class ConclutionShaffofFinishedAPIView(APIView):
     authentication_classes = [TokenAuthentication]
-    model = Conclution
-    lookup_field = "id"
 
     @auto_schema(
-        controller_map={200: ConclutionShaffofUpdateController},
+        controller_map={200: ConclutionShaffofFinishedController},
         tags=["Shaffof Conclution"],
-        operation_description="Conclutions update",
+        operation_description="Conclution inspector work finished",
     )
-    def patch(self, request, *args, **kwargs):
-        return ConclutionShaffofUpdateController(
-            request=request, conclution=self.get_object()
-        ).execute()
+    def post(self, request, *args, **kwargs):
+        return ConclutionShaffofFinishedController(request=request).execute()
 
 
 class ConclutionListAPIView(APIView):
