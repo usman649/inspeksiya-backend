@@ -16,10 +16,95 @@ from apps.object.api.v1.serializers.object import (
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
+    ConclutionSerializer,
+    ConclutionCreateSerializer,
+    ConclutionDetailSerializer,
+    ConclutionUpdateSerializer,
+    ConclutionShaffofFinishedSerializer,
 )
-from apps.object.models import Facility, Organization, FacilityFile, Region
+from apps.object.models import Facility, Organization, FacilityFile, Region, Conclution
 from rest_framework.response import Response
 from django.db.models import Count, Sum
+from apps.core.exceptions import ConclutionEndedAtTimeException
+from datetime import datetime
+
+
+class ConclutionCreateListController(BaseCRUDController):
+    response_serializer_class = ConclutionSerializer
+    serializer_class = ConclutionCreateSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+            qs = Conclution.objects.select_related(
+                "facility__city__region", "facility__city"
+            )
+        else:
+            qs = Conclution.objects.filter(
+                facility__city__region=user.region
+            ).select_related("facility__city", "facility__city__region")
+        return qs
+
+    def get(self, *args, **kwargs):
+        return self.get_paginated_response(
+            queryset=self.get_queryset(), context={"request": self.request}
+        )
+
+    def post(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class ConclutionShaffofFinishedController(BaseController):
+    response_serializer_class = ConclutionSerializer
+    serializer_class = ConclutionShaffofFinishedSerializer
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
+        serializer.is_valid(raise_exception=True)
+        conclution = Conclution.objects.filter(
+            inspector_id=serializer.validated_data.get("inspector").id
+        ).first()
+        if conclution.ended_at:
+            raise ConclutionEndedAtTimeException()
+
+        conclution.ended_at = datetime.now()
+        conclution.save(update_fields=["ended_at"])
+        return self.get_response_object(context={"request": self.request})
+
+
+class ConclutionDetailUpdateController(BaseCRUDController):
+    response_serializer_class = ConclutionDetailSerializer
+    serializer_class = ConclutionUpdateSerializer
+
+    def __init__(self, request: Request, conclution: Conclution):
+        super().__init__(request)
+        self.conclution = conclution
+
+    def get(self, *args, **kwargs):
+        return self.get_response_object(
+            self.conclution, context={"request": self.request}
+        )
+
+    def patch(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            instance=self.conclution,
+            data=self.request.data,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(
+            self.conclution, context={"request": self.request}
+        )
 
 
 class ObjectsQuantityController(BaseController):
