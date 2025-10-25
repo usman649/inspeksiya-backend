@@ -1,0 +1,160 @@
+from rest_framework import serializers
+from apps.core.exceptions import ValidationError
+from apps.authentication.models import User, UserAdditionalInformation
+
+
+class UserAdditionalInformationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = UserAdditionalInformation
+        fields = ("id", "user", "shaffof_id", "organization_name", "pinfl")
+
+        read_only_field = ("user",)
+
+
+class InspectorQuantitySerializer(serializers.Serializer):
+    inspektor_quantity = serializers.IntegerField()
+
+
+class UserSerializerCreateUpdate(serializers.ModelSerializer):
+    additional_info = UserAdditionalInformationSerializer(required=False)
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "password",
+            "full_name",
+            "role",
+            "phone_number",
+            "region",
+            "city",
+            "is_active",
+            "additional_info",
+        )
+        write_only_fields = ("password",)
+
+    def create(self, validated_data):
+        return User.objects.create_user(**validated_data)
+
+    def update(self, instance, validated_data):
+        password = validated_data.pop("password", None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if password:
+            instance.set_password(password)
+        instance.save()
+        return instance
+
+    def validate_role(self, value):
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user and user.get_role() != User.UserRoles.SUPERADMIN:
+            if value == User.UserRoles.SUPERADMIN:
+                raise ValidationError(
+                    message="Only superadministrators can assign SUPERADMIN role.",
+                    message_key="permission_denied",
+                )
+        return value
+
+    def validate(self, attrs):
+        city = attrs.get("city")
+        region = attrs.get("region")
+
+        if city and region:
+            if city.region_id != region.id:
+                raise ValidationError(
+                    message="The selected city does not belong to the current region.",
+                    message_key="city_region_mismatch",
+                )
+
+        elif city and not region and hasattr(self, "instance") and self.instance:
+            existing_region = self.instance.region
+            if existing_region and city.region_id != existing_region.id:
+                raise ValidationError(
+                    message="The selected city does not belong to the current region.",
+                    message_key="city_region_mismatch",
+                )
+
+        return attrs
+
+
+class UserGetSerializer(serializers.ModelSerializer):
+    body_camera_id = serializers.IntegerField(source="inspector_body_cam.device_no")
+    additional_info = UserAdditionalInformationSerializer(read_only=True)
+    region_name = serializers.SerializerMethodField()
+    city_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "full_name",
+            "role",
+            "phone_number",
+            "body_camera_id",
+            "region_name",
+            "city_name",
+            "region",
+            "city",
+            "is_active",
+            "additional_info",
+        )
+
+    def get_region_name(self, obj):
+        return getattr(obj.region, "name", "")
+
+    def get_city_name(self, obj):
+        return getattr(obj.city, "name", "")
+
+
+class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
+    class Meta(UserSerializerCreateUpdate.Meta):
+        read_only_fields = ("role",)
+
+
+class UserLoginSerializer(serializers.Serializer):
+    username = serializers.CharField()
+    password = serializers.CharField()
+
+    def validate(self, attrs):
+        user = User.objects.authenticate(
+            username=attrs["username"], password=attrs["password"]
+        )
+        if not user:
+            raise ValidationError(
+                message="Invalid username or password",
+                message_key="invalid_username_or_password",
+            )
+        attrs["user"] = user
+        return attrs
+
+
+class UserShortSerializer(serializers.ModelSerializer):
+    region_name = serializers.SerializerMethodField()
+    city_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "full_name",
+            "role",
+            "phone_number",
+            "region_name",
+            "city_name",
+            "region",
+            "city",
+        )
+
+    def get_region_name(self, obj):
+        return getattr(obj.region, "name", "")
+
+    def get_city_name(self, obj):
+        return getattr(obj.city, "name", "")
+
+
+class TokenSerializer(serializers.Serializer):
+    access_token = serializers.CharField()
+    refresh_token = serializers.CharField()

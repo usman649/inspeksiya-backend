@@ -1,0 +1,23 @@
+from django.urls import path
+from apps.device.api.v1 import views
+
+
+urlpatterns = [
+    path("", views.BodyCameraListAPIView.as_view(), name="body-camera-list"),
+    path("stream/", views.BodyCameraStreamAPIView.as_view(), name="body-camera-stream"),
+    path(
+        "tracking/",
+        views.BodyCameraTrackingAPIView.as_view(),
+        name="body-camera-tracking",
+    ),
+    path(
+        "body-camera/statistics/",
+        views.BodyCameraStatisticsAPIView.as_view(),
+        name="body-camera-statistics",
+    ),
+    path(
+        "camera/statistics/",
+        views.CameraStatisticsAPIView.as_view(),
+        name="camera-statistics",
+    ),
+]

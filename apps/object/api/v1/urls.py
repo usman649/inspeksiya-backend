@@ -1,0 +1,52 @@
+from django.urls import path
+from apps.object.api.v1 import views
+
+
+urlpatterns = [
+    path("", views.FacilityListAPIView.as_view(), name="facility-list"),
+    path("<int:id>/", views.FacilityCRUDAPIView.as_view(), name="facility-detail"),
+    path(
+        "<int:id>/organization/",
+        views.FacilityOrganizationAPIView.as_view(),
+        name="facility-add-organization",
+    ),
+    path(
+        "organization/<int:id>/",
+        views.FacilityOrganizationUpdateDeleteAPIView.as_view(),
+        name="organization-update-delete",
+    ),
+    path(
+        "<int:id>/files/",
+        views.FacilityFileCreateAPIView.as_view(),
+        name="facility-file-create",
+    ),
+    path(
+        "files/<int:id>/",
+        views.FacilityFileUpdateDeleteAPIView.as_view(),
+        name="facility-file-create",
+    ),
+    path(
+        "<int:id>/facilitiy-status/",
+        views.FacilityStatusCreateAPIView.as_view(),
+        name="facility-status-create",
+    ),
+    path(
+        "facilitiy-status/<int:id>/",
+        views.FacilityStatusUpdateDeleteAPIView.as_view(),
+        name="facility-status-create",
+    ),
+    path("map/", views.FacilityMapListAPIView.as_view(), name="facility-map-list"),
+    path(
+        "statistics/", views.ObjectStatisticsAPIView.as_view(), name="object-statistics"
+    ),
+    path(
+        "sync/",
+        views.FacilitySyncCreateUpdateAPIView.as_view(),
+        name="facility-sync-create-update",
+    ),
+    path(
+        "application/sync/",
+        views.ApplicationSyncCreateUpdateAPIView.as_view(),
+        name="application-sync-create-update"
+    )
+]

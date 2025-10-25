@@ -1,0 +1,152 @@
+from apps.device.api.v1.serializers import (
+    BodyCameraSerializer,
+    BodyCameraCreateUpdateSerializer,
+    BodyCameraStreamSerializer,
+    BodyCameraTrackingSerializer,
+    BodyCameraTrackingParamsSerializer,
+    BodyCameraQuantitySerializer,
+    CameraQuantitySerializer,
+    BodyCameraParamSerializer,
+)
+from rest_framework.response import Response
+from apps.core.controllers import BaseCRUDController, BaseController
+from rest_framework import status
+from apps.device.api.v1.business_logic import DeviceBusinessLogic
+from config.settings import SERVER_IP_ADDRESS
+from datetime import timedelta
+
+
+class CameraStatisticsController(BaseController):
+    response_serializer_class = CameraQuantitySerializer
+
+    def _execute(self, *args, **kwargs):
+        return self.get_response_object(
+            obj={
+                "camera_quantity": 1000,
+                "ptz_quantity": 577,
+                "ip_quantity": 423,
+                "private_quantity": 340,
+                "government_quantity": 660,
+            },
+            context={"request": self.request},
+        )
+
+
+class BodyCameraStatisticsController(BaseController):
+    response_serializer_class = BodyCameraQuantitySerializer
+
+    def _execute(self, *args, **kwargs):
+        jsession = DeviceBusinessLogic.login_service()
+        response_data = DeviceBusinessLogic.locations_service(jsession)
+        body_camera_quantity = len(response_data)
+        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+        return self.get_response_object(
+            obj={
+                "body_camera_quantity": body_camera_quantity,
+                "online_devices": online_count,
+            },
+            context={"request": self.request},
+        )
+
+
+class BodyCameraCreateListController(BaseCRUDController):
+    response_serializer_class = BodyCameraSerializer
+    serializer_class = BodyCameraCreateUpdateSerializer
+
+    def get(self, *args, **kwargs):
+        params = self.request.query_params
+        serializer = BodyCameraParamSerializer(data=params)
+        serializer.is_valid(raise_exception=True)
+
+        jsession = DeviceBusinessLogic.login_service()
+        response_data = DeviceBusinessLogic.locations_service(jsession)
+        body_camera_quantity = len(response_data)
+        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+
+        if serializer.validated_data.get("status") in (0, 1):
+            filtered_data = [
+                device
+                for device in response_data
+                if device.get("ol") == int(params.get("status"))
+            ]
+            return Response(
+                {
+                    "data": self.response_serializer_class(
+                        filtered_data, many=True, context={"request": self.request}
+                    ).data,
+                    "statistics": {
+                        "body_camera_quantity": body_camera_quantity,
+                        "online_quantity": online_count,
+                    },
+                }
+            )
+        return Response(
+            {
+                "data": self.response_serializer_class(
+                    response_data, many=True, context={"request": self.request}
+                ).data,
+                "statistics": {
+                    "body_camera_quantity": body_camera_quantity,
+                    "online_quantity": online_count,
+                },
+            }
+        )
+
+    def post(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        body_camera = serializer.save()
+        return self.get_response_object(
+            body_camera,
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class BodyCameraStreamController(BaseController):
+    response_serializer_class = BodyCameraStreamSerializer
+
+    def _execute(self, *args, **kwargs):
+        jsession = DeviceBusinessLogic.login_service()
+        response_data = {
+            "jsession": jsession,
+            "request_type": 1,
+            "channel_number": 0,
+            "bitstream_type": 1,
+            "base_url": SERVER_IP_ADDRESS,
+        }
+
+        return self.get_response_object(
+            response_data,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
+
+
+class BodyCameraTrackingController(BaseCRUDController):
+    response_serializer_class = BodyCameraTrackingSerializer
+    serializer_class = BodyCameraTrackingParamsSerializer
+
+    def _execute(self, *args, **kwargs):
+        params = self.request.query_params
+        serializer = self.serializer_class(data=params)
+        serializer.is_valid(raise_exception=True)
+        validated_data = serializer.validated_data
+
+        start_time = validated_data.get("start_time")
+        end_time = validated_data.get("end_time")
+        diff = end_time - start_time
+        if diff.days >= 7:
+            start_time = end_time - timedelta(days=6)
+
+        response_data = DeviceBusinessLogic.tracking_service(
+            device_no=params.get("device_no"),
+            start_time=start_time,
+            end_time=end_time,
+        )
+        data = [
+            device
+            for device in response_data
+            if float(device.get("mlat")) != 0 or float(device.get("mlng")) != 0
+        ]
+        return self.get_response(data, many=True, context={"request": self.request})

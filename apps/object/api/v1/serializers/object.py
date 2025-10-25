@@ -1,0 +1,159 @@
+from rest_framework import serializers
+
+from apps.authentication.models import User
+from apps.object.models import (
+    Facility,
+    Region,
+    City,
+    FacilityFile,
+    FacilityStatus,
+    Organization,
+)
+from apps.authentication.api.v1.serializers.user import UserGetSerializer
+
+
+class ObjectStatisticsSerializer(serializers.Serializer):
+    facility_quantity = serializers.IntegerField()
+    regions_facility_quantity = serializers.ListField()
+
+
+class RegionSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Region
+        fields = ("id", "name", "shaffof_region_id")
+
+
+class CitySerializer(serializers.ModelSerializer):
+    region = RegionSerializer(read_only=True)
+
+    class Meta:
+        model = City
+        fields = ("id", "name", "region", "shaffof_city_id")
+
+
+class CityCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = City
+        fields = ("id", "name", "region", "shaffof_city_id")
+        read_only_fields = ("region",)
+
+
+class FacilityShortSerializer(serializers.ModelSerializer):
+    city = CitySerializer(read_only=True)
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "city",
+            "name",
+            "square",
+            "storeys_number",
+            "facility_ownership",
+            "facility_type",
+            "latitude",
+            "longitude",
+            "address",
+            "status",
+        )
+
+
+class FacilityMapSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField()
+    latitude = serializers.FloatField()
+    longitude = serializers.FloatField()
+
+
+class FacilityCreateUpdateSerializer(FacilityShortSerializer):
+    city = serializers.PrimaryKeyRelatedField(
+        queryset=City.objects.all(),
+    )
+    inspector = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
+    )
+
+    class Meta(FacilityShortSerializer.Meta):
+        fields = FacilityShortSerializer.Meta.fields + ("inspector", "city")
+
+
+class FacilityFileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FacilityFile
+        fields = ("id", "file", "doc_type")
+
+
+class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
+    class Meta(FacilityFileSerializer.Meta):
+        fields = FacilityFileSerializer.Meta.fields + ("facility",)
+        read_only_fields = ("facility",)
+
+
+class FacilityStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FacilityStatus
+        fields = ("id", "status", "name", "start_date", "end_date")
+
+
+class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
+    class Meta(FacilityStatusSerializer.Meta):
+        fields = FacilityStatusSerializer.Meta.fields + ("facility",)
+        read_only_fields = ("facility",)
+
+
+class OrganizationSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Organization
+        fields = ("id", "name", "type", "inn", "director_full_name", "address")
+
+
+class OrganizationCreateUpdateSerializer(OrganizationSerializer):
+    class Meta(OrganizationSerializer.Meta):
+        fields = OrganizationSerializer.Meta.fields + ("facility",)
+        read_only_fields = ("facility",)
+
+
+class FacilityDetailSerializer(FacilityShortSerializer):
+    files = FacilityFileSerializer(many=True, read_only=True)
+    facility_status = FacilityStatusSerializer(many=True, read_only=True)
+    responsible_organizations = OrganizationSerializer(
+        many=True,
+        read_only=True,
+    )
+    inspector = UserGetSerializer(read_only=True)
+    body_url = serializers.SerializerMethodField()
+
+    class Meta(FacilityShortSerializer.Meta):
+        fields = FacilityShortSerializer.Meta.fields + (
+            "files",
+            "facility_status",
+            "responsible_organizations",
+            "inspector",
+            "body_url",
+        )
+
+    def get_body_url(self, obj):
+        import requests
+
+        account = "res_qdn"
+        password = "B123qwe123B!B"
+        url = (
+            "http://176.96.243.245/StandardApiAction_login.action"
+            "?account={}&password={}"
+        ).format(account, password)
+        try:
+            response = requests.get(url, timeout=5)
+            data = response.json()
+            jsession = data.get("jsession")
+            devIdno = 3000185
+            return_url = (
+                "http://176.96.243.245/808gps/open/hls/index.html"
+                "?jsession={}&devIdno={}&lang=en"
+            ).format(jsession, devIdno)
+            return return_url
+        except Exception:
+            return None
+
+
+class SyncCreateUpdateSerializer(serializers.Serializer):
+    shaffof_id = serializers.IntegerField(required=True)

@@ -1,0 +1,37 @@
+[MASTER]
+ignore=venv,migrations,__pycache__
+extension-pkg-whitelist=
+load-plugins=
+jobs=1
+
+[MESSAGES CONTROL]
+# Faqat kerakli ogohlantirishlarni qoldiramiz
+disable=
+    C0114,  # missing-module-docstring
+    C0115,  # missing-class-docstring
+    C0116,  # missing-function-docstring
+    R0903,  # too-few-public-methods
+    R0201,  # method could be a function
+    W0511,  # TODO comments
+    W0703,  # broad-except
+
+enable=print-statement
+
+[FORMAT]
+max-line-length=88
+indent-string='    '
+
+[DESIGN]
+max-args=7
+max-locals=25
+max-returns=6
+max-branches=12
+max-statements=50
+
+[BASIC]
+good-names=i,j,k,_,pk,id
+bad-functions=print
+
+[REPORTS]
+reports=no
+score=no

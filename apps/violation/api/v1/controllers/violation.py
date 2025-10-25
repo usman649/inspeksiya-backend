@@ -1,0 +1,75 @@
+from rest_framework import status
+from apps.core.controllers import BaseCRUDController, BaseController
+from apps.violation.api.v1.serializers.violation import (
+    ViolationCreateSerializer,
+    ViolationListSerializer,
+    ViolationStatisticsSerializer,
+    ViolationSerializer,
+    ViolationUpdateSerializer,
+)
+from apps.violation.models import Violation
+from django.utils import timezone
+from datetime import timedelta
+from urllib.request import Request
+from apps.violation.api.v1.filters.violation_filter import ViolationFilter
+
+
+class ViolationStatisticsController(BaseController):
+    response_serializer_class = ViolationStatisticsSerializer
+
+    def _execute(self, *args, **kwargs):
+        violations_quantity = Violation.objects.filter(
+            created_at__gte=timezone.now() - timedelta(days=30)
+        ).count()
+        return self.get_response_object(
+            obj={"violations_quantity": violations_quantity},
+            context={"request": self.request},
+        )
+
+
+class ViolationCreateListController(BaseCRUDController):
+    response_serializer_class = ViolationListSerializer
+    serializer_class = ViolationCreateSerializer
+
+    def get(self, *args, **kwargs):
+        violations = Violation.objects.all()
+        filterset = ViolationFilter(self.request.query_params, queryset=violations).qs
+        return self.get_paginated_response(filterset, context={"request": self.request})
+
+    def post(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        violation = serializer.save()
+        return self.get_response_object(
+            violation,
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class ViolationUpdateDetailController(BaseCRUDController):
+    response_serializer_class = ViolationSerializer
+    serializer_class = ViolationUpdateSerializer
+
+    def __init__(self, request: Request, violation: Violation):
+        super().__init__(request)
+        self.violation = violation
+
+    def patch(self, *args, **kwargs):
+        data = self.request.data
+        serializer = self.serializer_class(
+            data=data,
+            instance=self.violation,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(
+            self.violation, context={"request": self.request}
+        )
+
+    def get(self, *args, **kwargs):
+        return self.get_response_object(
+            self.violation, context={"request": self.request}
+        )
