@@ -50,4 +50,9 @@ urlpatterns = [
         name="application-sync-create-update",
     ),
     path("applications/", views.ApplicationListAPIView.as_view(), name="applications"),
+    path(
+        "application/<int:id>/",
+        views.ApplicationDetailAPIView.as_view(),
+        name="application-detail",
+    ),
 ]

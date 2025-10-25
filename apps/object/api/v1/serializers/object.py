@@ -161,6 +161,28 @@ class SyncCreateUpdateSerializer(serializers.Serializer):
 
 
 class ApplicationListSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer(read_only=True)
+
+    class Meta:
+        model = Application
+        fields = (
+            "id",
+            "application_type",
+            "task_id",
+            "region",
+            "district",
+            "task_id",
+            "status",
+            "deadline",
+            "inspector",
+        )
+
+
+class ApplicationDetailSerializer(serializers.ModelSerializer):
+    region = RegionSerializer(read_only=True)
+    district = CitySerializer(read_only=True)
+    inspector = UserGetSerializer(read_only=True)
+
     class Meta:
         model = Application
         fields = "__all__"

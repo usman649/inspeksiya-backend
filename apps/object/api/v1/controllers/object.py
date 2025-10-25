@@ -17,6 +17,7 @@ from apps.object.api.v1.serializers.object import (
     FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
     ApplicationListSerializer,
+    ApplicationDetailSerializer,
 )
 from apps.object.models import Facility, Organization, FacilityFile, Region, Application
 from rest_framework.response import Response
@@ -290,4 +291,17 @@ class ApplicationListController(BaseController):
         applications = self.get_queryset()
         return self.get_paginated_response(
             applications, context={"request": self.request}
+        )
+
+
+class ApplicationDetailController(BaseController):
+    response_serializer_class = ApplicationDetailSerializer
+
+    def __init__(self, request: Request, application_obj: Application):
+        super().__init__(request)
+        self.application_obj = application_obj
+
+    def _execute(self, *args, **kwargs):
+        return self.get_response_object(
+            obj=self.application_obj, context={"request": self.request}
         )
