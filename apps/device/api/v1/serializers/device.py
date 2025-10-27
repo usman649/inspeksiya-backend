@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.device.models import BodyCamera
+from apps.authentication.models import User
 
 
 class BodyCameraParamSerializer(serializers.Serializer):
@@ -83,5 +84,7 @@ class BodyCameraSerializer(serializers.ModelSerializer):
 
 
 class BodyCameraCreateUpdateSerializer(serializers.Serializer):
-    inspector = serializers.IntegerField()
+    inspector = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
+    )
     device_no = serializers.IntegerField()
