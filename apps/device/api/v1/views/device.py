@@ -1,5 +1,4 @@
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
 from apps.device.api.v1.controllers.device import (
     BodyCameraCreateListController,
     BodyCameraStreamController,
@@ -9,10 +8,11 @@ from apps.device.api.v1.controllers.device import (
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
+from apps.core.permissions import IsOperatorPermission
 
 
 class CameraStatisticsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: CameraStatisticsController},
@@ -24,7 +24,7 @@ class CameraStatisticsAPIView(APIView):
 
 
 class BodyCameraStatisticsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraStatisticsController},
@@ -36,7 +36,7 @@ class BodyCameraStatisticsAPIView(APIView):
 
 
 class BodyCameraListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraCreateListController},
@@ -64,7 +64,7 @@ class BodyCameraListAPIView(APIView):
 
 
 class BodyCameraStreamAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraStreamController},
@@ -76,7 +76,7 @@ class BodyCameraStreamAPIView(APIView):
 
 
 class BodyCameraTrackingAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraTrackingController},

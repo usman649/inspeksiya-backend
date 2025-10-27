@@ -1,4 +1,3 @@
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from rest_framework.authentication import TokenAuthentication
 from apps.core.swagger import auto_schema
@@ -30,7 +29,7 @@ from apps.object.models import (
     FacilityStatus,
     Application,
 )
-from apps.core.permissions import IsComplainantPermission
+from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
 
 
@@ -59,7 +58,7 @@ class ConclutionShaffofFinishedAPIView(APIView):
 
 
 class ConclutionListAPIView(APIView):
-    permission_classes = [IsComplainantPermission]
+    permission_classes = [IsComplainantPermission | IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: ConclutionCreateListController},
@@ -71,7 +70,7 @@ class ConclutionListAPIView(APIView):
 
 
 class ConclutionDetailUpdateAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission | IsComplainantPermission]
     model = Conclution
     lookup_field = "id"
 
@@ -97,9 +96,7 @@ class ConclutionDetailUpdateAPIView(APIViewObject):
 
 
 class ObjectStatisticsAPIView(APIView):
-    permission_classes = [
-        IsAuthenticated,
-    ]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: ObjectsQuantityController},
@@ -112,7 +109,7 @@ class ObjectStatisticsAPIView(APIView):
 
 class FacilityListAPIView(APIView):
     permission_classes = [
-        IsAuthenticated,
+        IsOperatorPermission,
     ]
 
     @auto_schema(
@@ -172,7 +169,7 @@ class FacilityListAPIView(APIView):
 
 class FacilityCRUDAPIView(APIViewObject):
     permission_classes = [
-        IsAuthenticated,
+        IsOperatorPermission,
     ]
     model = Facility
     lookup_field = "id"
@@ -210,7 +207,7 @@ class FacilityCRUDAPIView(APIViewObject):
 
 class FacilityOrganizationAPIView(APIViewObject):
     permission_classes = [
-        IsAuthenticated,
+        IsOperatorPermission,
     ]
     model = Facility
     lookup_field = "id"
@@ -229,7 +226,7 @@ class FacilityOrganizationAPIView(APIViewObject):
 
 class FacilityOrganizationUpdateDeleteAPIView(APIViewObject):
     permission_classes = [
-        IsAuthenticated,
+        IsOperatorPermission,
     ]
     model = Organization
     lookup_field = "id"
@@ -257,7 +254,7 @@ class FacilityOrganizationUpdateDeleteAPIView(APIViewObject):
 
 
 class FacilityFileCreateAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = Facility
     lookup_field = "id"
 
@@ -273,7 +270,7 @@ class FacilityFileCreateAPIView(APIViewObject):
 
 
 class FacilityFileUpdateDeleteAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = FacilityFile
     lookup_field = "id"
 
@@ -299,7 +296,7 @@ class FacilityFileUpdateDeleteAPIView(APIViewObject):
 
 
 class FacilityStatusCreateAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = Facility
     lookup_field = "id"
 
@@ -315,7 +312,7 @@ class FacilityStatusCreateAPIView(APIViewObject):
 
 
 class FacilityStatusUpdateDeleteAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = FacilityStatus
     lookup_field = "id"
 
@@ -368,7 +365,7 @@ class ApplicationSyncCreateUpdateAPIView(APIView):
 
 
 class ApplicationListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission | IsComplainantPermission]
 
     @auto_schema(
         controller_map={200: ApplicationListController},
@@ -380,7 +377,7 @@ class ApplicationListAPIView(APIView):
 
 
 class ApplicationDetailAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission | IsComplainantPermission]
     model = Application
     lookup_field = "id"
 
