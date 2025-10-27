@@ -39,6 +39,12 @@ urlpatterns = [
     path(
         "statistics/", views.ObjectStatisticsAPIView.as_view(), name="object-statistics"
     ),
+    path("conclutions/", views.ConclutionListAPIView.as_view(), name="conclution-list"),
+    path(
+        "conclutions/shaffof/",
+        views.ConclutionCreateShaffofAPIView.as_view(),
+        name="conclution-shaffof-create",
+    ),
     path(
         "sync/",
         views.FacilitySyncCreateUpdateAPIView.as_view(),
@@ -47,6 +53,22 @@ urlpatterns = [
     path(
         "application/sync/",
         views.ApplicationSyncCreateUpdateAPIView.as_view(),
-        name="application-sync-create-update"
-    )
+        name="application-sync-create-update",
+    ),
+    path("applications/", views.ApplicationListAPIView.as_view(), name="applications"),
+    path(
+        "application/<int:id>/",
+        views.ApplicationDetailAPIView.as_view(),
+        name="application-detail",
+    ),
+    path(
+        "conclutions/<int:id>/",
+        views.ConclutionDetailUpdateAPIView.as_view(),
+        name="conclution-detail-update",
+    ),
+    path(
+        "conclutions/shaffof/finished/",
+        views.ConclutionShaffofFinishedAPIView.as_view(),
+        name="conclution-shaffof-finished",
+    ),
 ]

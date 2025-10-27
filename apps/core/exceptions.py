@@ -176,3 +176,30 @@ class PermissionDeniedException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class ConclutionCommentExistException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Comment already exist")
+    default_message_key = "conclution_comment_exist"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class ConclutionCommentWriteTimeException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Comment write time expired")
+    default_message_key = "conclution_comment_write_time_expired"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class ConclutionEndedAtTimeException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Ended at time already set")
+    default_message_key = "conclution_ended_at_time_set"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)

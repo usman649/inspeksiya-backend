@@ -1,4 +1,4 @@
-from rest_framework.permissions import AllowAny, IsAuthenticated
+from rest_framework.permissions import IsAuthenticated
 
 from rest_framework.views import APIView
 
@@ -16,7 +16,7 @@ from apps.object.models import Region
 
 
 class RegionAPIView(APIView):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
 
     @auto_schema(
         controller_map={200: RegionSerializer},
@@ -28,7 +28,7 @@ class RegionAPIView(APIView):
 
 
 class RegionCitiesAPIView(APIViewObject):
-    permission_classes = [AllowAny]
+    permission_classes = [IsAuthenticated]
     model = Region
     lookup_field = "id"
 

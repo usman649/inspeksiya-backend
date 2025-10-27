@@ -1,4 +1,3 @@
-from rest_framework.permissions import IsAuthenticated
 from rest_framework.views import APIView
 from apps.core.swagger import auto_schema
 from apps.core.core import APIViewObject
@@ -9,10 +8,11 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationUpdateDetailController,
 )
 from drf_yasg import openapi
+from apps.core.permissions import IsOperatorPermission
 
 
 class ViolationUpdateDetailAPIView(APIViewObject):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = Violation
     lookup_field = "id"
 
@@ -38,7 +38,7 @@ class ViolationUpdateDetailAPIView(APIViewObject):
 
 
 class ViolationStatisticsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={201: ViolationStatisticsController},
@@ -50,7 +50,7 @@ class ViolationStatisticsAPIView(APIView):
 
 
 class ViolationCreateListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={201: ViolationCreateListController},

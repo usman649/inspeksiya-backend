@@ -7,6 +7,7 @@ from apps.device.api.v1.serializers import (
     BodyCameraQuantitySerializer,
     CameraQuantitySerializer,
     BodyCameraParamSerializer,
+    BodyCameraShortSerializer,
 )
 from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
@@ -14,6 +15,43 @@ from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
+from apps.device.models import BodyCamera
+from urllib.request import Request
+
+
+class BodyCameraDetailController(BaseController):
+    response_serializer_class = BodyCameraShortSerializer
+    serializer_class = BodyCameraCreateUpdateSerializer
+
+    def __init__(self, request: Request, body_camera: BodyCamera):
+        super().__init__(request)
+        self.body_camera = body_camera
+
+    def _execute(self, *args, **kwargs):
+        return self.get_response_object(
+            self.body_camera, context={"request": self.request}
+        )
+
+
+class BodyCameraUpdateCreateController(BaseController):
+    response_serializer_class = BodyCameraShortSerializer
+    serializer_class = BodyCameraCreateUpdateSerializer
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
+        serializer.is_valid(raise_exception=True)
+
+        instance, _ = BodyCamera.objects.update_or_create(
+            inspector=serializer.validated_data.get("inspector"),
+            defaults={"device_no": serializer.validated_data.get("device_no")},
+        )
+        return self.get_response_object(
+            instance,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
 
 
 class CameraStatisticsController(BaseController):
@@ -49,9 +87,8 @@ class BodyCameraStatisticsController(BaseController):
         )
 
 
-class BodyCameraCreateListController(BaseCRUDController):
+class BodyCameraListController(BaseCRUDController):
     response_serializer_class = BodyCameraSerializer
-    serializer_class = BodyCameraCreateUpdateSerializer
 
     def get(self, *args, **kwargs):
         params = self.request.query_params
@@ -90,16 +127,6 @@ class BodyCameraCreateListController(BaseCRUDController):
                     "online_quantity": online_count,
                 },
             }
-        )
-
-    def post(self, *args, **kwargs):
-        serializer = self.serializer_class(data=self.request.data)
-        serializer.is_valid(raise_exception=True)
-        body_camera = serializer.save()
-        return self.get_response_object(
-            body_camera,
-            context={"request": self.request},
-            status_code=status.HTTP_201_CREATED,
         )
 
 

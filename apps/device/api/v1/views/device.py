@@ -1,18 +1,48 @@
 from rest_framework.views import APIView
-from rest_framework.permissions import IsAuthenticated
 from apps.device.api.v1.controllers.device import (
-    BodyCameraCreateListController,
+    BodyCameraListController,
     BodyCameraStreamController,
     BodyCameraTrackingController,
     BodyCameraStatisticsController,
     CameraStatisticsController,
+    BodyCameraDetailController,
+    BodyCameraUpdateCreateController,
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
+from apps.core.permissions import IsComplainantPermission, IsHrPermission
+from apps.core.core import APIViewObject
+from apps.device.models import BodyCamera
+
+
+class BodyCameraDetailAPIView(APIViewObject):
+    permission_classes = [IsHrPermission]
+    model = BodyCamera
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: BodyCameraDetailController},
+        tags=["BodyCamera"],
+        operation_description="BodyCamera detail",
+    )
+    def get(self, request, *args, **kwargs):
+        return BodyCameraDetailController(request=request).execute()
+
+
+class BodyCameraUpdateAPIView(APIView):
+    permission_classes = [IsHrPermission]
+
+    @auto_schema(
+        controller_map={200: BodyCameraUpdateCreateController},
+        tags=["BodyCamera"],
+        operation_description="BodyCamera update or create",
+    )
+    def patch(self, request, *args, **kwargs):
+        return BodyCameraUpdateCreateController(request=request).execute()
 
 
 class CameraStatisticsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission]
 
     @auto_schema(
         controller_map={200: CameraStatisticsController},
@@ -24,7 +54,7 @@ class CameraStatisticsAPIView(APIView):
 
 
 class BodyCameraStatisticsAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraStatisticsController},
@@ -36,10 +66,10 @@ class BodyCameraStatisticsAPIView(APIView):
 
 
 class BodyCameraListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission]
 
     @auto_schema(
-        controller_map={200: BodyCameraCreateListController},
+        controller_map={200: BodyCameraListController},
         tags=["BodyCamera"],
         operation_description="BodyCamera List",
         manual_parameters=[
@@ -52,19 +82,11 @@ class BodyCameraListAPIView(APIView):
         ],
     )
     def get(self, request, *args, **kwargs):
-        return BodyCameraCreateListController(request=request).execute()
-
-    @auto_schema(
-        controller_map={201: BodyCameraCreateListController},
-        tags=["BodyCamera"],
-        operation_description="BodyCamera Create",
-    )
-    def post(self, request, *args, **kwargs):
-        return BodyCameraCreateListController(request=request).execute()
+        return BodyCameraListController(request=request).execute()
 
 
 class BodyCameraStreamAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission | IsComplainantPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraStreamController},
@@ -76,7 +98,7 @@ class BodyCameraStreamAPIView(APIView):
 
 
 class BodyCameraTrackingAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsHrPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraTrackingController},

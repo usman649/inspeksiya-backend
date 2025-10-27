@@ -65,6 +65,7 @@ class Facility(CreatedUpdatedAbstractModel):
     status = models.CharField(
         choices=FacilityStage.choices, default=FacilityStage.PENDING
     )
+    shaffof_facility_id = models.IntegerField(blank=True, null=True)
 
     def __str__(self):
         return self.name
@@ -148,3 +149,112 @@ class Organization(CreatedUpdatedAbstractModel):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class Application(CreatedUpdatedAbstractModel):
+    class ApplicationType(models.TextChoices):
+        REGISTRATION = "registration", _("Registration")
+        RE_REGISTRATION = "re_registration", _("Re_registration")
+        COMMISSIONING = "commissioning", _("COMMISSIONING")
+
+    application_type = models.CharField(
+        choices=ApplicationType.choices, default=ApplicationType.REGISTRATION
+    )
+    user_type = models.CharField(max_length=255)
+    task_id = models.IntegerField()
+    region = models.ForeignKey(
+        "object.Region",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="application_region",
+    )
+    district = models.ForeignKey(
+        "object.City",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="application_city",
+    )
+    status = models.CharField(max_length=255)
+    deadline = models.DateTimeField()
+    end_term_work = models.DateField()
+    organization_name = models.CharField(max_length=255)
+    stir = models.IntegerField()
+    pinfl = models.CharField(max_length=255)
+    lat = models.FloatField()
+    long = models.FloatField()
+    full_name = models.CharField(max_length=255)
+    legal_opf = models.CharField(max_length=255)
+    linear_type = models.CharField(max_length=255)
+    address = models.CharField(max_length=255)
+    administrative_status = models.CharField(max_length=255)
+    passport = models.CharField(max_length=255)
+    phone = models.CharField(max_length=255)
+    email = models.EmailField()
+    object_name = models.CharField(max_length=255)
+    cadastral_number = models.CharField(max_length=255)
+    reestr_number = models.CharField(max_length=255)
+    tip_object = models.CharField(max_length=255)
+    vid_object = models.CharField(max_length=255)
+    is_accepted = models.BooleanField(default=False)
+    location_building = models.CharField(max_length=255)
+    inspector_sent_at = models.DateTimeField()
+    inspector_answered_at = models.DateTimeField()
+    category_object_dictionary = models.CharField(max_length=255)
+    construction_works = models.CharField(max_length=255)
+    number_protocol = models.CharField(max_length=255)
+    date_protocol = models.DateField()
+    rejected_before = models.BooleanField(default=False)
+    cost = models.CharField(max_length=255)
+    object_parallel_design_number = models.CharField(max_length=255)
+    object_parallel_design_date = models.DateTimeField()
+    object_state_program_number = models.CharField(max_length=255)
+    object_state_program_date = models.DateTimeField()
+    confirming_laboratory = models.CharField(max_length=255)
+    specialists_certificates = models.CharField(max_length=255)
+    rejection_comment = models.CharField(max_length=255)
+    contract_file = models.CharField(max_length=255)
+    organization_projects = models.CharField(max_length=255)
+    file_energy_efficiency = models.CharField(max_length=255)
+    inspection_comment = models.CharField(max_length=255)
+    agree_ofert = models.IntegerField()
+    inspector = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        related_name="applications",
+        null=True,
+    )
+    inspector_comment = models.CharField(max_length=255)
+    rejected_at = models.DateTimeField()
+    confirmed_at = models.DateTimeField()
+    shaffof_id = models.IntegerField()
+    shaffof_created_at = models.DateTimeField()
+
+    class Meta:
+        ordering = ("-created_at",)
+
+
+class Conclution(CreatedUpdatedAbstractModel):
+    inspector = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="conclution_inspector",
+    )
+    compliance = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        related_name="conclution_compliance",
+        blank=True,
+        null=True,
+    )
+    facility = models.ForeignKey(
+        "object.Facility",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="conclution_facility",
+    )
+    comment = models.TextField(blank=True, null=True)
+    ended_at = models.DateTimeField(blank=True, null=True)
+
+    def __str__(self):
+        return str(self.id)
