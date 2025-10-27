@@ -46,6 +46,12 @@ class BodyCameraStreamSerializer(serializers.Serializer):
     base_url = serializers.CharField()
 
 
+class BodyCameraShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BodyCamera
+        fields = ("id", "inspector", "device_no")
+
+
 class BodyCameraSerializer(serializers.ModelSerializer):
     device_no = serializers.CharField(source="di")
     latitude = serializers.CharField(source="mlat")
@@ -80,3 +86,6 @@ class BodyCameraCreateUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = BodyCamera
         fields = ("id", "inspector", "device_no")
+        extra_kwargs = {
+            "inspector": {"validators": []},
+        }

@@ -20,4 +20,14 @@ urlpatterns = [
         views.CameraStatisticsAPIView.as_view(),
         name="camera-statistics",
     ),
+    path(
+        "body-camera/<int:id>/",
+        views.BodyCameraDetailAPIView.as_view(),
+        name="body-camera-detail",
+    ),
+    path(
+        "body-camera/",
+        views.BodyCameraUpdateAPIView.as_view(),
+        name="body-camera-update",
+    ),
 ]
