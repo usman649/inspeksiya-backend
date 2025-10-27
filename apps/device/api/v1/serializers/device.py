@@ -1,5 +1,6 @@
 from rest_framework import serializers
 from apps.device.models import BodyCamera
+from apps.authentication.models import User
 
 
 class BodyCameraParamSerializer(serializers.Serializer):
@@ -46,6 +47,12 @@ class BodyCameraStreamSerializer(serializers.Serializer):
     base_url = serializers.CharField()
 
 
+class BodyCameraShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BodyCamera
+        fields = ("id", "inspector", "device_no")
+
+
 class BodyCameraSerializer(serializers.ModelSerializer):
     device_no = serializers.CharField(source="di")
     latitude = serializers.CharField(source="mlat")
@@ -76,7 +83,8 @@ class BodyCameraSerializer(serializers.ModelSerializer):
         return int(sp / 10)
 
 
-class BodyCameraCreateUpdateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BodyCamera
-        fields = ("id", "inspector", "device_no")
+class BodyCameraCreateUpdateSerializer(serializers.Serializer):
+    inspector = serializers.PrimaryKeyRelatedField(
+        queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
+    )
+    device_no = serializers.IntegerField()
