@@ -8,7 +8,7 @@ from apps.device.api.v1.controllers.device import (
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
-from apps.core.permissions import IsOperatorPermission
+from apps.core.permissions import IsOperatorPermission, IsComplainantPermission
 
 
 class CameraStatisticsAPIView(APIView):
@@ -64,7 +64,7 @@ class BodyCameraListAPIView(APIView):
 
 
 class BodyCameraStreamAPIView(APIView):
-    permission_classes = [IsOperatorPermission]
+    permission_classes = [IsOperatorPermission | IsComplainantPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraStreamController},
