@@ -42,25 +42,16 @@ class BodyCameraUpdateCreateController(BaseController):
             data=self.request.data, context={"request": self.request}
         )
         serializer.is_valid(raise_exception=True)
-        inspector = serializer.validated_data["inspector"]
-        device_no = serializer.validated_data["device_no"]
 
-        instance, created = BodyCamera.objects.update_or_create(
-            inspector=inspector,
-            defaults={"device_no": device_no},
+        instance, _ = BodyCamera.objects.update_or_create(
+            inspector=serializer.validated_data.get("inspector"),
+            defaults={"device_no": serializer.validated_data.get("device_no")},
         )
-        if created:
-            return self.get_response_object(
-                instance,
-                context={"request": self.request},
-                status_code=status.HTTP_201_CREATED,
-            )
-        else:
-            return self.get_response_object(
-                instance,
-                context={"request": self.request},
-                status_code=status.HTTP_200_OK,
-            )
+        return self.get_response_object(
+            instance,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
 
 
 class CameraStatisticsController(BaseController):

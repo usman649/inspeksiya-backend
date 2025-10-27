@@ -82,10 +82,6 @@ class BodyCameraSerializer(serializers.ModelSerializer):
         return int(sp / 10)
 
 
-class BodyCameraCreateUpdateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BodyCamera
-        fields = ("id", "inspector", "device_no")
-        extra_kwargs = {
-            "inspector": {"validators": []},
-        }
+class BodyCameraCreateUpdateSerializer(serializers.Serializer):
+    inspector = serializers.IntegerField()
+    device_no = serializers.IntegerField()
