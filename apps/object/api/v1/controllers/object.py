@@ -16,13 +16,22 @@ from apps.object.api.v1.serializers.object import (
     FacilityStatusSerializer,
     FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
+    ApplicationListSerializer,
+    ApplicationDetailSerializer,
     ConclutionSerializer,
     ConclutionCreateSerializer,
     ConclutionDetailSerializer,
     ConclutionUpdateSerializer,
     ConclutionShaffofFinishedSerializer,
 )
-from apps.object.models import Facility, Organization, FacilityFile, Region, Conclution
+from apps.object.models import (
+    Facility,
+    Organization,
+    FacilityFile,
+    Region,
+    Application,
+    Conclution,
+)
 from rest_framework.response import Response
 from django.db.models import Count, Sum
 from apps.core.exceptions import ConclutionEndedAtTimeException
@@ -361,4 +370,30 @@ class ApplicationSyncCreateUpdateController(BaseCRUDController):
     def post(self, *args, **kwargs):
         return self.get_response_object(
             status_code=status.HTTP_201_CREATED, context={"request": self.request}
+        )
+
+
+class ApplicationListController(BaseController):
+    response_serializer_class = ApplicationListSerializer
+
+    def get_queryset(self):
+        return Application.objects.all()
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset()
+        return self.get_paginated_response(
+            applications, context={"request": self.request}
+        )
+
+
+class ApplicationDetailController(BaseController):
+    response_serializer_class = ApplicationDetailSerializer
+
+    def __init__(self, request: Request, application_obj: Application):
+        super().__init__(request)
+        self.application_obj = application_obj
+
+    def _execute(self, *args, **kwargs):
+        return self.get_response_object(
+            obj=self.application_obj, context={"request": self.request}
         )

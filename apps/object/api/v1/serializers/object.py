@@ -8,6 +8,7 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
     Organization,
+    Application,
     Conclution,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
@@ -224,3 +225,31 @@ class FacilityDetailSerializer(FacilityShortSerializer):
 
 class SyncCreateUpdateSerializer(serializers.Serializer):
     shaffof_id = serializers.IntegerField(required=True)
+
+
+class ApplicationListSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer(read_only=True)
+
+    class Meta:
+        model = Application
+        fields = (
+            "id",
+            "application_type",
+            "task_id",
+            "region",
+            "district",
+            "task_id",
+            "status",
+            "deadline",
+            "inspector",
+        )
+
+
+class ApplicationDetailSerializer(serializers.ModelSerializer):
+    region = RegionSerializer(read_only=True)
+    district = CitySerializer(read_only=True)
+    inspector = UserGetSerializer(read_only=True)
+
+    class Meta:
+        model = Application
+        fields = "__all__"

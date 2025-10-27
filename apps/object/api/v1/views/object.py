@@ -16,12 +16,20 @@ from apps.object.api.v1.controllers.object import (
     ObjectsQuantityController,
     FacilitySyncCreateUpdateController,
     ApplicationSyncCreateUpdateController,
+    ApplicationListController,
+    ApplicationDetailController,
     ConclutionCreateListController,
     ConclutionDetailUpdateController,
     ConclutionShaffofFinishedController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
-from apps.object.models import Facility, Organization, FacilityFile, FacilityStatus
+from apps.object.models import (
+    Facility,
+    Organization,
+    FacilityFile,
+    FacilityStatus,
+    Application,
+)
 from apps.core.permissions import IsComplainantPermission
 from apps.object.models import Conclution
 
@@ -357,3 +365,31 @@ class ApplicationSyncCreateUpdateAPIView(APIView):
     )
     def post(self, request, *args, **kwargs):
         return ApplicationSyncCreateUpdateController(request).execute()
+
+
+class ApplicationListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    @auto_schema(
+        controller_map={200: ApplicationListController},
+        tags=["Applications"],
+        operation_description="Applications List",
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationListController(request=request).execute()
+
+
+class ApplicationDetailAPIView(APIViewObject):
+    permission_classes = [IsAuthenticated]
+    model = Application
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: ApplicationDetailController},
+        tags=["Applications"],
+        operation_description="Application Detail",
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationDetailController(
+            request=request, application_obj=self.get_object()
+        ).execute()
