@@ -4,7 +4,10 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
-from apps.object.api.v1.filters.object_filter import FacilityFilter
+from apps.object.api.v1.filters.object_filter import (
+    FacilityFilter,
+    ApplicationTypeFilter,
+)
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
     FacilityDetailSerializer,
@@ -98,6 +101,8 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         self.conclution = conclution
 
     def get(self, *args, **kwargs):
+        self.conclution.is_viewed = True
+        self.conclution.save()
         return self.get_response_object(
             self.conclution, context={"request": self.request}
         )
@@ -380,7 +385,9 @@ class ApplicationListController(BaseController):
         return Application.objects.all()
 
     def _execute(self, *args, **kwargs):
-        applications = self.get_queryset()
+        applications = ApplicationTypeFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(
             applications, context={"request": self.request}
         )

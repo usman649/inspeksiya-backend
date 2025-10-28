@@ -1,5 +1,5 @@
 import django_filters
-from apps.object.models import Facility
+from apps.object.models import Facility, Application
 
 
 class FacilityFilter(django_filters.FilterSet):
@@ -34,3 +34,13 @@ class FacilityMapFilter(django_filters.FilterSet):
     class Meta:
         model = Facility
         fields = ["city"]
+
+
+class ApplicationTypeFilter(django_filters.FilterSet):
+    application_type = django_filters.ChoiceFilter(
+        field_name="application_type", choices=Application.ApplicationType.choices
+    )
+
+    class Meta:
+        model = Application
+        fields = ["application_type"]
