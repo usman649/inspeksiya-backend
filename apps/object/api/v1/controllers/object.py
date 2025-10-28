@@ -101,6 +101,8 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         self.conclution = conclution
 
     def get(self, *args, **kwargs):
+        self.conclution.is_viewed = True
+        self.conclution.save()
         return self.get_response_object(
             self.conclution, context={"request": self.request}
         )

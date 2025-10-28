@@ -249,6 +249,7 @@ class Conclution(CreatedUpdatedAbstractModel):
     )
     comment = models.TextField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
+    is_viewed = models.BooleanField(default=False)
 
     def __str__(self):
         return str(self.id)
