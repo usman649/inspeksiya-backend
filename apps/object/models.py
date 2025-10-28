@@ -162,12 +162,6 @@ class Application(CreatedUpdatedAbstractModel):
     )
     user_type = models.CharField(max_length=255)
     task_id = models.IntegerField()
-    region = models.ForeignKey(
-        "object.Region",
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="application_region",
-    )
     district = models.ForeignKey(
         "object.City",
         on_delete=models.SET_NULL,
