@@ -71,4 +71,9 @@ urlpatterns = [
         views.ConclutionShaffofFinishedAPIView.as_view(),
         name="conclution-shaffof-finished",
     ),
+    path(
+        "applications-new-status-count/",
+        views.ApplicationNewStatusCountListAPIView.as_view(),
+        name="applications-new-status-count",
+    ),
 ]

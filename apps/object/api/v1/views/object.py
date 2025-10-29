@@ -20,6 +20,7 @@ from apps.object.api.v1.controllers.object import (
     ConclutionCreateListController,
     ConclutionDetailUpdateController,
     ConclutionShaffofFinishedController,
+    ApplicationNewStatusCountListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -371,6 +372,14 @@ class ApplicationListAPIView(APIView):
         controller_map={200: ApplicationListController},
         tags=["Applications"],
         operation_description="Applications List",
+        manual_parameters=[
+            openapi.Parameter(
+                name="application_type",
+                in_=openapi.IN_QUERY,
+                description="Application type",
+                type=openapi.TYPE_STRING,
+            )
+        ],
     )
     def get(self, request, *args, **kwargs):
         return ApplicationListController(request=request).execute()
@@ -390,3 +399,16 @@ class ApplicationDetailAPIView(APIViewObject):
         return ApplicationDetailController(
             request=request, application_obj=self.get_object()
         ).execute()
+
+
+class ApplicationNewStatusCountListAPIView(APIView):
+    permission_classes = [IsOperatorPermission | IsComplainantPermission]
+    model = Application
+
+    @auto_schema(
+        controller_map={200: ApplicationNewStatusCountListController},
+        tags=["Applications"],
+        operation_description="Application New Status",
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationNewStatusCountListController(request=request).execute()
