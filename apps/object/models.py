@@ -157,6 +157,11 @@ class Application(CreatedUpdatedAbstractModel):
         RE_REGISTRATION = "re_registration", _("Re_registration")
         COMMISSIONING = "commissioning", _("COMMISSIONING")
 
+    class ApplicationStatus(models.TextChoices):
+        NEW = "new", _("Yangi")
+        ACCEPTED = "accepted", _("Qabul qilingan")
+        REJECTED = "rejected", _("Rad etilgan")
+
     application_type = models.CharField(
         choices=ApplicationType.choices, default=ApplicationType.REGISTRATION
     )
@@ -168,7 +173,9 @@ class Application(CreatedUpdatedAbstractModel):
         null=True,
         related_name="application_city",
     )
-    status = models.CharField(max_length=255)
+    status = models.CharField(
+        choices=ApplicationStatus.choices, default=ApplicationStatus.NEW
+    )
     deadline = models.DateTimeField()
     end_term_work = models.DateField()
     organization_name = models.CharField(max_length=255)
@@ -208,7 +215,7 @@ class Application(CreatedUpdatedAbstractModel):
     rejection_comment = models.CharField(max_length=255)
     contract_file = models.CharField(max_length=255)
     organization_projects = models.CharField(max_length=255)
-    file_energy_efficiency = models.CharField(max_length=255)
+    file_energy_efficiency = models.FileField(upload_to="application_files/", null=True)
     inspection_comment = models.CharField(max_length=255)
     agree_ofert = models.IntegerField()
     inspector = models.ForeignKey(

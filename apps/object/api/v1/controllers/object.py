@@ -404,3 +404,26 @@ class ApplicationDetailController(BaseController):
         return self.get_response_object(
             obj=self.application_obj, context={"request": self.request}
         )
+
+
+class ApplicationNewStatusCountListController(BaseController):
+    def _execute(self, *args, **kwargs):
+        application_type_counts = (
+            Application.objects.filter(status=Application.ApplicationStatus.NEW)
+            .values("application_type")
+            .annotate(total=Count("id"))
+        )
+
+        result = {
+            "registration": 0,
+            "re_registration": 0,
+            "commissioning": 0,
+        }
+        for application_type_count in application_type_counts:
+            result[application_type_count["application_type"]] = application_type_count[
+                "total"
+            ]
+
+        return self.get_response_object(
+            obj={"result": result}, context={"request": self.request}
+        )
