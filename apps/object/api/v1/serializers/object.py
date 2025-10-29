@@ -86,7 +86,15 @@ class ConclutionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Conclution
-        fields = ("id", "inspector", "compliance", "facility", "created_at", "ended_at")
+        fields = (
+            "id",
+            "inspector",
+            "compliance",
+            "facility",
+            "created_at",
+            "ended_at",
+            "is_viewed",
+        )
 
 
 class ConclutionDetailSerializer(serializers.ModelSerializer):
@@ -229,6 +237,7 @@ class SyncCreateUpdateSerializer(serializers.Serializer):
 
 class ApplicationListSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
+    district = CitySerializer(read_only=True)
 
     class Meta:
         model = Application
@@ -236,7 +245,6 @@ class ApplicationListSerializer(serializers.ModelSerializer):
             "id",
             "application_type",
             "task_id",
-            "region",
             "district",
             "task_id",
             "status",
@@ -246,7 +254,6 @@ class ApplicationListSerializer(serializers.ModelSerializer):
 
 
 class ApplicationDetailSerializer(serializers.ModelSerializer):
-    region = RegionSerializer(read_only=True)
     district = CitySerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
 
