@@ -61,6 +61,7 @@ class EmploymentContractShortSerializer(serializers.ModelSerializer):
             "order_number",
             "contract_type",
             "rate",
+            "file",
         )
 
 
@@ -82,4 +83,4 @@ class UniversalDocumentShortSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = UniversalDocument
-        fields = ("id", "user", "start_date", "end_date", "doc_type")
+        fields = ("id", "user", "start_date", "end_date", "doc_type", "file")
