@@ -409,7 +409,7 @@ class ApplicationDetailController(BaseController):
 class ApplicationNewStatusCountListController(BaseController):
     def _execute(self, *args, **kwargs):
         application_type_counts = (
-            Application.objects.filter(status__iexact="yangi")
+            Application.objects.filter(status=Application.ApplicationStatus.NEW)
             .values("application_type")
             .annotate(total=Count("id"))
         )
