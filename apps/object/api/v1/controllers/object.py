@@ -384,10 +384,20 @@ class ApplicationListController(BaseController):
     def get_queryset(self):
         return Application.objects.all()
 
+    def get_queryset_archive(self):
+        return Application.objects.exclude(status="new")
+
     def _execute(self, *args, **kwargs):
-        applications = ApplicationTypeFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        ).qs
+        params = self.request.query_params
+        if params.get("is_archive") and params.get("is_archive") == "true":
+            applications = ApplicationTypeFilter(
+                params, queryset=self.get_queryset_archive()
+            ).qs
+        else:
+            applications = ApplicationTypeFilter(
+                params, queryset=self.get_queryset()
+            ).qs
+
         return self.get_paginated_response(
             applications, context={"request": self.request}
         )
@@ -426,14 +436,4 @@ class ApplicationNewStatusCountListController(BaseController):
 
         return self.get_response_object(
             obj={"result": result}, context={"request": self.request}
-        )
-
-
-class ApplicationArxivController(BaseController):
-    response_serializer_class = ApplicationListSerializer
-
-    def _execute(self, *args, **kwargs):
-        application = Application.objects.exclude(status="new")
-        return self.get_paginated_response(
-            application, context={"request": self.request}
         )
