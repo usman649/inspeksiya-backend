@@ -21,6 +21,7 @@ from apps.object.api.v1.controllers.object import (
     ConclutionDetailUpdateController,
     ConclutionShaffofFinishedController,
     ApplicationNewStatusCountListController,
+    ApplicationArxivController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -32,6 +33,18 @@ from apps.object.models import (
 )
 from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
+
+
+class ApplicationArxivAPIView(APIView):
+    permission_classes = [IsOperatorPermission | IsComplainantPermission]
+
+    @auto_schema(
+        controller_map={200: ApplicationArxivController},
+        tags=["Applications"],
+        operation_description="Applications arxiv",
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationArxivController(request=request).execute()
 
 
 class ConclutionCreateShaffofAPIView(APIView):

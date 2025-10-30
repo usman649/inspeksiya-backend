@@ -427,3 +427,13 @@ class ApplicationNewStatusCountListController(BaseController):
         return self.get_response_object(
             obj={"result": result}, context={"request": self.request}
         )
+
+
+class ApplicationArxivController(BaseController):
+    response_serializer_class = ApplicationListSerializer
+
+    def _execute(self, *args, **kwargs):
+        application = Application.objects.exclude(status="new")
+        return self.get_paginated_response(
+            application, context={"request": self.request}
+        )

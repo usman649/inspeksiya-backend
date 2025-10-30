@@ -76,4 +76,9 @@ urlpatterns = [
         views.ApplicationNewStatusCountListAPIView.as_view(),
         name="applications-new-status-count",
     ),
+    path(
+        "applications-arxiv/",
+        views.ApplicationArxivAPIView.as_view(),
+        name="applications-arxiv",
+    ),
 ]
