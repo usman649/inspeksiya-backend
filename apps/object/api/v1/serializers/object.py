@@ -260,3 +260,17 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
     class Meta:
         model = Application
         fields = "__all__"
+
+
+class ConclutionInspectorCountSerializer(serializers.Serializer):
+    inspector_full_name = serializers.CharField()
+    total = serializers.IntegerField()
+
+    def to_representation(self, instance):
+        return {instance["inspector_full_name"]: instance["total"]}
+
+
+class ApplicationNewStatusCountListSerializer(serializers.Serializer):
+    registration = serializers.IntegerField()
+    re_registration = serializers.IntegerField()
+    commissioning = serializers.IntegerField()
