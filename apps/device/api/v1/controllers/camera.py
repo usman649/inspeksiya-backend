@@ -1,0 +1,61 @@
+from urllib.request import Request
+
+from rest_framework import status
+from rest_framework.response import Response
+
+from apps.authentication.models import User
+from apps.core.controllers import BaseCRUDController
+from apps.device.api.v1.serializers.camera import (
+    CameraResponseSerializer,
+    CameraCreateUpdateSerializer,
+)
+from apps.device.models import Camera
+
+
+class CameraCreateListController(BaseCRUDController):
+    response_serializer_class = CameraResponseSerializer
+    serializer_class = CameraCreateUpdateSerializer
+
+    def post(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        camera = serializer.save()
+        return self.get_response_object(
+            camera,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": self.request},
+        )
+
+    def get(self, *args, **kwargs) -> Response:
+        if self.request.user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            cameras = Camera.objects.all()
+        else:
+            cameras = Camera.objects.filter(
+                facility__city__region=self.request.user.region
+            )
+        return self.get_paginated_response(cameras, context={"request": self.request})
+
+
+class CameraUpdateDetailController(BaseCRUDController):
+    response_serializer_class = CameraResponseSerializer
+    serializer_class = CameraCreateUpdateSerializer
+
+    def __init__(self, request: Request, camera_obj: Camera):
+        super().__init__(request)
+        self.camera_obj = camera_obj
+
+    def patch(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=self.request.data, initial=self.camera_obj, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        camera_obj = serializer.save()
+        return self.get_response_object(camera_obj, context={"request": self.request})
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.camera_obj, context={"request": self.request}
+        )
