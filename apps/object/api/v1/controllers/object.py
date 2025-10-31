@@ -7,6 +7,7 @@ from apps.core.controllers import BaseCRUDController, BaseController
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
+    ConclutionInspectorFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -26,6 +27,8 @@ from apps.object.api.v1.serializers.object import (
     ConclutionDetailSerializer,
     ConclutionUpdateSerializer,
     ConclutionShaffofFinishedSerializer,
+    ConclutionInspectorCountSerializer,
+    ApplicationNewStatusCountListSerializer,
 )
 from apps.object.models import (
     Facility,
@@ -36,7 +39,7 @@ from apps.object.models import (
     Conclution,
 )
 from rest_framework.response import Response
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, F
 from apps.core.exceptions import ConclutionEndedAtTimeException
 from datetime import datetime
 
@@ -407,6 +410,8 @@ class ApplicationDetailController(BaseController):
 
 
 class ApplicationNewStatusCountListController(BaseController):
+    response_serializer_class = ApplicationNewStatusCountListSerializer
+
     def _execute(self, *args, **kwargs):
         application_type_counts = (
             Application.objects.filter(status=Application.ApplicationStatus.NEW)
@@ -414,16 +419,31 @@ class ApplicationNewStatusCountListController(BaseController):
             .annotate(total=Count("id"))
         )
 
-        result = {
+        response = {
             "registration": 0,
             "re_registration": 0,
             "commissioning": 0,
         }
         for application_type_count in application_type_counts:
-            result[application_type_count["application_type"]] = application_type_count[
-                "total"
-            ]
+            response[application_type_count["application_type"]] = (
+                application_type_count["total"]
+            )
 
-        return self.get_response_object(
-            obj={"result": result}, context={"request": self.request}
-        )
+        return self.get_response_object(response, context={"request": self.request})
+
+
+class ConclutionInspectorCountListController(BaseController):
+    response_serializer_class = ConclutionInspectorCountSerializer
+
+    def get_queryset(self):
+        conclutions = Conclution.objects.all()
+        return conclutions
+
+    def _execute(self, *args, **kwargs):
+        conclutions = ConclutionInspectorFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+        response = conclutions.values(
+            inspector_full_name=F("inspector__full_name")
+        ).annotate(total=Count("id"))
+        return self.get_paginated_response(response, context={"request": self.request})

@@ -1,5 +1,6 @@
 from rest_framework.views import APIView
 from rest_framework.authentication import TokenAuthentication
+from rest_framework.permissions import IsAuthenticated
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
 from apps.core.core import APIViewObject
@@ -21,6 +22,7 @@ from apps.object.api.v1.controllers.object import (
     ConclutionDetailUpdateController,
     ConclutionShaffofFinishedController,
     ApplicationNewStatusCountListController,
+    ConclutionInspectorCountListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -412,3 +414,40 @@ class ApplicationNewStatusCountListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ApplicationNewStatusCountListController(request=request).execute()
+
+
+class ConclutionInspectorCountListAPIView(APIView):
+    permission_classes = [IsAuthenticated]
+    model = Conclution
+
+    @auto_schema(
+        controller_map={200: ConclutionInspectorCountListController},
+        tags=["Conclution"],
+        operation_description="Conclution Count Each Inspector",
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Conclution Inspector Search",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Filter conclutions created from this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-30T00:00:00+05:00",
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Filter conclutions created up to this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-31T23:59:59+05:00",
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionInspectorCountListController(request=request).execute()

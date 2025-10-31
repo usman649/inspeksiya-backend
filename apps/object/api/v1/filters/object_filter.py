@@ -1,5 +1,5 @@
 import django_filters
-from apps.object.models import Facility, Application
+from apps.object.models import Facility, Application, Conclution
 
 
 class FacilityFilter(django_filters.FilterSet):
@@ -44,3 +44,21 @@ class ApplicationTypeFilter(django_filters.FilterSet):
     class Meta:
         model = Application
         fields = ["application_type"]
+
+
+class ConclutionInspectorFilter(django_filters.FilterSet):
+    search = django_filters.CharFilter(
+        field_name="inspector__full_name", lookup_expr="icontains"
+    )
+
+    start_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="gte", label="Start date"
+    )
+
+    end_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="lte", label="End date"
+    )
+
+    class Meta:
+        model = Conclution
+        fields = ["search", "start_date", "end_date"]
