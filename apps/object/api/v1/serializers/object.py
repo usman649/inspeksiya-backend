@@ -274,3 +274,11 @@ class ApplicationNewStatusCountListSerializer(serializers.Serializer):
     registration = serializers.IntegerField()
     re_registration = serializers.IntegerField()
     commissioning = serializers.IntegerField()
+
+
+class ApplicationRegionCountListSerializer(serializers.Serializer):
+    region = serializers.CharField()
+    total = serializers.IntegerField()
+
+    def to_representation(self, instance):
+        return {instance["region"]: instance["total"]}

@@ -11,3 +11,21 @@ class ViolationFilter(django_filters.FilterSet):
     class Meta:
         model = Violation
         fields = ["inspector", "facility", "is_resolved", "city"]
+
+
+class ViolationRegionFilter(django_filters.FilterSet):
+    search = django_filters.CharFilter(
+        field_name="facility__city__region__name", lookup_expr="icontains"
+    )
+
+    start_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="gte", label="Start date"
+    )
+
+    end_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="lte", label="End date"
+    )
+
+    class Meta:
+        model = Violation
+        fields = ["search", "start_date", "end_date"]
