@@ -13,4 +13,10 @@ class CameraCreateUpdateSerializer(BaseCameraSerializer):
 
 
 class CameraResponseSerializer(BaseCameraSerializer):
-    pass
+    facility_name = serializers.CharField(
+        source="facility.name", read_only=True, allow_null=True
+    )
+
+    class Meta(BaseCameraSerializer.Meta):
+        model = BaseCameraSerializer.Meta.model
+        fields = BaseCameraSerializer.Meta.fields + ("facility_name",)

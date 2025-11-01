@@ -49,7 +49,7 @@ class CameraUpdateDetailController(BaseCRUDController):
 
     def patch(self, *args, **kwargs):
         serializer = self.serializer_class(
-            data=self.request.data, initial=self.camera_obj, partial=True
+            data=self.request.data, instance=self.camera_obj, partial=True
         )
         serializer.is_valid(raise_exception=True)
         camera_obj = serializer.save()
