@@ -391,9 +391,11 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
-            return Application.objects.all()
+            return Application.objects.all().select_related("district")
         else:
-            return Application.objects.filter(district__region=user.region)
+            return Application.objects.filter(
+                district__region=user.region
+            ).select_related("district")
 
     def get_queryset_archive(self):
         user = self.request.user
@@ -402,10 +404,12 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
-            return Application.objects.exclude(status="new")
+            return Application.objects.exclude(status="new").select_related("district")
         else:
-            return Application.objects.filter(district__region=user.region).exclude(
-                status="new"
+            return (
+                Application.objects.filter(district__region=user.region)
+                .exclude(status="new")
+                .select_related("district")
             )
 
     def _execute(self, *args, **kwargs):
