@@ -389,7 +389,11 @@ class ApplicationListController(BaseController):
 
     def _execute(self, *args, **kwargs):
         params = self.request.query_params
-        if params.get("is_archive") and params.get("is_archive") == "true":
+        if params.get("is_archive") and params.get("is_archive") in [
+            "1",
+            "true",
+            "True",
+        ]:
             applications = ApplicationTypeFilter(
                 params, queryset=self.get_queryset_archive()
             ).qs
