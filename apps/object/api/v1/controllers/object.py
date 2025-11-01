@@ -404,84 +404,9 @@ class ApplicationDetailController(BaseController):
         self.application_obj = application_obj
 
     def _execute(self, *args, **kwargs):
-        response = self.get_response_object(
+        return self.get_response_object(
             obj=self.application_obj, context={"request": self.request}
         )
-
-        external_data = {
-            "task_ids": [226316023, 226321003, 146316003],
-            "funding_source": {
-                "id": 2,
-                "name": "Buyurtmachi",
-                "description": "Buyurtmachining o'z mablag'lari hisobidan",
-            },
-            "monitoring_object": {
-                "id": 179238,
-                "name": "Yangiariq tumani 23-son maktab  (Hojatxona)",
-                "gnk_id": "2501332330101003",
-                "project_type_id": 11,
-                "end_term_work_days": "45",
-            },
-            "price_supervision_service": "55245872.03",
-            "sphere": {
-                "id": 57,
-                "name_uz": "Ko'p xonadonli uy-joylar",
-            },
-            "program": {
-                "id": 11,
-                "name_uz": "Investitsiya dasturi 2023 PQ-465",
-            },
-            "administrative_files": [
-                {"url": "https://api-test.uz"},
-            ],
-            "object_type": {"id": 2, "name": "Bino", "description": "Bino Inshoat"},
-            "lawyer_status": {"id": 2, "name": "Yangi"},
-            "images": [{"url": "https://api-test.uz"}],
-            "blocks": [
-                {
-                    "id": 88252,
-                    "name": "A",
-                    "mode": {"id": 1, "name": "Bino"},
-                    "type": {"id": 3, "name": "Savdo va xizmat ko'rsatish binosi"},
-                    "block_number": "32131",
-                    "floor": "2",
-                    "construction_area": "206",
-                    "count_apartments": "59",
-                    "height": 34.13,
-                    "length": 32.13,
-                    "status": True,
-                    "accepted": False,
-                    "appearance_type": "light",
-                    "selected_work_type": True,
-                    "end_date": "-",
-                    "task_id": "-",
-                    "block_unique_id": "1231",
-                }
-            ],
-            "supervisors": [
-                {
-                    "id": 557404,
-                    "role": {"id": 6, "name": "Texnik nazorat"},
-                    "organization_name": '"KARJI-PLAST" MChJ',
-                    "fish": "GANIYEV FERUZ TOXIRJONOVICH",
-                    "phone_number": "998904931002",
-                }
-            ],
-            "rekvizit": {
-                "id": 2,
-                "name": "Jizzax viloyati Qurilish sohasida nazorat inspeksiyasi",
-            },
-            "expertise_files": [
-                {"url": "https://api-test.uz"},
-            ],
-            "user_files": [
-                {"url": "https://api-test.uz"},
-            ],
-        }
-
-        response.data.update(external_data)
-
-        return response
 
 
 class ApplicationNewStatusCountListController(BaseController):
