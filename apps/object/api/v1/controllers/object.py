@@ -436,20 +436,20 @@ class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
 
     def get_queryset(self):
-        conclutions = Conclution.objects.all()
-        return conclutions
-
-    def _execute(self, *args, **kwargs):
         user = self.request.user
-        queryset = self.get_queryset()
+        conclutions = Conclution.objects.select_related(
+            "inspector", "compliance", "facility"
+        )
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            queryset = queryset.filter(facility__city__region=user.region)
+            conclutions = conclutions.filter(facility__city__region=user.region)
+        return conclutions
 
+    def _execute(self, *args, **kwargs):
         conclutions = ConclutionInspectorFilter(
-            self.request.query_params, queryset=queryset
+            self.request.query_params, queryset=self.get_queryset()
         ).qs
 
         response = conclutions.values(
