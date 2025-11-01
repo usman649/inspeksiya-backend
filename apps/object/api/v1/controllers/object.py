@@ -524,10 +524,8 @@ class ConclutionInspectorCountListController(BaseController):
             self.request.query_params, queryset=queryset
         ).qs
 
-        response = (
-            conclutions.values(inspector_full_name=F("inspector__full_name"))
-            .annotate(total=Count("id"))
-            .order_by("-total")
-        )
+        response = conclutions.values(
+            inspector_full_name=F("inspector__full_name")
+        ).annotate(total=Count("id"))
 
         return self.get_paginated_response(response, context={"request": self.request})
