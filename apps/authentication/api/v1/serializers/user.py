@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from apps.core.exceptions import ValidationError
 from apps.authentication.models import User, UserAdditionalInformation
+from apps.object.models import Region, City
 
 
 class UserAdditionalInformationSerializer(serializers.ModelSerializer):
@@ -17,6 +18,12 @@ class InspectorQuantitySerializer(serializers.Serializer):
 
 class UserSerializerCreateUpdate(serializers.ModelSerializer):
     additional_info = UserAdditionalInformationSerializer(required=False)
+    region = serializers.SlugRelatedField(
+        slug_field="shaffof_region_id", queryset=Region.objects.all()
+    )
+    city = serializers.SlugRelatedField(
+        slug_field="shaffof_city_id", queryset=City.objects.all()
+    )
 
     class Meta:
         model = User
