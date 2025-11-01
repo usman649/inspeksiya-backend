@@ -442,8 +442,12 @@ class ConclutionInspectorCountListController(BaseController):
         return conclutions
 
     def _execute(self, *args, **kwargs):
+        user = self.request.user
+        queryset = self.get_queryset()
+        if user.role == User.UserRoles.REPUBLIC_OPERATOR:
+            queryset = queryset.filter(facility__city__region=user.region)
         conclutions = ConclutionInspectorFilter(
-            self.request.query_params, queryset=self.get_queryset()
+            self.request.query_params, queryset=queryset
         ).qs
         response = conclutions.values(
             inspector_full_name=F("inspector__full_name")
@@ -459,8 +463,12 @@ class ApplicationRegionCountListController(BaseController):
         return violations
 
     def _execute(self, *args, **kwargs):
+        user = self.request.user
+        queryset = self.get_queryset()
+        if user.role == User.UserRoles.REPUBLIC_OPERATOR:
+            queryset = queryset.filter(district__region=user.region)
         violations = ApplicationRegionFilter(
-            self.request.query_params, queryset=self.get_queryset()
+            self.request.query_params, queryset=queryset
         ).qs
         response = violations.values(region=F("district__region__name")).annotate(
             total=Count("id")

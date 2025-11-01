@@ -1,6 +1,5 @@
 from rest_framework.views import APIView
 from rest_framework.authentication import TokenAuthentication
-from rest_framework.permissions import IsAuthenticated
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
 from apps.core.core import APIViewObject
@@ -418,7 +417,7 @@ class ApplicationNewStatusCountListAPIView(APIView):
 
 
 class ConclutionInspectorCountListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = Conclution
 
     @auto_schema(
@@ -455,7 +454,7 @@ class ConclutionInspectorCountListAPIView(APIView):
 
 
 class ApplicationRegionCountListAPIView(APIView):
-    permission_classes = [IsAuthenticated]
+    permission_classes = [IsOperatorPermission]
     model = Application
 
     @auto_schema(

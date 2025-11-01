@@ -17,6 +17,7 @@ from apps.violation.api.v1.filters.violation_filter import (
     ViolationFilter,
     ViolationRegionFilter,
 )
+from apps.authentication.models import User
 
 
 class ViolationStatisticsController(BaseController):
@@ -88,8 +89,13 @@ class ViolationRegionCountListController(BaseController):
         return violations
 
     def _execute(self, *args, **kwargs):
+        user = self.request.user
+        queryset = self.get_queryset()
+        if user.role == User.UserRoles.REPUBLIC_OPERATOR:
+            queryset = queryset.filter(facility__city__region=user.region)
+
         violations = ViolationRegionFilter(
-            self.request.query_params, queryset=self.get_queryset()
+            self.request.query_params, queryset=queryset
         ).qs
         response = violations.values(region=F("facility__city__region__name")).annotate(
             total=Count("id")
