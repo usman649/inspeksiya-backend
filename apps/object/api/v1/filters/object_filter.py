@@ -62,3 +62,25 @@ class ConclutionInspectorFilter(django_filters.FilterSet):
     class Meta:
         model = Conclution
         fields = ["search", "start_date", "end_date"]
+
+
+class ApplicationRegionFilter(django_filters.FilterSet):
+    application_type = django_filters.ChoiceFilter(
+        field_name="application_type", choices=Application.ApplicationType.choices
+    )
+
+    search = django_filters.CharFilter(
+        field_name="district__region__name", lookup_expr="icontains"
+    )
+
+    start_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="gte", label="Start date"
+    )
+
+    end_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="lte", label="End date"
+    )
+
+    class Meta:
+        model = Application
+        fields = ["application_type", "search", "start_date", "end_date"]

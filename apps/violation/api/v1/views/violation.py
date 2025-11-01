@@ -6,6 +6,7 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationCreateListController,
     ViolationStatisticsController,
     ViolationUpdateDetailController,
+    ViolationRegionCountListController,
 )
 from drf_yasg import openapi
 from apps.core.permissions import IsOperatorPermission
@@ -93,3 +94,40 @@ class ViolationCreateListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ViolationCreateListController(request=request).execute()
+
+
+class ViolationRegionCountListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = Violation
+
+    @auto_schema(
+        controller_map={200: ViolationRegionCountListController},
+        tags=["Violation"],
+        operation_description="Violation Count Each Region",
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Violation Region Search",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created from this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-30T00:00:00+05:00",
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created up to this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-31T23:59:59+05:00",
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationRegionCountListController(request=request).execute()

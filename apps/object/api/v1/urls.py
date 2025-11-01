@@ -81,4 +81,9 @@ urlpatterns = [
         views.ConclutionInspectorCountListAPIView.as_view(),
         name="conclution-count-each-inspector",
     ),
+    path(
+        "statistics/applications/",
+        views.ApplicationRegionCountListAPIView.as_view(),
+        name="application-count-each-region",
+    ),
 ]

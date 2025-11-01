@@ -8,6 +8,7 @@ from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
     ConclutionInspectorFilter,
+    ApplicationRegionFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -29,6 +30,7 @@ from apps.object.api.v1.serializers.object import (
     ConclutionShaffofFinishedSerializer,
     ConclutionInspectorCountSerializer,
     ApplicationNewStatusCountListSerializer,
+    ApplicationRegionCountListSerializer,
 )
 from apps.object.models import (
     Facility,
@@ -472,14 +474,53 @@ class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
 
     def get_queryset(self):
-        conclutions = Conclution.objects.all()
-        return conclutions
+        user = self.request.user
+        conclutions = Conclution.objects.select_related(
+            "inspector",
+            "compliance",
+            "facility",
+            "facility__city",
+            "facility__city__region",
+        )
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return conclutions
+        return conclutions.filter(facility__city__region=user.region)
 
     def _execute(self, *args, **kwargs):
         conclutions = ConclutionInspectorFilter(
             self.request.query_params, queryset=self.get_queryset()
         ).qs
+
         response = conclutions.values(
             inspector_full_name=F("inspector__full_name")
         ).annotate(total=Count("id"))
+
+        return self.get_paginated_response(response, context={"request": self.request})
+
+
+class ApplicationRegionCountListController(BaseController):
+    response_serializer_class = ApplicationRegionCountListSerializer
+
+    def get_queryset(self):
+        violations = Application.objects.select_related(
+            "inspector", "district", "district__region"
+        )
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return violations
+        return violations.filter(district__region=user.region)
+
+    def _execute(self, *args, **kwargs):
+        violations = ApplicationRegionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+        response = violations.values(region=F("district__region__name")).annotate(
+            total=Count("id")
+        )
         return self.get_paginated_response(response, context={"request": self.request})
