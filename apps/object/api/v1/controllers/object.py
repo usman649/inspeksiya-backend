@@ -438,7 +438,15 @@ class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
 
     def get_queryset(self):
-        conclutions = Conclution.objects.all()
+        user = self.request.user
+        conclutions = Conclution.objects.select_related(
+            "inspector", "compliance", "facility"
+        )
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            conclutions = conclutions.filter(facility__city__region=user.region)
         return conclutions
 
     def _execute(self, *args, **kwargs):
@@ -452,9 +460,11 @@ class ConclutionInspectorCountListController(BaseController):
         conclutions = ConclutionInspectorFilter(
             self.request.query_params, queryset=queryset
         ).qs
+
         response = conclutions.values(
             inspector_full_name=F("inspector__full_name")
         ).annotate(total=Count("id"))
+
         return self.get_paginated_response(response, context={"request": self.request})
 
 
