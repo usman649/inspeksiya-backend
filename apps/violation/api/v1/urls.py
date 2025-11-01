@@ -13,4 +13,9 @@ urlpatterns = [
         views.ViolationUpdateDetailAPIView.as_view(),
         name="violation-update-delete-detail",
     ),
+    path(
+        "regions/statistics/",
+        views.ViolationRegionCountListAPIView.as_view(),
+        name="violation-region-count-list",
+    ),
 ]

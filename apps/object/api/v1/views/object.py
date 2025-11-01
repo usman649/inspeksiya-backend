@@ -22,6 +22,7 @@ from apps.object.api.v1.controllers.object import (
     ConclutionShaffofFinishedController,
     ApplicationNewStatusCountListController,
     ConclutionInspectorCountListController,
+    ApplicationRegionCountListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -427,7 +428,7 @@ class ConclutionInspectorCountListAPIView(APIView):
             openapi.Parameter(
                 name="search",
                 in_=openapi.IN_QUERY,
-                description="Conclution Inspector Search",
+                description="Conclution inspector search",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
@@ -450,3 +451,46 @@ class ConclutionInspectorCountListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ConclutionInspectorCountListController(request=request).execute()
+
+
+class ApplicationRegionCountListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = Application
+
+    @auto_schema(
+        controller_map={200: ApplicationRegionCountListController},
+        tags=["Applications"],
+        operation_description="Application Count Each Region",
+        manual_parameters=[
+            openapi.Parameter(
+                name="application_type",
+                in_=openapi.IN_QUERY,
+                description="Filter by application type",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Application region search",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Filter application created from this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-30T00:00:00+05:00",
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Filter application created up to this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-31T23:59:59+05:00",
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationRegionCountListController(request=request).execute()

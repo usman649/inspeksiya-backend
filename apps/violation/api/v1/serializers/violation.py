@@ -33,3 +33,11 @@ class ViolationListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
         fields = ("id", "facility", "inspector", "video", "image", "is_resolved")
+
+
+class ViolationRegionCountListSerializer(serializers.Serializer):
+    region = serializers.CharField()
+    total = serializers.IntegerField()
+
+    def to_representation(self, instance):
+        return {instance["region"]: instance["total"]}
