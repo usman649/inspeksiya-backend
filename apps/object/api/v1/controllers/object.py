@@ -385,10 +385,28 @@ class ApplicationListController(BaseController):
     response_serializer_class = ApplicationListSerializer
 
     def get_queryset(self):
-        return Application.objects.all()
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            return Application.objects.all()
+        else:
+            return Application.objects.filter(district__region=user.region)
 
     def get_queryset_archive(self):
-        return Application.objects.exclude(status="new")
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            return Application.objects.exclude(status="new")
+        else:
+            return Application.objects.filter(district__region=user.region).exclude(
+                status="new"
+            )
 
     def _execute(self, *args, **kwargs):
         params = self.request.query_params
