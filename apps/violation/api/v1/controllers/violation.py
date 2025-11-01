@@ -85,20 +85,24 @@ class ViolationRegionCountListController(BaseController):
     response_serializer_class = ViolationRegionCountListSerializer
 
     def get_queryset(self):
-        violations = Violation.objects.all()
-        return violations
-
-    def _execute(self, *args, **kwargs):
+        violations = Violation.objects.select_related(
+            "facility",
+            "inspector",
+            "facility__city",
+            "facility__city__region",
+        )
         user = self.request.user
-        queryset = self.get_queryset()
-        if user.role not in [
+        if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            queryset = queryset.filter(facility__city__region=user.region)
+            return violations
+        return violations.filter(facility__city__region=user.region)
+
+    def _execute(self, *args, **kwargs):
 
         violations = ViolationRegionFilter(
-            self.request.query_params, queryset=queryset
+            self.request.query_params, queryset=self.get_queryset()
         ).qs
         response = violations.values(region=F("facility__city__region__name")).annotate(
             total=Count("id")

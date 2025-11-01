@@ -440,25 +440,22 @@ class ConclutionInspectorCountListController(BaseController):
     def get_queryset(self):
         user = self.request.user
         conclutions = Conclution.objects.select_related(
-            "inspector", "compliance", "facility"
+            "inspector",
+            "compliance",
+            "facility",
+            "facility__city",
+            "facility__city__region",
         )
-        if user.role not in [
+        if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            conclutions = conclutions.filter(facility__city__region=user.region)
-        return conclutions
+            return conclutions
+        return conclutions.filter(facility__city__region=user.region)
 
     def _execute(self, *args, **kwargs):
-        user = self.request.user
-        queryset = self.get_queryset()
-        if user.role not in [
-            User.UserRoles.REPUBLIC_OPERATOR,
-            User.UserRoles.SUPERADMIN,
-        ]:
-            queryset = queryset.filter(facility__city__region=user.region)
         conclutions = ConclutionInspectorFilter(
-            self.request.query_params, queryset=queryset
+            self.request.query_params, queryset=self.get_queryset()
         ).qs
 
         response = conclutions.values(
@@ -472,19 +469,20 @@ class ApplicationRegionCountListController(BaseController):
     response_serializer_class = ApplicationRegionCountListSerializer
 
     def get_queryset(self):
-        violations = Application.objects.all()
-        return violations
-
-    def _execute(self, *args, **kwargs):
+        violations = Application.objects.select_related(
+            "inspector", "district", "district__region"
+        )
         user = self.request.user
-        queryset = self.get_queryset()
-        if user.role not in [
+        if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            queryset = queryset.filter(district__region=user.region)
+            return violations
+        return violations.filter(district__region=user.region)
+
+    def _execute(self, *args, **kwargs):
         violations = ApplicationRegionFilter(
-            self.request.query_params, queryset=queryset
+            self.request.query_params, queryset=self.get_queryset()
         ).qs
         response = violations.values(region=F("district__region__name")).annotate(
             total=Count("id")
