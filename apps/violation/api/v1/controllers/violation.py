@@ -91,7 +91,10 @@ class ViolationRegionCountListController(BaseController):
     def _execute(self, *args, **kwargs):
         user = self.request.user
         queryset = self.get_queryset()
-        if user.role == User.UserRoles.REPUBLIC_OPERATOR:
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
             queryset = queryset.filter(facility__city__region=user.region)
 
         violations = ViolationRegionFilter(
