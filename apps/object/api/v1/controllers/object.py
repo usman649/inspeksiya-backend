@@ -387,12 +387,48 @@ class ApplicationListController(BaseController):
     response_serializer_class = ApplicationListSerializer
 
     def get_queryset(self):
-        return Application.objects.all()
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            return Application.objects.all().select_related("district")
+        else:
+            return Application.objects.filter(
+                district__region=user.region
+            ).select_related("district")
+
+    def get_queryset_archive(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            return Application.objects.exclude(status="new").select_related("district")
+        else:
+            return (
+                Application.objects.filter(district__region=user.region)
+                .exclude(status="new")
+                .select_related("district")
+            )
 
     def _execute(self, *args, **kwargs):
-        applications = ApplicationTypeFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        ).qs
+        params = self.request.query_params
+        if params.get("is_archive") and params.get("is_archive") in [
+            "1",
+            "true",
+            "True",
+        ]:
+            applications = ApplicationTypeFilter(
+                params, queryset=self.get_queryset_archive()
+            ).qs
+        else:
+            applications = ApplicationTypeFilter(
+                params, queryset=self.get_queryset()
+            ).qs
+
         return self.get_paginated_response(
             applications, context={"request": self.request}
         )

@@ -380,7 +380,13 @@ class ApplicationListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Application type",
                 type=openapi.TYPE_STRING,
-            )
+            ),
+            openapi.Parameter(
+                name="is_archive",
+                in_=openapi.IN_QUERY,
+                description="Archive applications",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
