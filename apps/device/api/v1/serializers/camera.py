@@ -1,0 +1,40 @@
+from rest_framework import serializers
+from apps.device.models import Camera
+from django.conf import settings
+
+
+class BaseCameraSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Camera
+        fields = ("id", "name", "facility", "device_no")
+
+
+class CameraCreateUpdateSerializer(BaseCameraSerializer):
+    verification_code = serializers.CharField(required=True)
+
+    class Meta(BaseCameraSerializer.Meta):
+        model = BaseCameraSerializer.Meta.model
+        fields = BaseCameraSerializer.Meta.fields + ("verification_code",)
+
+
+class CameraResponseSerializer(BaseCameraSerializer):
+    facility_name = serializers.CharField(
+        source="facility.name", read_only=True, allow_null=True
+    )
+    camera_stream_url = serializers.SerializerMethodField()
+    camera_stream_token = serializers.SerializerMethodField()
+
+    class Meta(BaseCameraSerializer.Meta):
+        model = BaseCameraSerializer.Meta.model
+        fields = BaseCameraSerializer.Meta.fields + (
+            "facility_name",
+            "verification_code",
+            "camera_stream_url",
+            "camera_stream_token",
+        )
+
+    def get_camera_stream_token(self, attr):
+        return settings.CAMERA_STREAM_TOKEN
+
+    def get_camera_stream_url(self, attr):
+        return settings.CAMERA_BASE_URL

@@ -11,6 +11,7 @@ from apps.authentication.api.v1.serializers.user import (
     UserSelfUpdateSerializer,
     InspectorQuantitySerializer,
     UserAdditionalInformationSerializer,
+    UserSerializerCreateUpdateWithoutShaffof,
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
@@ -120,7 +121,7 @@ class UserMeController(BaseCRUDController):
 
 class UserCreateListController(BaseCRUDController):
     response_serializer_class = UserGetSerializer
-    serializer_class = UserSerializerCreateUpdate
+    serializer_class = UserSerializerCreateUpdateWithoutShaffof
 
     def _create_additional_info(self, user: User, additional_data: dict) -> None:
         additional_data["user"] = user.id

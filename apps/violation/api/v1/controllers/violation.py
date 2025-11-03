@@ -6,12 +6,18 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationStatisticsSerializer,
     ViolationSerializer,
     ViolationUpdateSerializer,
+    ViolationRegionCountListSerializer,
 )
 from apps.violation.models import Violation
 from django.utils import timezone
+from django.db.models import Count, F
 from datetime import timedelta
 from urllib.request import Request
-from apps.violation.api.v1.filters.violation_filter import ViolationFilter
+from apps.violation.api.v1.filters.violation_filter import (
+    ViolationFilter,
+    ViolationRegionFilter,
+)
+from apps.authentication.models import User
 
 
 class ViolationStatisticsController(BaseController):
@@ -73,3 +79,32 @@ class ViolationUpdateDetailController(BaseCRUDController):
         return self.get_response_object(
             self.violation, context={"request": self.request}
         )
+
+
+class ViolationRegionCountListController(BaseController):
+    response_serializer_class = ViolationRegionCountListSerializer
+
+    def get_queryset(self):
+        violations = Violation.objects.select_related(
+            "facility",
+            "inspector",
+            "facility__city",
+            "facility__city__region",
+        )
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return violations
+        return violations.filter(facility__city__region=user.region)
+
+    def _execute(self, *args, **kwargs):
+
+        violations = ViolationRegionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+        response = violations.values(region=F("facility__city__region__name")).annotate(
+            total=Count("id")
+        )
+        return self.get_paginated_response(response, context={"request": self.request})

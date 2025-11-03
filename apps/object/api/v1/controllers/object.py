@@ -7,6 +7,8 @@ from apps.core.controllers import BaseCRUDController, BaseController
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
+    ConclutionInspectorFilter,
+    ApplicationRegionFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -26,6 +28,9 @@ from apps.object.api.v1.serializers.object import (
     ConclutionDetailSerializer,
     ConclutionUpdateSerializer,
     ConclutionShaffofFinishedSerializer,
+    ConclutionInspectorCountSerializer,
+    ApplicationNewStatusCountListSerializer,
+    ApplicationRegionCountListSerializer,
 )
 from apps.object.models import (
     Facility,
@@ -36,7 +41,7 @@ from apps.object.models import (
     Conclution,
 )
 from rest_framework.response import Response
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, F
 from apps.core.exceptions import ConclutionEndedAtTimeException
 from datetime import datetime
 
@@ -47,7 +52,11 @@ class ConclutionCreateListController(BaseCRUDController):
 
     def get_queryset(self):
         user = self.request.user
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             qs = Conclution.objects.select_related(
                 "facility__city__region", "facility__city"
             )
@@ -382,12 +391,48 @@ class ApplicationListController(BaseController):
     response_serializer_class = ApplicationListSerializer
 
     def get_queryset(self):
-        return Application.objects.all()
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            return Application.objects.all().select_related("district")
+        else:
+            return Application.objects.filter(
+                district__region=user.region
+            ).select_related("district")
+
+    def get_queryset_archive(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.REPUBLIC_COMPLAINANT,
+        ]:
+            return Application.objects.exclude(status="new").select_related("district")
+        else:
+            return (
+                Application.objects.filter(district__region=user.region)
+                .exclude(status="new")
+                .select_related("district")
+            )
 
     def _execute(self, *args, **kwargs):
-        applications = ApplicationTypeFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        ).qs
+        params = self.request.query_params
+        if params.get("is_archive") and params.get("is_archive") in [
+            "1",
+            "true",
+            "True",
+        ]:
+            applications = ApplicationTypeFilter(
+                params, queryset=self.get_queryset_archive()
+            ).qs
+        else:
+            applications = ApplicationTypeFilter(
+                params, queryset=self.get_queryset()
+            ).qs
+
         return self.get_paginated_response(
             applications, context={"request": self.request}
         )
@@ -407,6 +452,8 @@ class ApplicationDetailController(BaseController):
 
 
 class ApplicationNewStatusCountListController(BaseController):
+    response_serializer_class = ApplicationNewStatusCountListSerializer
+
     def _execute(self, *args, **kwargs):
         application_type_counts = (
             Application.objects.filter(status=Application.ApplicationStatus.NEW)
@@ -414,16 +461,70 @@ class ApplicationNewStatusCountListController(BaseController):
             .annotate(total=Count("id"))
         )
 
-        result = {
+        response = {
             "registration": 0,
             "re_registration": 0,
             "commissioning": 0,
         }
         for application_type_count in application_type_counts:
-            result[application_type_count["application_type"]] = application_type_count[
-                "total"
-            ]
+            response[application_type_count["application_type"]] = (
+                application_type_count["total"]
+            )
 
-        return self.get_response_object(
-            obj={"result": result}, context={"request": self.request}
+        return self.get_response_object(response, context={"request": self.request})
+
+
+class ConclutionInspectorCountListController(BaseController):
+    response_serializer_class = ConclutionInspectorCountSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        conclutions = Conclution.objects.select_related(
+            "inspector",
+            "compliance",
+            "facility",
+            "facility__city",
+            "facility__city__region",
         )
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return conclutions
+        return conclutions.filter(facility__city__region=user.region)
+
+    def _execute(self, *args, **kwargs):
+        conclutions = ConclutionInspectorFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+
+        response = conclutions.values(
+            inspector_full_name=F("inspector__full_name")
+        ).annotate(total=Count("id"))
+
+        return self.get_paginated_response(response, context={"request": self.request})
+
+
+class ApplicationRegionCountListController(BaseController):
+    response_serializer_class = ApplicationRegionCountListSerializer
+
+    def get_queryset(self):
+        violations = Application.objects.select_related(
+            "inspector", "district", "district__region"
+        )
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return violations
+        return violations.filter(district__region=user.region)
+
+    def _execute(self, *args, **kwargs):
+        violations = ApplicationRegionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+        response = violations.values(region=F("district__region__name")).annotate(
+            total=Count("id")
+        )
+        return self.get_paginated_response(response, context={"request": self.request})
