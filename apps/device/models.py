@@ -20,7 +20,9 @@ class BodyCamera(CreatedUpdatedAbstractModel):
 
 class Camera(CreatedUpdatedAbstractModel):
     name = models.CharField(max_length=255)
-    facility = models.ForeignKey("object.Facility", on_delete=models.CASCADE)
+    facility = models.ForeignKey(
+        "object.Facility", on_delete=models.CASCADE, related_name="cameras"
+    )
     device_no = models.CharField(max_length=100)
     verification_code = models.CharField(max_length=255, null=True, blank=True)
     devic_token = models.CharField(max_length=255, null=True, blank=True)
