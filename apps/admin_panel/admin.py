@@ -14,7 +14,7 @@ from apps.object.models import (
     Conclution,
 )
 from apps.core.models import Event
-from apps.device.models import BodyCamera
+from apps.device.models import BodyCamera, Camera
 from apps.violation.models import Violation
 
 
@@ -34,6 +34,11 @@ class ViolationAdmin(admin.ModelAdmin):
 class BodyCameraAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "device_no"]
     search_fields = ["device_no"]
+
+
+@admin.register(Camera)
+class CameraAdmin(admin.ModelAdmin):
+    list_display = ["id", "facility", "device_no"]
 
 
 class UserAdditionalInformationInline(admin.TabularInline):

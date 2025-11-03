@@ -33,8 +33,8 @@ class CameraResponseSerializer(BaseCameraSerializer):
             "camera_stream_token",
         )
 
-    def get_camera_stream_token(self):
+    def get_camera_stream_token(self, attr):
         return settings.CAMERA_STREAM_TOKEN
 
-    def get_camera_stream_url(self):
+    def get_camera_stream_url(self, attr):
         return settings.CAMERA_BASE_URL
