@@ -52,7 +52,11 @@ class ConclutionCreateListController(BaseCRUDController):
 
     def get_queryset(self):
         user = self.request.user
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             qs = Conclution.objects.select_related(
                 "facility__city__region", "facility__city"
             )
