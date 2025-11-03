@@ -7,13 +7,21 @@ from apps.authentication.api.v1.serializers.user import UserGetSerializer
 class ViolationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "is_resolved")
+        fields = ("id", "violation_type")
 
 
 class ViolationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "facility", "inspector", "video", "image", "is_resolved")
+        fields = (
+            "id",
+            "facility",
+            "inspector",
+            "video",
+            "image",
+            "description",
+            "violation_type",
+        )
 
 
 class ViolationStatisticsSerializer(serializers.Serializer):
@@ -32,7 +40,16 @@ class ViolationListSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Violation
-        fields = ("id", "facility", "inspector", "video", "image", "is_resolved")
+        fields = (
+            "id",
+            "facility",
+            "inspector",
+            "video",
+            "image",
+            "description",
+            "violation_type",
+            "created_at",
+        )
 
 
 class ViolationRegionCountListSerializer(serializers.Serializer):
