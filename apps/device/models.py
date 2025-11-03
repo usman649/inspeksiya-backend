@@ -1,8 +1,12 @@
 from django.db import models
 from apps.abstraction.base_model import CreatedUpdatedAbstractModel
+from django.utils.translation import gettext_lazy as _
 
 
 class BodyCamera(CreatedUpdatedAbstractModel):
+    class BodyCameraType(models.TextChoices):
+        BC = "bc", _("Bc")
+
     inspector = models.OneToOneField(
         "authentication.User",
         on_delete=models.SET_NULL,
@@ -10,6 +14,10 @@ class BodyCamera(CreatedUpdatedAbstractModel):
         related_name="inspector_body_cam",
     )
     device_no = models.PositiveIntegerField()
+    given_at = models.DateTimeField(blank=True, null=True)
+    body_camera_type = models.CharField(
+        choices=BodyCameraType.choices, default=BodyCameraType.BC
+    )
 
     def __str__(self):
         return str(self.device_no)

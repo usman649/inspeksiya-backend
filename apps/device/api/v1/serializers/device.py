@@ -50,7 +50,7 @@ class BodyCameraStreamSerializer(serializers.Serializer):
 class BodyCameraShortSerializer(serializers.ModelSerializer):
     class Meta:
         model = BodyCamera
-        fields = ("id", "inspector", "device_no")
+        fields = ("id", "inspector", "device_no", "body_camera_type", "given_at")
 
 
 class BodyCameraSerializer(serializers.ModelSerializer):
@@ -76,6 +76,8 @@ class BodyCameraSerializer(serializers.ModelSerializer):
             "owner_name",
             "speed",
             "is_online",
+            "given_at",
+            "body_camera_type",
         )
 
     def get_speed(self, obj):
@@ -88,3 +90,7 @@ class BodyCameraCreateUpdateSerializer(serializers.Serializer):
         queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
     )
     device_no = serializers.IntegerField()
+    body_camera_type = serializers.ChoiceField(
+        choices=BodyCamera.BodyCameraType.choices, default=BodyCamera.BodyCameraType.BC
+    )
+    given_at = serializers.DateTimeField()

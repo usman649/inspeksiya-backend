@@ -95,7 +95,7 @@ class UserByIDDetailUpdateAPIView(APIViewObject):
         obj = super().get_object()
         if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
             return obj
-        if obj.region != user.region or obj.city != user.city:
+        if obj.region != user.region:
             raise ObjectNotFoundException(
                 message="User not found.", message_key="user_not_found"
             )
