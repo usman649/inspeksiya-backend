@@ -10,13 +10,17 @@ from apps.device.api.v1.controllers.device import (
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
-from apps.core.permissions import IsComplainantPermission, IsHrPermission
+from apps.core.permissions import (
+    IsComplainantPermission,
+    IsHrPermission,
+    IsOperatorPermission,
+)
 from apps.core.core import APIViewObject
 from apps.device.models import BodyCamera
 
 
 class BodyCameraDetailAPIView(APIViewObject):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsOperatorPermission]
     model = BodyCamera
     lookup_field = "id"
 
@@ -42,7 +46,7 @@ class BodyCameraUpdateAPIView(APIView):
 
 
 class CameraStatisticsAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: CameraStatisticsController},
@@ -54,7 +58,7 @@ class CameraStatisticsAPIView(APIView):
 
 
 class BodyCameraStatisticsAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraStatisticsController},
@@ -66,7 +70,7 @@ class BodyCameraStatisticsAPIView(APIView):
 
 
 class BodyCameraListAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraListController},
@@ -86,7 +90,9 @@ class BodyCameraListAPIView(APIView):
 
 
 class BodyCameraStreamAPIView(APIView):
-    permission_classes = [IsHrPermission | IsComplainantPermission]
+    permission_classes = [
+        IsHrPermission | IsComplainantPermission | IsOperatorPermission
+    ]
 
     @auto_schema(
         controller_map={200: BodyCameraStreamController},
@@ -98,7 +104,7 @@ class BodyCameraStreamAPIView(APIView):
 
 
 class BodyCameraTrackingAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: BodyCameraTrackingController},
