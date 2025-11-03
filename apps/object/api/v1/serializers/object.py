@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.authentication.models import User
+from apps.device.api.v1.serializers.camera import CameraResponseSerializer
 from apps.object.models import (
     Facility,
     Region,
@@ -198,6 +199,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
     )
     inspector = UserGetSerializer(read_only=True)
     body_url = serializers.SerializerMethodField()
+    cameras = CameraResponseSerializer(read_only=True, many=True)
 
     class Meta(FacilityShortSerializer.Meta):
         fields = FacilityShortSerializer.Meta.fields + (
@@ -206,6 +208,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "responsible_organizations",
             "inspector",
             "body_url",
+            "cameras",
         )
 
     def get_body_url(self, obj):

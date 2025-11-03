@@ -22,7 +22,9 @@ class Camera(CreatedUpdatedAbstractModel):
     name = models.CharField(max_length=255)
     facility = models.ForeignKey("object.Facility", on_delete=models.CASCADE)
     device_no = models.CharField(max_length=100)
+    verification_code = models.CharField(max_length=255, null=True, blank=True)
     devic_token = models.CharField(max_length=255, null=True, blank=True)
+    is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
