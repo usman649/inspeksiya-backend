@@ -99,4 +99,10 @@ class BodyCameraCreateUpdateSerializer(serializers.Serializer):
 class BodyCameraListSerializer(serializers.ModelSerializer):
     class Meta:
         model = BodyCamera
-        fields = "__all__"
+        fields = (
+            "id",
+            "inspector",
+            "device_no",
+            "given_at",
+            "body_camera_type",
+        )
