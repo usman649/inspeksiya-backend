@@ -37,24 +37,40 @@ class ViolationCreateListController(BaseCRUDController):
     response_serializer_class = ViolationListSerializer
     serializer_class = ViolationCreateSerializer
 
-    def get_queryset(self, is_archived):
-        is_archived = str(is_archived).lower()
-        if is_archived == "true":
-            return Violation.objects.filter(
+    def get_queryset(self):
+        violations = Violation.objects.select_related(
+            "facility",
+            "inspector",
+            "facility__city",
+            "facility__city__region",
+        )
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return violations
+        return violations.filter(facility__city__region=user.region)
+
+    def get_queryset_archived(self, violations, is_archived):
+        if is_archived in ["True", "true", "1"]:
+            return violations.filter(
                 violation_type__in=[
                     Violation.ViolationType.VIOLATION,
                     Violation.ViolationType.CANCELED,
                     Violation.ViolationType.TECH_PROBLEM,
                 ]
             )
-        elif is_archived == "false":
-            return Violation.objects.filter(violation_type=Violation.ViolationType.NEW)
-        return Violation.objects.all()
+
+        return violations.filter(violation_type=Violation.ViolationType.NEW)
 
     def get(self, *args, **kwargs):
         is_archived = self.request.GET.get("is_archived")
-        queryset = self.get_queryset(is_archived=is_archived)
-        filterset = ViolationFilter(self.request.query_params, queryset=queryset).qs
+        violations = self.get_queryset()
+        violations = self.get_queryset_archived(
+            violations=violations, is_archived=is_archived
+        )
+        filterset = ViolationFilter(self.request.query_params, queryset=violations).qs
         return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):

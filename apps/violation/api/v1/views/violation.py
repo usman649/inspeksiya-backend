@@ -88,7 +88,7 @@ class ViolationCreateListAPIView(APIView):
                 name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archieved violations",
-                type=openapi.TYPE_BOOLEAN,
+                type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
                 name="city",
