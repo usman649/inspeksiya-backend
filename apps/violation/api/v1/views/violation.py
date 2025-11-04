@@ -90,6 +90,12 @@ class ViolationCreateListAPIView(APIView):
                 description="Filter by city",
                 type=openapi.TYPE_INTEGER,
             ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):

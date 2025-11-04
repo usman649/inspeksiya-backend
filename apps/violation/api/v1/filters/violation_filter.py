@@ -6,11 +6,12 @@ class ViolationFilter(django_filters.FilterSet):
     inspector = django_filters.NumberFilter(field_name="inspector__id")
     facility = django_filters.NumberFilter(field_name="facility__id")
     is_resolved = django_filters.BooleanFilter(field_name="is_resolved")
+    region = django_filters.NumberFilter(field_name="facility__city__region__id")
     city = django_filters.NumberFilter(field_name="facility__city__id")
 
     class Meta:
         model = Violation
-        fields = ["inspector", "facility", "is_resolved", "city"]
+        fields = ["inspector", "facility", "is_resolved", "region", "city"]
 
 
 class ViolationRegionFilter(django_filters.FilterSet):
