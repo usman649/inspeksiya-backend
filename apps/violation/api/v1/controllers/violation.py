@@ -38,39 +38,43 @@ class ViolationCreateListController(BaseCRUDController):
     serializer_class = ViolationCreateSerializer
 
     def get_queryset(self):
-        violations = Violation.objects.select_related(
-            "facility",
-            "inspector",
-            "facility__city",
-            "facility__city__region",
-        )
         user = self.request.user
+        is_archived = self.request.query_params.get("is_archived")
+
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            return violations
-        return violations.filter(facility__city__region=user.region)
+            queryset = Violation.objects.select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        else:
+            queryset = Violation.objects.filter(
+                facility__city__region=user.region
+            ).select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
 
-    def get_queryset_archived(self, violations, is_archived):
         if is_archived in ["True", "true", "1"]:
-            return violations.filter(
+            return queryset.filter(
                 violation_type__in=[
                     Violation.ViolationType.VIOLATION,
                     Violation.ViolationType.CANCELED,
                     Violation.ViolationType.TECH_PROBLEM,
                 ]
             )
-
-        return violations.filter(violation_type=Violation.ViolationType.NEW)
+        return queryset.filter(violation_type=Violation.ViolationType.NEW)
 
     def get(self, *args, **kwargs):
-        is_archived = self.request.GET.get("is_archived")
-        violations = self.get_queryset()
-        violations = self.get_queryset_archived(
-            violations=violations, is_archived=is_archived
-        )
-        filterset = ViolationFilter(self.request.query_params, queryset=violations).qs
+        filterset = ViolationFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):
