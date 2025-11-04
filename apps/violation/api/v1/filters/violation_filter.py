@@ -5,13 +5,15 @@ from apps.violation.models import Violation
 class ViolationFilter(django_filters.FilterSet):
     inspector = django_filters.NumberFilter(field_name="inspector__id")
     facility = django_filters.NumberFilter(field_name="facility__id")
-    is_resolved = django_filters.BooleanFilter(field_name="is_resolved")
+    violation_type = django_filters.ChoiceFilter(
+        field_name="violation_type", choices=Violation.ViolationType.choices
+    )
     region = django_filters.NumberFilter(field_name="facility__city__region__id")
     city = django_filters.NumberFilter(field_name="facility__city__id")
 
     class Meta:
         model = Violation
-        fields = ["inspector", "facility", "is_resolved", "region", "city"]
+        fields = ["inspector", "facility", "violation_type", "region", "city"]
 
 
 class ViolationRegionFilter(django_filters.FilterSet):

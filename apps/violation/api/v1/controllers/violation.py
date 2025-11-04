@@ -37,9 +37,24 @@ class ViolationCreateListController(BaseCRUDController):
     response_serializer_class = ViolationListSerializer
     serializer_class = ViolationCreateSerializer
 
+    def get_queryset(self, is_archived):
+        is_archived = str(is_archived).lower()
+        if is_archived == "true":
+            return Violation.objects.filter(
+                violation_type__in=[
+                    Violation.ViolationType.VIOLATION,
+                    Violation.ViolationType.CANCELED,
+                    Violation.ViolationType.TECH_PROBLEM,
+                ]
+            )
+        elif is_archived == "false":
+            return Violation.objects.filter(violation_type=Violation.ViolationType.NEW)
+        return Violation.objects.all()
+
     def get(self, *args, **kwargs):
-        violations = Violation.objects.all()
-        filterset = ViolationFilter(self.request.query_params, queryset=violations).qs
+        is_archived = self.request.GET.get("is_archived")
+        queryset = self.get_queryset(is_archived=is_archived)
+        filterset = ViolationFilter(self.request.query_params, queryset=queryset).qs
         return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):
