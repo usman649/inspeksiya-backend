@@ -94,3 +94,15 @@ class BodyCameraCreateUpdateSerializer(serializers.Serializer):
         choices=BodyCamera.BodyCameraType.choices, default=BodyCamera.BodyCameraType.BC
     )
     given_at = serializers.DateTimeField()
+
+
+class BodyCameraListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BodyCamera
+        fields = (
+            "id",
+            "inspector",
+            "device_no",
+            "given_at",
+            "body_camera_type",
+        )

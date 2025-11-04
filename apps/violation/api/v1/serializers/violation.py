@@ -7,7 +7,7 @@ from apps.authentication.api.v1.serializers.user import UserGetSerializer
 class ViolationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "violation_type")
+        fields = ("id", "violation_type", "description")
 
 
 class ViolationSerializer(serializers.ModelSerializer):
