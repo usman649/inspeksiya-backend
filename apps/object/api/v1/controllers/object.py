@@ -97,8 +97,7 @@ class ConclutionShaffofFinishedController(BaseController):
             raise ConclutionEndedAtTimeException()
 
         conclution.ended_at = datetime.now()
-        conclution.is_viewed = True
-        conclution.save(update_fields=["ended_at", "is_viewed"])
+        conclution.save(update_fields=["ended_at"])
         return self.get_response_object(context={"request": self.request})
 
 

@@ -123,6 +123,9 @@ class ConclutionUpdateSerializer(serializers.ModelSerializer):
             self.instance.ended_at + timedelta(minutes=30) < datetime.now()
         ):
             raise ConclutionCommentWriteTimeException()
+
+        self.instance.is_viewed = True
+        self.instance.save()
         return attrs
 
 
