@@ -30,10 +30,13 @@ class FacilityFilter(django_filters.FilterSet):
 
 class FacilityMapFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="city__region__id")
+    camera_region = django_filters.NumberFilter(
+        field_name="cameras__facility__city__region__id"
+    )
 
     class Meta:
         model = Facility
-        fields = ["city"]
+        fields = ["city", "camera_region"]
 
 
 class ApplicationTypeFilter(django_filters.FilterSet):
