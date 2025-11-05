@@ -45,7 +45,11 @@ class BodyCameraUpdateCreateController(BaseController):
 
         instance, _ = BodyCamera.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
-            defaults={"device_no": serializer.validated_data.get("device_no")},
+            defaults={
+                "device_no": serializer.validated_data.get("device_no"),
+                "body_camera_type": serializer.validated_data.get("body_camera_type"),
+                "given_at": serializer.validated_data.get("given_at"),
+            },
         )
         return self.get_response_object(
             instance,
