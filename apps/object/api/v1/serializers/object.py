@@ -340,3 +340,11 @@ class ApplicationRegionCountListSerializer(serializers.Serializer):
 
     def to_representation(self, instance):
         return {instance["region"]: instance["total"]}
+
+
+class ReportApplicationViolationExeclSerializer(serializers.Serializer):
+    file = serializers.FileField()
+
+
+class ConclutionInspectorExcelSerializer(serializers.Serializer):
+    file = serializers.FileField()

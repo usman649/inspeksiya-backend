@@ -114,7 +114,7 @@ class ViolationRegionCountListAPIView(APIView):
 
     @auto_schema(
         controller_map={200: ViolationRegionCountListController},
-        tags=["Violation"],
+        tags=["Statistics"],
         operation_description="Violation Count Each Region",
         manual_parameters=[
             openapi.Parameter(
