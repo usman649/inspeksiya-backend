@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from apps.device.models import Camera
 from django.conf import settings
+from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 
 
 class BaseCameraSerializer(serializers.ModelSerializer):
@@ -34,7 +35,7 @@ class CameraResponseSerializer(BaseCameraSerializer):
         )
 
     def get_camera_stream_token(self, attr):
-        return settings.CAMERA_STREAM_TOKEN
+        return CameraTokenBussinessLogic.get_camera_token()
 
     def get_camera_stream_url(self, attr):
         return settings.CAMERA_BASE_URL
