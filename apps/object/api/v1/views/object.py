@@ -127,6 +127,12 @@ class FacilityListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="city",
                 in_=openapi.IN_QUERY,
                 description="Filter by city ID",
