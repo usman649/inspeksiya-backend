@@ -23,6 +23,8 @@ from apps.object.api.v1.controllers.object import (
     ApplicationNewStatusCountListController,
     ConclutionInspectorCountListController,
     ApplicationRegionCountListController,
+    ReportApplicationViolationExeclController,
+    ConclutionInspectorCountExcelController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -434,7 +436,7 @@ class ConclutionInspectorCountListAPIView(APIView):
 
     @auto_schema(
         controller_map={200: ConclutionInspectorCountListController},
-        tags=["Conclution"],
+        tags=["Statistics"],
         operation_description="Conclution Count Each Inspector",
         manual_parameters=[
             openapi.Parameter(
@@ -471,7 +473,7 @@ class ApplicationRegionCountListAPIView(APIView):
 
     @auto_schema(
         controller_map={200: ApplicationRegionCountListController},
-        tags=["Applications"],
+        tags=["Statistics"],
         operation_description="Application Count Each Region",
         manual_parameters=[
             openapi.Parameter(
@@ -506,3 +508,27 @@ class ApplicationRegionCountListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ApplicationRegionCountListController(request=request).execute()
+
+
+class ReportApplicationViolationExeclAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ReportApplicationViolationExeclController},
+        tags=["Statistics"],
+        operation_description="Application and violation generate excel",
+    )
+    def get(self, request, *args, **kwargs):
+        return ReportApplicationViolationExeclController(request=request).execute()
+
+
+class ConclutionInspectorCountExcelAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ConclutionInspectorCountExcelController},
+        tags=["Statistics"],
+        operation_description="Conclution and inspector generate excel",
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionInspectorCountExcelController(request=request).execute()
