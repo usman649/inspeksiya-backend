@@ -1,6 +1,7 @@
 import requests
 import os
 from dotenv import load_dotenv
+from django.core.cache import cache
 
 load_dotenv()
 
@@ -8,6 +9,10 @@ load_dotenv()
 class CameraTokenBussinessLogic:
     @staticmethod
     def get_camera_token():
+        cached_token = cache.get("camera_stream_token")
+        if cached_token:
+            return cached_token
+
         appKey = os.getenv("CAMERA_APP_KEY")
         secretKey = os.getenv("CAMERA_SECRET_KEY")
         response = requests.post(
@@ -27,4 +32,10 @@ class CameraTokenBussinessLogic:
         )
         if response_token.status_code != 200:
             return response_token.json()
+
+        cache.set(
+            "camera_stream_token",
+            response_token.json().get("data").get("appToken"),
+            timeout=72000,
+        )
         return response_token.json().get("data").get("appToken")
