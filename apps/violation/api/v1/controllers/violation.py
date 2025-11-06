@@ -143,19 +143,14 @@ class ViolationRegionCountListController(BaseController):
 
     def get_queryset_regions(self):
         user = self.request.user
-        queryset = Region.objects.all()
+        regions = Region.objects.all()
 
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            queryset = queryset.filter(id=user.region_id)
-
-        region = self.request.query_params.get("region")
-        if region:
-            queryset = queryset.filter(id=region)
-
-        return queryset
+            regions = regions.filter(id=user.region.id)
+        return regions
 
     def _execute(self, *args, **kwargs):
         violations = ViolationRegionFilter(
@@ -163,10 +158,13 @@ class ViolationRegionCountListController(BaseController):
         ).qs
 
         region_counts = violations.values(
+            "facility__city__region__id",
             region=F("facility__city__region__name"),
         ).annotate(count=Count("id"))
 
-        region_count_dict = {r["region_id"]: r["count"] for r in region_counts}
+        region_count_dict = {
+            r["facility__city__region__id"]: r["count"] for r in region_counts
+        }
 
         response = [
             {"region": region.name, "count": region_count_dict.get(region.id, 0)}
