@@ -555,10 +555,6 @@ class ApplicationRegionCountListController(BaseController):
             all_regions = Region.objects.filter(name=user.region)
         else:
             all_regions = Region.objects.all()
-
-        region = self.request.GET.get("region")
-        if region:
-            all_regions = all_regions.filter(id=region)
         return all_regions
 
     def _execute(self, *args, **kwargs):
