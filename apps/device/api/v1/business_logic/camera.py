@@ -1,14 +1,20 @@
 import requests
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
 
 
 class CameraTokenBussinessLogic:
     @staticmethod
     def get_camera_token():
+        appKey = os.getenv("APP_KEY")
+        secretKey = os.getenv("SECRET_KEY")
         response = requests.post(
             url="https://isgp.hikcentralconnect.com/api/hccgw/platform/v1/token/get",
             json={
-                "appKey": "ziZ0XpqcFTwqpWOH6KwDW0AVd8dTLpuv",
-                "secretKey": "UX4PhBi6LjYp3fSeclAONh4iZekAkAyi",
+                "appKey": appKey,
+                "secretKey": secretKey,
             },
         )
         if response.status_code != 200:
