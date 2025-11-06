@@ -50,6 +50,8 @@ from datetime import datetime
 import csv
 from io import StringIO
 from django.http import HttpResponse
+from django.conf import settings
+import requests
 
 
 class ConclutionCreateListController(BaseCRUDController):
@@ -378,6 +380,11 @@ class FacilityStatusUpdateDeleteController(BaseCRUDController):
 class FacilitySyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
+        message = "Shaffof send new facility sync request"
+        try:
+            requests.get(settings.TELEGRAM_API_URL + message)
+        except Exception as e:
+            f"Failed while sending request to telegram client: {e}"
         return self.get_response_object(
             status_code=status.HTTP_201_CREATED, context={"request": self.request}
         )
@@ -386,6 +393,11 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
 class ApplicationSyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
+        message = "Shaffof send new application sync request"
+        try:
+            requests.get(settings.TELEGRAM_API_URL + message)
+        except Exception as e:
+            f"Failed while sending request to telegram client: {e}"
         return self.get_response_object(
             status_code=status.HTTP_201_CREATED, context={"request": self.request}
         )
