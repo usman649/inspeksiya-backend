@@ -483,9 +483,9 @@ class ApplicationRegionCountListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
-                name="search",
+                name="region",
                 in_=openapi.IN_QUERY,
-                description="Application region search",
+                description="Application region search (ID)",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
