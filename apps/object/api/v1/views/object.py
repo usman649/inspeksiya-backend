@@ -483,12 +483,6 @@ class ApplicationRegionCountListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
-                name="search",
-                in_=openapi.IN_QUERY,
-                description="Application region search",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
                 name="start_date",
                 in_=openapi.IN_QUERY,
                 description="Filter application created from this date",

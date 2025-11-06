@@ -118,12 +118,6 @@ class ViolationRegionCountListAPIView(APIView):
         operation_description="Violation Count Each Region",
         manual_parameters=[
             openapi.Parameter(
-                name="search",
-                in_=openapi.IN_QUERY,
-                description="Violation Region Search",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
                 name="start_date",
                 in_=openapi.IN_QUERY,
                 description="Filter violation created from this date",

@@ -495,19 +495,26 @@ class ConclutionInspectorCountListController(BaseController):
 
     def get_queryset(self):
         user = self.request.user
-        conclutions = Conclution.objects.select_related(
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Conclution.objects.select_related(
+                "inspector",
+                "compliance",
+                "facility",
+                "facility__city",
+                "facility__city__region",
+            )
+        return Conclution.objects.filter(
+            facility__city__region=user.region
+        ).select_related(
             "inspector",
             "compliance",
             "facility",
             "facility__city",
             "facility__city__region",
         )
-        if user.role in [
-            User.UserRoles.REPUBLIC_OPERATOR,
-            User.UserRoles.SUPERADMIN,
-        ]:
-            return conclutions
-        return conclutions.filter(facility__city__region=user.region)
 
     def _execute(self, *args, **kwargs):
         conclutions = ConclutionInspectorFilter(
@@ -515,8 +522,11 @@ class ConclutionInspectorCountListController(BaseController):
         ).qs
 
         response = conclutions.values(
-            inspector_full_name=F("inspector__full_name")
-        ).annotate(total=Count("id"))
+            inspector_pk=F("inspector__id"),
+            full_name=F("inspector__full_name"),
+            phone_number=F("inspector__phone_number"),
+            region=F("inspector__city__region__name"),
+        ).annotate(count=Count("id"))
 
         return self.get_paginated_response(response, context={"request": self.request})
 
@@ -536,14 +546,30 @@ class ApplicationRegionCountListController(BaseController):
             return applications
         return applications.filter(district__region=user.region)
 
+    def get_queryset_regions(self):
+        user = self.request.user
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            all_regions = Region.objects.filter(name=user.region)
+        else:
+            all_regions = Region.objects.all()
+        return all_regions
+
     def _execute(self, *args, **kwargs):
         applications = ApplicationRegionFilter(
             self.request.query_params, queryset=self.get_queryset()
         ).qs
-        response = applications.values(region=F("district__region__name")).annotate(
-            total=Count("id")
-        )
-        return self.get_paginated_response(response, context={"request": self.request})
+        region_counts = applications.values(
+            region_name=F("district__region__name")
+        ).annotate(count=Count("id"))
+        region_count_dict = {r["region_name"]: r["count"] for r in region_counts}
+        response = [
+            {"region": region.name, "count": region_count_dict.get(region.name, 0)}
+            for region in self.get_queryset_regions()
+        ]
+        return self.get_response(response, many=True, context={"request": self.request})
 
 
 class ReportApplicationViolationExeclController(BaseController):

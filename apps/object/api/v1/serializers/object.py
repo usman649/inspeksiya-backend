@@ -321,11 +321,11 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
 
 
 class ConclutionInspectorCountSerializer(serializers.Serializer):
-    inspector_full_name = serializers.CharField()
-    total = serializers.IntegerField()
-
-    def to_representation(self, instance):
-        return {instance["inspector_full_name"]: instance["total"]}
+    inspector_pk = serializers.IntegerField()
+    full_name = serializers.CharField()
+    phone_number = serializers.CharField()
+    region = serializers.CharField()
+    count = serializers.IntegerField()
 
 
 class ApplicationNewStatusCountListSerializer(serializers.Serializer):
@@ -336,10 +336,7 @@ class ApplicationNewStatusCountListSerializer(serializers.Serializer):
 
 class ApplicationRegionCountListSerializer(serializers.Serializer):
     region = serializers.CharField()
-    total = serializers.IntegerField()
-
-    def to_representation(self, instance):
-        return {instance["region"]: instance["total"]}
+    count = serializers.IntegerField()
 
 
 class ReportApplicationViolationExeclSerializer(serializers.Serializer):
