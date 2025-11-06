@@ -15,7 +15,7 @@ from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
-from apps.device.models import BodyCamera
+from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 
 
@@ -64,7 +64,7 @@ class CameraStatisticsController(BaseController):
     def _execute(self, *args, **kwargs):
         return self.get_response_object(
             obj={
-                "camera_quantity": 1000,
+                "camera_quantity": Camera.objects.count(),
                 "ptz_quantity": 577,
                 "ip_quantity": 423,
                 "private_quantity": 340,
