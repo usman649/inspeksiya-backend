@@ -15,7 +15,7 @@ from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
-from apps.device.models import BodyCamera
+from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 
 
@@ -45,7 +45,11 @@ class BodyCameraUpdateCreateController(BaseController):
 
         instance, _ = BodyCamera.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
-            defaults={"device_no": serializer.validated_data.get("device_no")},
+            defaults={
+                "device_no": serializer.validated_data.get("device_no"),
+                "body_camera_type": serializer.validated_data.get("body_camera_type"),
+                "given_at": serializer.validated_data.get("given_at"),
+            },
         )
         return self.get_response_object(
             instance,
@@ -60,7 +64,7 @@ class CameraStatisticsController(BaseController):
     def _execute(self, *args, **kwargs):
         return self.get_response_object(
             obj={
-                "camera_quantity": 1000,
+                "camera_quantity": Camera.objects.count(),
                 "ptz_quantity": 577,
                 "ip_quantity": 423,
                 "private_quantity": 340,

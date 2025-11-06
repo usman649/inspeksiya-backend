@@ -116,11 +116,16 @@ class ConclutionUpdateSerializer(serializers.ModelSerializer):
         if self.instance.comment:
             raise ConclutionCommentExistException()
         elif not self.instance.ended_at:
+            self.instance.is_viewed = True
+            self.instance.save()
             return attrs
         elif attrs.get("comment") and (
             self.instance.ended_at + timedelta(minutes=30) < datetime.now()
         ):
             raise ConclutionCommentWriteTimeException()
+
+        self.instance.is_viewed = True
+        self.instance.save()
         return attrs
 
 
@@ -316,11 +321,11 @@ class ApplicationDetailSerializer(serializers.ModelSerializer):
 
 
 class ConclutionInspectorCountSerializer(serializers.Serializer):
-    inspector_full_name = serializers.CharField()
-    total = serializers.IntegerField()
-
-    def to_representation(self, instance):
-        return {instance["inspector_full_name"]: instance["total"]}
+    inspector_pk = serializers.IntegerField()
+    full_name = serializers.CharField()
+    phone_number = serializers.CharField()
+    region = serializers.CharField()
+    count = serializers.IntegerField()
 
 
 class ApplicationNewStatusCountListSerializer(serializers.Serializer):
@@ -331,7 +336,12 @@ class ApplicationNewStatusCountListSerializer(serializers.Serializer):
 
 class ApplicationRegionCountListSerializer(serializers.Serializer):
     region = serializers.CharField()
-    total = serializers.IntegerField()
+    count = serializers.IntegerField()
 
-    def to_representation(self, instance):
-        return {instance["region"]: instance["total"]}
+
+class ReportApplicationViolationExeclSerializer(serializers.Serializer):
+    file = serializers.FileField()
+
+
+class ConclutionInspectorExcelSerializer(serializers.Serializer):
+    file = serializers.FileField()

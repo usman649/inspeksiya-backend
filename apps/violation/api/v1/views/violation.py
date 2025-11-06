@@ -79,15 +79,27 @@ class ViolationCreateListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
-                name="is_resolved",
+                name="violation_type",
                 in_=openapi.IN_QUERY,
-                description="Filter by resolved",
-                type=openapi.TYPE_BOOLEAN,
+                description="Filter by violation type",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archieved violations",
+                type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
                 name="city",
                 in_=openapi.IN_QUERY,
                 description="Filter by city",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter by region",
                 type=openapi.TYPE_INTEGER,
             ),
         ],
@@ -102,15 +114,9 @@ class ViolationRegionCountListAPIView(APIView):
 
     @auto_schema(
         controller_map={200: ViolationRegionCountListController},
-        tags=["Violation"],
+        tags=["Statistics"],
         operation_description="Violation Count Each Region",
         manual_parameters=[
-            openapi.Parameter(
-                name="search",
-                in_=openapi.IN_QUERY,
-                description="Violation Region Search",
-                type=openapi.TYPE_STRING,
-            ),
             openapi.Parameter(
                 name="start_date",
                 in_=openapi.IN_QUERY,

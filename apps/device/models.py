@@ -14,7 +14,7 @@ class BodyCamera(CreatedUpdatedAbstractModel):
         related_name="inspector_body_cam",
     )
     device_no = models.PositiveIntegerField()
-    given_at = models.DateTimeField(blank=True, null=True)
+    given_at = models.DateField(blank=True, null=True)
     body_camera_type = models.CharField(
         choices=BodyCameraType.choices, default=BodyCameraType.BC
     )

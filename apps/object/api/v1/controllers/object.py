@@ -31,6 +31,8 @@ from apps.object.api.v1.serializers.object import (
     ConclutionInspectorCountSerializer,
     ApplicationNewStatusCountListSerializer,
     ApplicationRegionCountListSerializer,
+    ReportApplicationViolationExeclSerializer,
+    ConclutionInspectorExcelSerializer,
 )
 from apps.object.models import (
     Facility,
@@ -40,10 +42,16 @@ from apps.object.models import (
     Application,
     Conclution,
 )
+from apps.violation.models import Violation
 from rest_framework.response import Response
 from django.db.models import Count, Sum, F
 from apps.core.exceptions import ConclutionEndedAtTimeException
 from datetime import datetime
+import csv
+from io import StringIO
+from django.http import HttpResponse
+from django.conf import settings
+import requests
 
 
 class ConclutionCreateListController(BaseCRUDController):
@@ -110,8 +118,6 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         self.conclution = conclution
 
     def get(self, *args, **kwargs):
-        self.conclution.is_viewed = True
-        self.conclution.save()
         return self.get_response_object(
             self.conclution, context={"request": self.request}
         )
@@ -374,6 +380,11 @@ class FacilityStatusUpdateDeleteController(BaseCRUDController):
 class FacilitySyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
+        message = "Shaffof send new facility sync request"
+        try:
+            requests.get(settings.TELEGRAM_API_URL + message)
+        except Exception as e:
+            f"Failed while sending request to telegram client: {e}"
         return self.get_response_object(
             status_code=status.HTTP_201_CREATED, context={"request": self.request}
         )
@@ -382,6 +393,11 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
 class ApplicationSyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
+        message = "Shaffof send new application sync request"
+        try:
+            requests.get(settings.TELEGRAM_API_URL + message)
+        except Exception as e:
+            f"Failed while sending request to telegram client: {e}"
         return self.get_response_object(
             status_code=status.HTTP_201_CREATED, context={"request": self.request}
         )
@@ -479,19 +495,26 @@ class ConclutionInspectorCountListController(BaseController):
 
     def get_queryset(self):
         user = self.request.user
-        conclutions = Conclution.objects.select_related(
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Conclution.objects.select_related(
+                "inspector",
+                "compliance",
+                "facility",
+                "facility__city",
+                "facility__city__region",
+            )
+        return Conclution.objects.filter(
+            facility__city__region=user.region
+        ).select_related(
             "inspector",
             "compliance",
             "facility",
             "facility__city",
             "facility__city__region",
         )
-        if user.role in [
-            User.UserRoles.REPUBLIC_OPERATOR,
-            User.UserRoles.SUPERADMIN,
-        ]:
-            return conclutions
-        return conclutions.filter(facility__city__region=user.region)
 
     def _execute(self, *args, **kwargs):
         conclutions = ConclutionInspectorFilter(
@@ -499,8 +522,11 @@ class ConclutionInspectorCountListController(BaseController):
         ).qs
 
         response = conclutions.values(
-            inspector_full_name=F("inspector__full_name")
-        ).annotate(total=Count("id"))
+            inspector_pk=F("inspector__id"),
+            full_name=F("inspector__full_name"),
+            phone_number=F("inspector__phone_number"),
+            region=F("inspector__city__region__name"),
+        ).annotate(count=Count("id"))
 
         return self.get_paginated_response(response, context={"request": self.request})
 
@@ -509,7 +535,7 @@ class ApplicationRegionCountListController(BaseController):
     response_serializer_class = ApplicationRegionCountListSerializer
 
     def get_queryset(self):
-        violations = Application.objects.select_related(
+        applications = Application.objects.select_related(
             "inspector", "district", "district__region"
         )
         user = self.request.user
@@ -517,14 +543,209 @@ class ApplicationRegionCountListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            return violations
-        return violations.filter(district__region=user.region)
+            return applications
+        return applications.filter(district__region=user.region)
+
+    def get_queryset_regions(self):
+        user = self.request.user
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            all_regions = Region.objects.filter(name=user.region)
+        else:
+            all_regions = Region.objects.all()
+        return all_regions
 
     def _execute(self, *args, **kwargs):
-        violations = ApplicationRegionFilter(
+        applications = ApplicationRegionFilter(
             self.request.query_params, queryset=self.get_queryset()
         ).qs
-        response = violations.values(region=F("district__region__name")).annotate(
-            total=Count("id")
+        region_counts = applications.values(
+            region_name=F("district__region__name")
+        ).annotate(count=Count("id"))
+        region_count_dict = {r["region_name"]: r["count"] for r in region_counts}
+        response = [
+            {"region": region.name, "count": region_count_dict.get(region.name, 0)}
+            for region in self.get_queryset_regions()
+        ]
+        return self.get_response(response, many=True, context={"request": self.request})
+
+
+class ReportApplicationViolationExeclController(BaseController):
+    response_serializer_class = ReportApplicationViolationExeclSerializer
+
+    def get_queryset_applications(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Application.objects.select_related("district", "district__region")
+        return Application.objects.filter(district__region=user.region).select_related(
+            "district", "district__region"
         )
-        return self.get_paginated_response(response, context={"request": self.request})
+
+    def get_queryset_violations(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Violation.objects.select_related(
+                "facility",
+                "facility__city",
+                "facility__city__region",
+            )
+        return Violation.objects.filter(
+            facility__city__region=user.region
+        ).select_related(
+            "facility",
+            "facility__city",
+            "facility__city__region",
+        )
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset_applications()
+        violations = self.get_queryset_violations()
+
+        app_reg = (
+            applications.filter(
+                application_type=Application.ApplicationType.REGISTRATION
+            )
+            .values(region=F("district__region__name"))
+            .annotate(total_registration=Count("id"))
+        )
+        app_comm = (
+            applications.filter(
+                application_type=Application.ApplicationType.COMMISSIONING
+            )
+            .values(region=F("district__region__name"))
+            .annotate(total_commissioning=Count("id"))
+        )
+        viol = violations.values(region=F("facility__city__region__name")).annotate(
+            total_violations=Count("id")
+        )
+
+        data = {}
+        for row in app_reg:
+            data[row["region"]] = {
+                "total_application_registration": row["total_registration"],
+                "total_application_commissioning": 0,
+                "total_violations": 0,
+            }
+
+        for row in app_comm:
+            region = row["region"]
+            if region not in data:
+                data[region] = {
+                    "total_application_registration": 0,
+                    "total_application_commissioning": 0,
+                    "total_violations": 0,
+                }
+            data[region]["total_application_commissioning"] = row["total_commissioning"]
+
+        for row in viol:
+            region = row["region"]
+            if region not in data:
+                data[region] = {
+                    "total_application_registration": 0,
+                    "total_application_commissioning": 0,
+                    "total_violations": 0,
+                }
+            data[region]["total_violations"] = row["total_violations"]
+
+        output = StringIO()
+        writer = csv.writer(output, delimiter="\t")
+
+        writer.writerow(
+            [
+                "Regions",
+                "Application Registration",
+                "Application Commissioning",
+                "Violations",
+            ]
+        )
+
+        for region, counts in data.items():
+            writer.writerow(
+                [
+                    region,
+                    counts["total_application_registration"],
+                    counts["total_application_commissioning"],
+                    counts["total_violations"],
+                ]
+            )
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.ms-excel",
+        )
+        response["Content-Disposition"] = 'attachment; filename="region_report.xls"'
+
+        return response
+
+
+class ConclutionInspectorCountExcelController(BaseController):
+    response_serializer_class = ConclutionInspectorExcelSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Conclution.objects.select_related(
+                "inspector",
+                "compliance",
+                "facility",
+                "facility__city",
+                "facility__city__region",
+            )
+        return Conclution.objects.filter(
+            facility__city__region=user.region
+        ).select_related(
+            "inspector",
+            "compliance",
+            "facility",
+            "facility__city",
+            "facility__city__region",
+        )
+
+    def _execute(self, *args, **kwargs):
+        conclutions = self.get_queryset()
+        data = conclutions.values(
+            inspector_full_name=F("inspector__full_name")
+        ).annotate(total=Count("id"))
+
+        output = StringIO()
+        writer = csv.writer(output, delimiter="\t")
+
+        writer.writerow(
+            [
+                "Inspectors",
+                "Conclutions",
+            ]
+        )
+
+        for row in data:
+            writer.writerow(
+                [
+                    (
+                        row["inspector_full_name"]
+                        if row["inspector_full_name"]
+                        else "Unknown"
+                    ),
+                    row["total"],
+                ]
+            )
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.ms-excel",
+        )
+        response["Content-Disposition"] = (
+            'attachment; filename="inspector_conclution_report.xls"'
+        )
+
+        return response

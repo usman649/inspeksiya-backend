@@ -18,6 +18,7 @@ from apps.violation.api.v1.filters.violation_filter import (
     ViolationRegionFilter,
 )
 from apps.authentication.models import User
+from apps.object.models import Region
 
 
 class ViolationStatisticsController(BaseController):
@@ -37,9 +38,44 @@ class ViolationCreateListController(BaseCRUDController):
     response_serializer_class = ViolationListSerializer
     serializer_class = ViolationCreateSerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        is_archived = self.request.query_params.get("is_archived")
+
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            queryset = Violation.objects.select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        else:
+            queryset = Violation.objects.filter(
+                facility__city__region=user.region
+            ).select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+
+        if is_archived in ["True", "true", "1"]:
+            return queryset.filter(
+                violation_type__in=[
+                    Violation.ViolationType.VIOLATION,
+                    Violation.ViolationType.CANCELED,
+                    Violation.ViolationType.TECH_PROBLEM,
+                ]
+            )
+        return queryset.filter(violation_type=Violation.ViolationType.NEW)
+
     def get(self, *args, **kwargs):
-        violations = Violation.objects.all()
-        filterset = ViolationFilter(self.request.query_params, queryset=violations).qs
+        filterset = ViolationFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):
@@ -85,26 +121,54 @@ class ViolationRegionCountListController(BaseController):
     response_serializer_class = ViolationRegionCountListSerializer
 
     def get_queryset(self):
-        violations = Violation.objects.select_related(
-            "facility",
-            "inspector",
-            "facility__city",
-            "facility__city__region",
-        )
         user = self.request.user
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            return violations
-        return violations.filter(facility__city__region=user.region)
+            return Violation.objects.select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        return Violation.objects.filter(
+            facility__city__region=user.region
+        ).select_related(
+            "facility",
+            "inspector",
+            "facility__city",
+            "facility__city__region",
+        )
+
+    def get_queryset_regions(self):
+        user = self.request.user
+        regions = Region.objects.all()
+
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            regions = regions.filter(id=user.region.id)
+        return regions
 
     def _execute(self, *args, **kwargs):
-
         violations = ViolationRegionFilter(
             self.request.query_params, queryset=self.get_queryset()
         ).qs
-        response = violations.values(region=F("facility__city__region__name")).annotate(
-            total=Count("id")
-        )
-        return self.get_paginated_response(response, context={"request": self.request})
+
+        region_counts = violations.values(
+            "facility__city__region__id",
+            region=F("facility__city__region__name"),
+        ).annotate(count=Count("id"))
+
+        region_count_dict = {
+            r["facility__city__region__id"]: r["count"] for r in region_counts
+        }
+
+        response = [
+            {"region": region.name, "count": region_count_dict.get(region.id, 0)}
+            for region in self.get_queryset_regions()
+        ]
+
+        return self.get_response(response, many=True, context={"request": self.request})

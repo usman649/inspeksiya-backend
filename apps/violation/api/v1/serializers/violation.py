@@ -7,7 +7,7 @@ from apps.authentication.api.v1.serializers.user import UserGetSerializer
 class ViolationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "violation_type")
+        fields = ("id", "violation_type", "description")
 
 
 class ViolationSerializer(serializers.ModelSerializer):
@@ -54,7 +54,4 @@ class ViolationListSerializer(serializers.ModelSerializer):
 
 class ViolationRegionCountListSerializer(serializers.Serializer):
     region = serializers.CharField()
-    total = serializers.IntegerField()
-
-    def to_representation(self, instance):
-        return {instance["region"]: instance["total"]}
+    count = serializers.IntegerField()

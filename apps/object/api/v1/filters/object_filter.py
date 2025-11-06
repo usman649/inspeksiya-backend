@@ -4,6 +4,7 @@ from apps.object.models import Facility, Application, Conclution
 
 class FacilityFilter(django_filters.FilterSet):
     inspector = django_filters.NumberFilter(field_name="inspector__id")
+    region = django_filters.NumberFilter(field_name="city__region__id")
     city = django_filters.NumberFilter(field_name="city__id")
     name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
     facility_ownership = django_filters.ChoiceFilter(
