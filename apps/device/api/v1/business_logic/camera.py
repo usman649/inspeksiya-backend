@@ -8,8 +8,8 @@ load_dotenv()
 class CameraTokenBussinessLogic:
     @staticmethod
     def get_camera_token():
-        appKey = os.getenv("APP_KEY")
-        secretKey = os.getenv("SECRET_KEY")
+        appKey = os.getenv("CAMERA_APP_KEY")
+        secretKey = os.getenv("CAMERA_SECRET_KEY")
         response = requests.post(
             url="https://isgp.hikcentralconnect.com/api/hccgw/platform/v1/token/get",
             json={
