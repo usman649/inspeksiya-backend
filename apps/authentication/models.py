@@ -43,7 +43,7 @@ class User(CreatedUpdatedAbstractModel):
     role = models.CharField(
         max_length=50, choices=UserRoles.choices, default=UserRoles.OPERATOR
     )
-    phone_number = models.CharField(max_length=14, unique=True)
+    phone_number = models.CharField(max_length=14)
     is_active = models.BooleanField(default=True)
 
     objects = UserManager()
