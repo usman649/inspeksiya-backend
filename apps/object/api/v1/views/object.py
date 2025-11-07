@@ -32,7 +32,6 @@ from apps.object.models import (
     Organization,
     FacilityFile,
     FacilityStatus,
-    Application,
 )
 from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
@@ -147,21 +146,9 @@ class FacilityListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
-                name="facility_ownership",
+                name="facility_status",
                 in_=openapi.IN_QUERY,
-                description="Filter by facility ownership",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
-                name="facility_type",
-                in_=openapi.IN_QUERY,
-                description="Filter by facility type",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
-                name="status",
-                in_=openapi.IN_QUERY,
-                description="Filter by status",
+                description="Filter by facility status",
                 type=openapi.TYPE_STRING,
             ),
         ],
@@ -403,7 +390,7 @@ class ApplicationListAPIView(APIView):
 
 class ApplicationDetailAPIView(APIViewObject):
     permission_classes = [IsOperatorPermission | IsComplainantPermission]
-    model = Application
+    model = Facility
     lookup_field = "id"
 
     @auto_schema(
@@ -419,7 +406,7 @@ class ApplicationDetailAPIView(APIViewObject):
 
 class ApplicationNewStatusCountListAPIView(APIView):
     permission_classes = [IsOperatorPermission | IsComplainantPermission]
-    model = Application
+    model = Facility
 
     @auto_schema(
         controller_map={200: ApplicationNewStatusCountListController},
@@ -469,7 +456,7 @@ class ConclutionInspectorCountListAPIView(APIView):
 
 class ApplicationRegionCountListAPIView(APIView):
     permission_classes = [IsOperatorPermission]
-    model = Application
+    model = Facility
 
     @auto_schema(
         controller_map={200: ApplicationRegionCountListController},
@@ -477,27 +464,11 @@ class ApplicationRegionCountListAPIView(APIView):
         operation_description="Application Count Each Region",
         manual_parameters=[
             openapi.Parameter(
-                name="application_type",
+                name="facility_application_type",
                 in_=openapi.IN_QUERY,
                 description="Filter by application type",
                 type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
-                name="start_date",
-                in_=openapi.IN_QUERY,
-                description="Filter application created from this date",
-                type=openapi.TYPE_STRING,
-                format=openapi.FORMAT_DATETIME,
-                example="2025-10-30T00:00:00+05:00",
-            ),
-            openapi.Parameter(
-                name="end_date",
-                in_=openapi.IN_QUERY,
-                description="Filter application created up to this date",
-                type=openapi.TYPE_STRING,
-                format=openapi.FORMAT_DATETIME,
-                example="2025-10-31T23:59:59+05:00",
-            ),
+            )
         ],
     )
     def get(self, request, *args, **kwargs):

@@ -10,7 +10,6 @@ from apps.object.models import (
     Facility,
     FacilityFile,
     FacilityStatus,
-    Application,
     Conclution,
 )
 from apps.core.models import Event
@@ -112,8 +111,8 @@ class FacilityFileAdmin(admin.ModelAdmin):
 
 @admin.register(FacilityStatus)
 class FacilityStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "status", "name"]
-    search_fields = ["name", "facility__name"]
+    list_display = ["id", "status"]
+    search_fields = ["name", "facility__status"]
     list_filter = ["status"]
     raw_id_fields = ["facility"]
 
@@ -138,16 +137,9 @@ class FacilityAdmin(admin.ModelAdmin):
     list_display = [
         "id",
         "name",
-        "square",
-        "storeys_number",
-        "facility_ownership",
-        "facility_type",
-        "address",
-        "status",
     ]
-    search_fields = ["name", "address"]
-    list_filter = ["status", "facility_ownership", "facility_type"]
-    raw_id_fields = ["city", "inspector"]
+    search_fields = ["name"]
+    raw_id_fields = ["city", "inspector", "region"]
     inlines = [
         FacilityStatusTabularInline,
         FacilityFileTabularInline,
@@ -165,17 +157,3 @@ class EventAdmin(admin.ModelAdmin):
     search_fields = ["title", "date"]
     list_filter = ["date", "created_at"]
     raw_id_fields = ["owner", "participants"]
-
-
-@admin.register(Application)
-class ApplicationAdmin(admin.ModelAdmin):
-    list_display = [
-        "id",
-        "application_type",
-        "inspector",
-        "task_id",
-        "district",
-        "status",
-        "deadline",
-    ]
-    list_filter = ["application_type", "status"]

@@ -39,8 +39,8 @@ from apps.object.models import (
     Organization,
     FacilityFile,
     Region,
-    Application,
     Conclution,
+    FacilityApplicationStatus,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -413,11 +413,15 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
-            return Application.objects.all().select_related("district")
+            return Facility.objects.exclude(
+                facility_application_type="facility"
+            ).select_related("region", "city")
         else:
-            return Application.objects.filter(
-                district__region=user.region
-            ).select_related("district")
+            return (
+                Facility.objects.filter(region=user.region)
+                .select_related("region", "city")
+                .exclude(facility_application_type="facility")
+            )
 
     def get_queryset_archive(self):
         user = self.request.user
@@ -426,12 +430,14 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
-            return Application.objects.exclude(status="new").select_related("district")
+            return Facility.objects.exclude(
+                facility_application_status__status="new"
+            ).select_related("region", "city")
         else:
             return (
-                Application.objects.filter(district__region=user.region)
-                .exclude(status="new")
-                .select_related("district")
+                Facility.objects.filter(region=user.region)
+                .exclude(facility_application_status__status="new")
+                .select_related("region", "city")
             )
 
     def _execute(self, *args, **kwargs):
@@ -457,7 +463,7 @@ class ApplicationListController(BaseController):
 class ApplicationDetailController(BaseController):
     response_serializer_class = ApplicationDetailSerializer
 
-    def __init__(self, request: Request, application_obj: Application):
+    def __init__(self, request: Request, application_obj: Facility):
         super().__init__(request)
         self.application_obj = application_obj
 
@@ -472,8 +478,13 @@ class ApplicationNewStatusCountListController(BaseController):
 
     def _execute(self, *args, **kwargs):
         application_type_counts = (
-            Application.objects.filter(status=Application.ApplicationStatus.NEW)
-            .values("application_type")
+            Facility.objects.filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
+            .exclude(facility_application_type="facility")
+            .values("facility_application_type")
             .annotate(total=Count("id"))
         )
 
@@ -483,7 +494,7 @@ class ApplicationNewStatusCountListController(BaseController):
             "commissioning": 0,
         }
         for application_type_count in application_type_counts:
-            response[application_type_count["application_type"]] = (
+            response[application_type_count["facility_application_type"]] = (
                 application_type_count["total"]
             )
 
@@ -535,16 +546,16 @@ class ApplicationRegionCountListController(BaseController):
     response_serializer_class = ApplicationRegionCountListSerializer
 
     def get_queryset(self):
-        applications = Application.objects.select_related(
-            "inspector", "district", "district__region"
-        )
+        applications = Facility.objects.exclude(
+            facility_application_type="facility"
+        ).select_related("inspector", "region", "city")
         user = self.request.user
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
             return applications
-        return applications.filter(district__region=user.region)
+        return applications.filter(region=user.region)
 
     def get_queryset_regions(self):
         user = self.request.user
@@ -561,9 +572,9 @@ class ApplicationRegionCountListController(BaseController):
         applications = ApplicationRegionFilter(
             self.request.query_params, queryset=self.get_queryset()
         ).qs
-        region_counts = applications.values(
-            region_name=F("district__region__name")
-        ).annotate(count=Count("id"))
+        region_counts = applications.values(region_name=F("region__name")).annotate(
+            count=Count("id")
+        )
         region_count_dict = {r["region_name"]: r["count"] for r in region_counts}
         response = [
             {"region": region.name, "count": region_count_dict.get(region.name, 0)}
@@ -581,9 +592,13 @@ class ReportApplicationViolationExeclController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            return Application.objects.select_related("district", "district__region")
-        return Application.objects.filter(district__region=user.region).select_related(
-            "district", "district__region"
+            return Facility.objects.exclude(
+                facility_application_type="facility"
+            ).select_related("city", "region")
+        return (
+            Facility.objects.filter(region=user.region)
+            .exclude(facility_application_type="facility")
+            .select_related("city", "region")
         )
 
     def get_queryset_violations(self):
@@ -597,12 +612,10 @@ class ReportApplicationViolationExeclController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Violation.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Violation.objects.filter(facility__region=user.region).select_related(
             "facility",
             "facility__city",
-            "facility__city__region",
+            "facility__region",
         )
 
     def _execute(self, *args, **kwargs):
@@ -611,19 +624,19 @@ class ReportApplicationViolationExeclController(BaseController):
 
         app_reg = (
             applications.filter(
-                application_type=Application.ApplicationType.REGISTRATION
+                facility_application_type=Facility.FacilityApplicationType.REGISTRATION
             )
-            .values(region=F("district__region__name"))
+            .values(region=F("region__name"))
             .annotate(total_registration=Count("id"))
         )
         app_comm = (
             applications.filter(
-                application_type=Application.ApplicationType.COMMISSIONING
+                facility_application_type=Facility.FacilityApplicationType.COMMISSIONING
             )
-            .values(region=F("district__region__name"))
+            .values(region=F("region__name"))
             .annotate(total_commissioning=Count("id"))
         )
-        viol = violations.values(region=F("facility__city__region__name")).annotate(
+        viol = violations.values(region=F("facility__region__name")).annotate(
             total_violations=Count("id")
         )
 

@@ -9,8 +9,8 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
     Organization,
-    Application,
     Conclution,
+    FacilitySupervisors,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -26,7 +26,7 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
         queryset=User.objects.all(),
     )
     facility = serializers.SlugRelatedField(
-        slug_field="shaffof_facility_id", queryset=Facility.objects.all()
+        slug_field="shaffof_id", queryset=Facility.objects.all()
     )
 
     class Meta:
@@ -60,23 +60,35 @@ class CityCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("region",)
 
 
+class FacilitySupervisorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FacilitySupervisors
+        fields = (
+            "id",
+            "fish",
+            "phone_number",
+            "organization_name",
+            "identification_number",
+            "role",
+        )
+
+
 class FacilityShortSerializer(serializers.ModelSerializer):
-    city = CitySerializer(read_only=True)
+    region = RegionSerializer(read_only=True)
+    inspector = UserGetSerializer(read_only=True)
 
     class Meta:
         model = Facility
         fields = (
             "id",
-            "city",
+            "shaffof_id",
+            "task_id",
             "name",
-            "square",
-            "storeys_number",
-            "facility_ownership",
-            "facility_type",
-            "latitude",
-            "longitude",
-            "address",
-            "status",
+            "supervisors",
+            "created_at",
+            "region",
+            "inspector",
+            "deadline",
         )
 
 
@@ -174,7 +186,7 @@ class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
 class FacilityStatusSerializer(serializers.ModelSerializer):
     class Meta:
         model = FacilityStatus
-        fields = ("id", "status", "name", "start_date", "end_date")
+        fields = ("id", "status")
 
 
 class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
@@ -196,21 +208,34 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 
 
 class FacilityDetailSerializer(FacilityShortSerializer):
-    files = FacilityFileSerializer(many=True, read_only=True)
-    facility_status = FacilityStatusSerializer(many=True, read_only=True)
-    responsible_organizations = OrganizationSerializer(
-        many=True,
-        read_only=True,
-    )
-    inspector = UserGetSerializer(read_only=True)
     cameras = CameraResponseSerializer(read_only=True, many=True)
 
     class Meta(FacilityShortSerializer.Meta):
         fields = FacilityShortSerializer.Meta.fields + (
-            "files",
+            "city",
+            "payment_deadline",
+            "cadastral_number",
+            "construction_works",
+            "location_building",
+            "number_protocol",
+            "reestr_number",
+            "total_price",
+            "price_supervision_service",
+            "latitude",
+            "longitude",
+            "stir",
+            "phone",
+            "cost",
+            "rekvizit",
+            "inspector_comment",
+            "object_type",
+            "difficulty_category",
+            "funding_source",
+            "sphere",
+            "statistics",
+            "supervisors",
+            "blocks",
             "facility_status",
-            "responsible_organizations",
-            "inspector",
             "cameras",
         )
 
@@ -221,103 +246,54 @@ class SyncCreateUpdateSerializer(serializers.Serializer):
 
 class ApplicationListSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
-    district = CitySerializer(read_only=True)
+    region = RegionSerializer(read_only=True)
 
     class Meta:
-        model = Application
+        model = Facility
         fields = (
             "id",
-            "application_type",
+            "shaffof_id",
             "task_id",
-            "district",
-            "task_id",
-            "status",
-            "deadline",
+            "supervisors",
+            "name",
             "inspector",
+            "region",
+            "created_at",
+            "deadline",
+            "facility_application_status",
         )
 
 
 class ApplicationDetailSerializer(serializers.ModelSerializer):
-    district = CitySerializer(read_only=True)
-    inspector = UserGetSerializer(read_only=True)
-    external_data = serializers.SerializerMethodField()
 
-    class Meta:
-        model = Application
-        fields = "__all__"
-
-    def get_external_data(self, obj):
-        external_data = {
-            "task_ids": [226316023, 226321003, 146316003],
-            "funding_source": {
-                "id": 2,
-                "name": "Buyurtmachi",
-                "description": "Buyurtmachining o'z mablag'lari hisobidan",
-            },
-            "monitoring_object": {
-                "id": 179238,
-                "name": "Yangiariq tumani 23-son maktab  (Hojatxona)",
-                "gnk_id": "2501332330101003",
-                "project_type_id": 11,
-                "end_term_work_days": "45",
-            },
-            "price_supervision_service": "55245872.03",
-            "sphere": {
-                "id": 57,
-                "name_uz": "Ko'p xonadonli uy-joylar",
-            },
-            "program": {
-                "id": 11,
-                "name_uz": "Investitsiya dasturi 2023 PQ-465",
-            },
-            "administrative_files": [
-                {"url": "https://api-test.uz"},
-            ],
-            "object_type": {"id": 2, "name": "Bino", "description": "Bino Inshoat"},
-            "lawyer_status": {"id": 2, "name": "Yangi"},
-            "images": [{"url": "https://api-test.uz"}],
-            "blocks": [
-                {
-                    "id": 88252,
-                    "name": "A",
-                    "mode": {"id": 1, "name": "Bino"},
-                    "type": {"id": 3, "name": "Savdo va xizmat ko'rsatish binosi"},
-                    "block_number": "32131",
-                    "floor": "2",
-                    "construction_area": "206",
-                    "count_apartments": "59",
-                    "height": 34.13,
-                    "length": 32.13,
-                    "status": True,
-                    "accepted": False,
-                    "appearance_type": "light",
-                    "selected_work_type": True,
-                    "end_date": "-",
-                    "task_id": "-",
-                    "block_unique_id": "1231",
-                }
-            ],
-            "supervisors": [
-                {
-                    "id": 557404,
-                    "role": {"id": 6, "name": "Texnik nazorat"},
-                    "organization_name": '"KARJI-PLAST" MChJ',
-                    "fish": "GANIYEV FERUZ TOXIRJONOVICH",
-                    "phone_number": "998904931002",
-                }
-            ],
-            "rekvizit": {
-                "id": 2,
-                "name": "Jizzax viloyati Qurilish sohasida nazorat inspeksiyasi",
-            },
-            "expertise_files": [
-                {"url": "https://api-test.uz"},
-            ],
-            "user_files": [
-                {"url": "https://api-test.uz"},
-            ],
-        }
-        return external_data
+    class Meta(ApplicationListSerializer.Meta):
+        fields = ApplicationListSerializer.Meta.fields + (
+            "city",
+            "payment_deadline",
+            "cadastral_number",
+            "construction_works",
+            "location_building",
+            "number_protocol",
+            "reestr_number",
+            "total_price",
+            "price_supervision_service",
+            "latitude",
+            "longitude",
+            "stir",
+            "phone",
+            "cost",
+            "rekvizit",
+            "inspector_comment",
+            "object_type",
+            "difficulty_category",
+            "funding_source",
+            "sphere",
+            "statistics",
+            "supervisors",
+            "blocks",
+            "facility_status",
+            "cameras",
+        )
 
 
 class ConclutionInspectorCountSerializer(serializers.Serializer):
