@@ -34,13 +34,12 @@ def get_inspectors():
         pinfl = (resp.get("pinfl") or "")[:14]
         organization_name = resp.get("organization_name") or ""
 
-        if User.objects.filter(phone_number=phone_number).exists():
-            continue
-
         region = None
         region_data = resp.get("region")
         if region_data:
-            region = Region.objects.filter(id=region_data.get("id")).first()
+            region = Region.objects.filter(
+                shaffof_region_id=region_data.get("id")
+            ).first()
 
         user, created = User.objects.update_or_create(
             username=username,
