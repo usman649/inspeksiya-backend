@@ -43,7 +43,7 @@ class User(CreatedUpdatedAbstractModel):
     role = models.CharField(
         max_length=50, choices=UserRoles.choices, default=UserRoles.OPERATOR
     )
-    phone_number = models.CharField(max_length=14, unique=True)
+    phone_number = models.CharField(unique=True)
     is_active = models.BooleanField(default=True)
 
     objects = UserManager()
@@ -83,7 +83,7 @@ class UserAdditionalInformation(CreatedUpdatedAbstractModel):
 
     shaffof_id = models.IntegerField()
     organization_name = models.CharField(max_length=255)
-    pinfl = models.CharField(max_length=14)
+    pinfl = models.CharField()
 
 
 def attendance_image_path(instance, filename):
