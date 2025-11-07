@@ -183,16 +183,10 @@ class FacilityListController(BaseCRUDController):
         return facility_objects
 
     def get(self, *args, **kwargs):
-        queryset = self.get_queryset()
-        params = self.request.query_params
-        object_type = params.get("object_type")
-
-        if object_type and object_type.lower() != "all":
-            queryset = queryset.filter(object_type__icontains=object_type)
-
-        filterset = FacilityFilter(params, queryset=queryset)
+        filterset = FacilityFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        )
         facility_objects = filterset.qs
-
         return self.get_paginated_response(
             facility_objects,
             context={"request": self.request},
