@@ -183,10 +183,16 @@ class FacilityListController(BaseCRUDController):
         return facility_objects
 
     def get(self, *args, **kwargs):
-        filterset = FacilityFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        )
+        queryset = self.get_queryset()
+        params = self.request.query_params
+        object_type = params.get("object_type")
+
+        if object_type and object_type.lower() != "all":
+            queryset = queryset.filter(object_type__icontains=object_type)
+
+        filterset = FacilityFilter(params, queryset=queryset)
         facility_objects = filterset.qs
+
         return self.get_paginated_response(
             facility_objects,
             context={"request": self.request},
@@ -537,7 +543,7 @@ class ApplicationRegionCountListController(BaseController):
     def get_queryset(self):
         applications = Application.objects.select_related(
             "inspector", "district", "district__region"
-        )
+        ).filter(application_type__in=[Application.ApplicationType.REGISTRATION, Application.ApplicationType.COMMISSIONING])
         user = self.request.user
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
