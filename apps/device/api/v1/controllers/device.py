@@ -17,6 +17,7 @@ from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
+from apps.authentication.models import User
 
 
 class BodyCameraDetailController(BaseController):
@@ -99,22 +100,19 @@ class BodyCameraListController(BaseCRUDController):
         serializer = BodyCameraParamSerializer(data=params)
         serializer.is_valid(raise_exception=True)
 
-        region_id = self.request.GET.get("region")
+        user = self.request.user
         jsession = DeviceBusinessLogic.login_service()
 
-        if region_id:
-            device_nos_list = BodyCamera.objects.filter(
-                inspector__city__region__id=region_id
-            ).values_list("device_no", flat=True)
-            if device_nos_list:
-                device_nos = ",".join(map(str, device_nos_list))
-                response_data = DeviceBusinessLogic.locations_service(
-                    jsession, device_nos
-                )
-            else:
-                response_data = []
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            device_nos_list = BodyCamera.objects.values_list("device_no", flat=True)
         else:
-            response_data = DeviceBusinessLogic.locations_service(jsession)
+            device_nos_list = BodyCamera.objects.filter(
+                inspector__city__region=user.region
+            ).values_list("device_no", flat=True)
+
+        device_nos = ",".join(map(str, device_nos_list))
+        response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
+
         body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
 
