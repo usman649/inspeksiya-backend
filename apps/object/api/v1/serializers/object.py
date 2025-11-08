@@ -20,7 +20,6 @@ from apps.core.exceptions import (
     ConclutionCommentExistException,
     ConclutionCommentWriteTimeException,
 )
-from datetime import date
 
 
 class FacilityShaffofSyncParamsSerializer(serializers.Serializer):
@@ -93,6 +92,7 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
         slug_field="user_additional_informations__shaffof_id",
         queryset=User.objects.all(),
         required=False,
+        allow_null=True,
     )
     region = serializers.SlugRelatedField(
         slug_field="shaffof_region_id", queryset=Region.objects.all(), required=False
@@ -105,6 +105,7 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
         model = Facility
         fields = (
             "id",
+            "facility_application_type",
             "shaffof_id",
             "task_id",
             "name",
@@ -158,9 +159,6 @@ class FacilityBlockSerializer(serializers.ModelSerializer):
         raw = self.initial_data.get("end_date")
         if raw is None or raw.strip() == "-":
             attrs.pop("end_date", None)
-        else:
-            attrs["end_date"] = date.fromisoformat(raw)
-
         return attrs
 
 

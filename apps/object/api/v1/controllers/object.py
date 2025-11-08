@@ -389,12 +389,6 @@ class FacilityStatusUpdateDeleteController(BaseCRUDController):
 class FacilitySyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
-        message = "Shaffof send new facility sync request"
-        try:
-            requests.get(settings.TELEGRAM_API_URL + message)
-        except Exception as e:
-            f"Failed while sending request to telegram client: {e}"
-
         params = self.request.query_params
         serializer = FacilityShaffofSyncParamsSerializer(
             data=params, context={"request": self.request}
@@ -411,15 +405,19 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
         facility = Facility.objects.filter(
             task_id=task_id, facility_application_type=types
         ).first()
-        shaffof_data = (
+        status_code, shaffof_data = (
             ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
                 type_=serializer.validated_data.get("type"), task_id=task_id
-            ).get("data")
+            )
         )
+        try:
+            requests.get(settings.TELEGRAM_API_URL + str(status_code))
+        except Exception as e:
+            f"Failed while sending request to telegram client: {e}"
         if facility:
             update_serializer = FacilityShaffofUpdateSerializer(
                 facility,
-                data=shaffof_data,
+                data=shaffof_data.get("data"),
                 partial=True,
                 context={"request": self.request},
             )
@@ -430,19 +428,20 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
                 status_code=status.HTTP_200_OK,
                 context={"request": self.request},
             )
-        blocks = shaffof_data.pop("blocks", [])
+        blocks = shaffof_data.get("data").pop("blocks", [])
         if types in ["registration", "re_registration", "commissioning"]:
-            supervisors = shaffof_data.pop("supervisors", [])
-        shaffof_status = shaffof_data.pop("status", {})
-        supervisors = shaffof_data.pop("users", [])
-        if shaffof_data.get("region"):
-            region_id = shaffof_data.get("region").get("id")
+            supervisors = shaffof_data.get("data").pop("supervisors", [])
+        shaffof_status = shaffof_data.get("data").pop("status", {})
+        supervisors = shaffof_data.get("data").pop("users", [])
+        if shaffof_data.get("data").get("region"):
+            region_id = shaffof_data.get("data").get("region").get("id")
             shaffof_data["region"] = region_id
-        if shaffof_data.get("inspector"):
-            inspector_id = shaffof_data.get("inspector").get("id")
-            shaffof_data["inspector"] = inspector_id
+        if shaffof_data.get("data").get("inspector"):
+            inspector_id = shaffof_data.get("data").get("inspector").get("id")
+            shaffof_data.get("data")["inspector"] = inspector_id
+        shaffof_data["facility_application_type"] = types
         create_serializer = FacilityShaffofCreateSerializer(
-            data=shaffof_data, context={"request": self.request}
+            data=shaffof_data.get("data"), context={"request": self.request}
         )
         create_serializer.is_valid(raise_exception=True)
         create_serializer.save()

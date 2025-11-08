@@ -18,4 +18,4 @@ class ShaffofFacilityApplicationBusinessLogic:
         auth = (username, password)
         response = requests.post(url, auth=auth)
         data = response.json()
-        return data
+        return response.status_code, data
