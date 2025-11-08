@@ -99,8 +99,22 @@ class BodyCameraListController(BaseCRUDController):
         serializer = BodyCameraParamSerializer(data=params)
         serializer.is_valid(raise_exception=True)
 
+        region_id = self.request.GET.get("region")
         jsession = DeviceBusinessLogic.login_service()
-        response_data = DeviceBusinessLogic.locations_service(jsession)
+
+        if region_id:
+            device_nos_list = BodyCamera.objects.filter(
+                inspector__city__region__id=region_id
+            ).values_list("device_no", flat=True)
+            if device_nos_list:
+                device_nos = ",".join(map(str, device_nos_list))
+                response_data = DeviceBusinessLogic.locations_service(
+                    jsession, device_nos
+                )
+            else:
+                response_data = []
+        else:
+            response_data = DeviceBusinessLogic.locations_service(jsession)
         body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
 
