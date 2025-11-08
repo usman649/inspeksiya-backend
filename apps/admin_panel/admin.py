@@ -11,6 +11,9 @@ from apps.object.models import (
     FacilityFile,
     FacilityStatus,
     Conclution,
+    FacilityApplicationStatus,
+    FacilityBlocks,
+    FacilitySupervisors,
 )
 from apps.core.models import Event
 from apps.device.models import BodyCamera, Camera
@@ -42,6 +45,21 @@ class CameraAdmin(admin.ModelAdmin):
 
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
+    extra = 0
+
+
+class FacilityApplicationStatusInline(admin.TabularInline):
+    model = FacilityApplicationStatus
+    extra = 0
+
+
+class FacilityBlockInline(admin.TabularInline):
+    model = FacilityBlocks
+    extra = 0
+
+
+class FacilitySupervisorsInline(admin.TabularInline):
+    model = FacilitySupervisors
     extra = 0
 
 
@@ -112,7 +130,6 @@ class FacilityFileAdmin(admin.ModelAdmin):
 @admin.register(FacilityStatus)
 class FacilityStatusAdmin(admin.ModelAdmin):
     list_display = ["id", "status"]
-    search_fields = ["name", "facility__status"]
     list_filter = ["status"]
     raw_id_fields = ["facility"]
 
@@ -144,6 +161,10 @@ class FacilityAdmin(admin.ModelAdmin):
         FacilityStatusTabularInline,
         FacilityFileTabularInline,
         OrganizationTabularInline,
+        FacilityApplicationStatusInline,
+        FacilityBlockInline,
+        FacilitySupervisorsInline,
+        FacilityStatusTabularInline,
     ]
 
 

@@ -11,6 +11,8 @@ from apps.object.models import (
     Organization,
     Conclution,
     FacilitySupervisors,
+    FacilityBlocks,
+    FacilityApplicationStatus,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -18,6 +20,12 @@ from apps.core.exceptions import (
     ConclutionCommentExistException,
     ConclutionCommentWriteTimeException,
 )
+from datetime import date
+
+
+class FacilityShaffofSyncParamsSerializer(serializers.Serializer):
+    type = serializers.IntegerField(min_value=1, max_value=4, required=True)
+    task_id = serializers.IntegerField(required=True)
 
 
 class ConclutionCreateSerializer(serializers.ModelSerializer):
@@ -60,16 +68,139 @@ class CityCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("region",)
 
 
+class FacilityApplicationStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FacilityApplicationStatus
+        fields = ("id", "facility", "status")
+
+
 class FacilitySupervisorSerializer(serializers.ModelSerializer):
     class Meta:
         model = FacilitySupervisors
         fields = (
             "id",
+            "facility",
             "fish",
             "phone_number",
             "organization_name",
             "identification_number",
             "role",
+        )
+
+
+class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
+    inspector = serializers.SlugRelatedField(
+        slug_field="user_additional_informations__shaffof_id",
+        queryset=User.objects.all(),
+        required=False,
+    )
+    region = serializers.SlugRelatedField(
+        slug_field="shaffof_region_id", queryset=Region.objects.all(), required=False
+    )
+    city = serializers.SlugRelatedField(
+        slug_field="shaffof_city_id", queryset=City.objects.all(), required=False
+    )
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "shaffof_id",
+            "task_id",
+            "name",
+            "object_name",
+            "region",
+            "inspector",
+            "deadline",
+            "city",
+            "payment_deadline",
+            "cadastral_number",
+            "construction_works",
+            "location_building",
+            "number_protocol",
+            "reestr_number",
+            "total_price",
+            "price_supervision_service",
+            "latitude",
+            "longitude",
+            "stir",
+            "phone",
+            "cost",
+            "rekvizit",
+            "inspector_comment",
+            "object_type",
+            "difficulty_category",
+            "funding_source",
+            "sphere",
+            "statistics",
+        )
+
+
+class FacilityBlockSerializer(serializers.ModelSerializer):
+    end_date = serializers.CharField(required=False, allow_blank=True)
+
+    class Meta:
+        model = FacilityBlocks
+        fields = (
+            "id",
+            "facility",
+            "shaffof_block_id",
+            "name",
+            "type",
+            "floor",
+            "construction_area",
+            "height",
+            "length",
+            "end_date",
+        )
+
+    def validate(self, attrs):
+        raw = self.initial_data.get("end_date")
+        if raw is None or raw.strip() == "-":
+            attrs.pop("end_date", None)
+        else:
+            attrs["end_date"] = date.fromisoformat(raw)
+
+        return attrs
+
+
+class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
+    inspector = serializers.SlugRelatedField(
+        slug_field="user_additional_informations__shaffof_id",
+        queryset=User.objects.all(),
+        required=False,
+    )
+    latitude = serializers.CharField(source="lat")
+    longitude = serializers.CharField(source="long")
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "task_id",
+            "name",
+            "inspector",
+            "deadline",
+            "payment_deadline",
+            "cadastral_number",
+            "construction_works",
+            "location_building",
+            "number_protocol",
+            "reestr_number",
+            "total_price",
+            "price_supervision_service",
+            "latitude",
+            "longitude",
+            "stir",
+            "phone",
+            "cost",
+            "rekvizit",
+            "inspector_comment",
+            "object_type",
+            "difficulty_category",
+            "funding_source",
+            "sphere",
+            "statistics",
         )
 
 
@@ -84,6 +215,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "shaffof_id",
             "task_id",
             "name",
+            "object_name",
             "supervisors",
             "created_at",
             "region",
@@ -160,9 +292,7 @@ class FacilityMapSerializer(serializers.Serializer):
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
-    city = serializers.PrimaryKeyRelatedField(
-        queryset=City.objects.all(),
-    )
+    city = serializers.PrimaryKeyRelatedField(queryset=City.objects.all())
     inspector = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
     )
@@ -192,7 +322,6 @@ class FacilityStatusSerializer(serializers.ModelSerializer):
 class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
     class Meta(FacilityStatusSerializer.Meta):
         fields = FacilityStatusSerializer.Meta.fields + ("facility",)
-        read_only_fields = ("facility",)
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
@@ -233,7 +362,6 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "funding_source",
             "sphere",
             "statistics",
-            "supervisors",
             "blocks",
             "facility_status",
             "cameras",

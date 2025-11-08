@@ -60,8 +60,9 @@ class Facility(CreatedUpdatedAbstractModel):
     shaffof_id = models.IntegerField(blank=True, null=True)
     task_id = models.IntegerField(blank=True, null=True)
     name = models.CharField(max_length=255, blank=True, null=True)
+    object_name = models.CharField(blank=True, null=True)
     payment_deadline = models.DateTimeField(blank=True, null=True)
-    deadline = models.DateField(blank=True, null=True)
+    deadline = models.DateTimeField(blank=True, null=True)
     cadastral_number = models.CharField(max_length=255, blank=True, null=True)
     construction_works = models.CharField(max_length=255, blank=True, null=True)
     location_building = models.CharField(max_length=255, blank=True, null=True)
@@ -83,7 +84,7 @@ class Facility(CreatedUpdatedAbstractModel):
     statistics = models.JSONField(blank=True, null=True)
 
     def __str__(self):
-        return self.name
+        return self.name or ""
 
     class Meta:
         ordering = ("-created_at",)
@@ -104,8 +105,11 @@ class FacilityApplicationStatus(CreatedUpdatedAbstractModel):
     class FacilityApplicationStatusType(models.TextChoices):
         NEW = "new", _("New")
         INSPECTOR = "inspector", _("Inspector")
-        FINISHED = "finished", _("Finished")
+        REGISTER = "register", _("Register")
+        ACCEPTED = "accepted", _("Accepted")
+        REJECTED = "rejected", _("Rejected")
         CANCELLED = "cancelled", _("Cancelled")
+        INSPECTOR_DIRECTOR = "inspector_director", _("Inspector_director")
 
     facility = models.ForeignKey(
         "object.Facility",
@@ -124,7 +128,7 @@ class FacilityBlocks(CreatedUpdatedAbstractModel):
     )
     shaffof_block_id = models.IntegerField(blank=True, null=True)
     name = models.CharField(max_length=255, blank=True, null=True)
-    type = models.CharField(max_length=255, blank=True, null=True)
+    type = models.JSONField(blank=True, null=True)
     floor = models.CharField(max_length=255, blank=True, null=True)
     construction_area = models.CharField(max_length=255, blank=True, null=True)
     height = models.CharField(max_length=255, blank=True, null=True)
@@ -155,6 +159,7 @@ class FacilityFile(CreatedUpdatedAbstractModel):
 class FacilityStatus(CreatedUpdatedAbstractModel):
     class FacilityStatusType(models.TextChoices):
         IN_PROCESS = "in_process", _("In_process")
+        FREEZED = "freezed", _("Freezed")
         STOPPED = "stopped", _("Stopped")
         FINISHED = "finished", _("Finished")
         CANCELLED = "cancelled", _("Cancelled")
@@ -170,7 +175,7 @@ class FacilityStatus(CreatedUpdatedAbstractModel):
     )
 
     def __str__(self):
-        return self.name
+        return str(self.id)
 
     class Meta:
         ordering = ("-created_at",)

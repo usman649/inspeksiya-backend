@@ -341,7 +341,20 @@ class FacilitySyncCreateUpdateAPIView(APIView):
 
     @auto_schema(
         controller_map={200: FacilitySyncCreateUpdateController},
-        request_body=SyncCreateUpdateSerializer,
+        manual_parameters=[
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Facility application type",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="task_id",
+                in_=openapi.IN_QUERY,
+                description="Facility application task_id",
+                type=openapi.TYPE_INTEGER,
+            ),
+        ],
         tags=["Facility Sync"],
         operation_description="Facility Sync Create Update.",
     )
