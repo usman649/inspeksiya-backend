@@ -85,6 +85,12 @@ class ViolationCreateListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
+                name="violation_status",
+                in_=openapi.IN_QUERY,
+                description="Filter by violation status",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
                 name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archieved violations",

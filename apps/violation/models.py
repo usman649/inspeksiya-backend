@@ -4,11 +4,21 @@ from django.utils.translation import gettext_lazy as _
 
 
 class Violation(CreatedUpdatedAbstractModel):
-    class ViolationType(models.TextChoices):
+    class ViolationStatus(models.TextChoices):
         NEW = "new", _("New")
         VIOLATION = "violation", _("Violation")
         CANCELED = "canceled", _("Canceled")
         TECH_PROBLEM = "tech_problem", _("Tech_problem")
+
+    class ViolationType(models.TextChoices):
+        TECHNICAL_SAFETY = "technical_safety", "Texnika Xavfsizligi (kaska + jilet)"
+        PROJECT_COMPLIANCE = (
+            "project_compliance",
+            "Loyiha hujjatlariga moslik (necha qavatligi, balkon)",
+        )
+        WASTE_PRESENCE = "waste_presence", "Musr bor yo'qligi"
+        EQUIPMENT_COUNT = "equipment_count", "Texnikalar sanog'i"
+        CAR_WASH = "car_wash", "Avtomoyka tashkil etilganligi"
 
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="facility_violation"
@@ -22,8 +32,13 @@ class Violation(CreatedUpdatedAbstractModel):
     video = models.FileField(upload_to="violations/videos/")
     image = models.FileField(upload_to="violations/images/")
     description = models.TextField(blank=True, null=True)
+    violation_status = models.CharField(
+        choices=ViolationStatus.choices, default=ViolationStatus.NEW
+    )
     violation_type = models.CharField(
-        choices=ViolationType.choices, default=ViolationType.NEW
+        choices=ViolationType.choices,
+        default=ViolationType.TECHNICAL_SAFETY,
+        max_length=100,
     )
 
     def __str__(self):
