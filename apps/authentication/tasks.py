@@ -17,6 +17,7 @@ def get_inspectors():
             f"{os.getenv('SHAFFOF_API_LOGIN')}",
             f"{os.getenv('SHAFFOF_API_PASSWORD')}",
         ),
+        timeout=10,
     )
 
     if response.status_code != 200:
