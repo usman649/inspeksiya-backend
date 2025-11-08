@@ -4,14 +4,35 @@ from django.core.validators import RegexValidator
 from django.utils.translation import gettext_lazy as _
 
 
+class RegionChoices(models.TextChoices):
+    TASHKENT_CITY = "tashkent_city", "Toshkent shahri"
+    TASHKENT = "tashkent", "Toshkent viloyati"
+    SAMARKAND = "samarkand", "Samarqand viloyati"
+    FERGANA = "fergana", "Farg‘ona viloyati"
+    ANDIJAN = "andijan", "Andijon viloyati"
+    NAMANGAN = "namangan", "Namangan viloyati"
+    BUKHARA = "bukhara", "Buxoro viloyati"
+    NAVOI = "navoi", "Navoiy viloyati"
+    KASHKADARYA = "kashkadarya", "Qashqadaryo viloyati"
+    SURKHANDARYA = "surkhandarya", "Surxondaryo viloyati"
+    JIZZAKH = "jizzakh", "Jizzax viloyati"
+    SIRDARYA = "sirdarya", "Sirdaryo viloyati"
+    KHOREZM = "khorezm", "Xorazm viloyati"
+    QORAQALPOGISTON = "karakalpakstan", "Qoraqalpog‘iston Respublikasi"
+
+
 class Region(CreatedUpdatedAbstractModel):
     name = models.CharField(max_length=255)
     shaffof_region_id = models.IntegerField(blank=True, null=True)
+    region_choices = models.CharField(
+        max_length=50, choices=RegionChoices.choices, null=True, blank=True
+    )
 
     def __str__(self):
         return self.name
 
     class Meta:
+        unique_together = ("region_choices",)
         ordering = ("-created_at",)
 
 

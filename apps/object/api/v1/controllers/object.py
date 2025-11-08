@@ -657,9 +657,16 @@ class ApplicationRegionCountListController(BaseController):
     response_serializer_class = ApplicationRegionCountListSerializer
 
     def get_queryset(self):
-        applications = Facility.objects.exclude(
-            facility_application_type="facility"
-        ).select_related("inspector", "region", "city")
+        applications = (
+            Facility.objects.exclude(facility_application_type="facility")
+            .filter(
+                facility_application_type__in=[
+                    Facility.FacilityApplicationType.REGISTRATION,
+                    Facility.FacilityApplicationType.COMMISSIONING,
+                ]
+            )
+            .select_related("inspector", "region", "city")
+        )
         user = self.request.user
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
