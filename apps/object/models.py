@@ -51,48 +51,110 @@ class City(CreatedUpdatedAbstractModel):
 
 
 class Facility(CreatedUpdatedAbstractModel):
-    class FacilityOwnership(models.TextChoices):
-        GOVERNMENT = "government", _("Government")
-        PRIVATE = "private", _("Private")
+    class FacilityApplicationType(models.TextChoices):
+        REGISTRATION = "registration", _("Registration")
+        RE_REGISTRATION = "re_registration", _("Re_registration")
+        COMMISSIONING = "commissioning", _("Commissioning")
+        FACILITY = "facility", _("Facility")
 
-    class FacilityType(models.TextChoices):
-        SCHOOL = "school", _("School")
-        HOUSE = "house", _("House")
-        RESIDENTAL_COMPLEX = "residental_complex", _("Residential_complex")
-        HIGH_RISE = "high_rise", _("High_rise")
-        OTHER = "other", _("Other")
-
-    class FacilityStage(models.TextChoices):
-        PENDING = "pending", _("Pending")
-        IN_PROCESS = "in_process", _("In_process")
-        FINISHED = "finished", _("Finished")
-
-    inspector = models.ForeignKey("authentication.User", on_delete=models.PROTECT)
+    facility_application_type = models.CharField(
+        choices=FacilityApplicationType.choices,
+        default=FacilityApplicationType.FACILITY,
+    )
+    inspector = models.ForeignKey(
+        "authentication.User", on_delete=models.SET_NULL, blank=True, null=True
+    )
+    region = models.ForeignKey(
+        "object.Region",
+        related_name="facilities",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+    )
     city = models.ForeignKey(
-        "object.City", related_name="facilities", on_delete=models.CASCADE
+        "object.City",
+        related_name="facilities",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
     )
-    name = models.CharField(max_length=255)
-    square = models.FloatField()
-    storeys_number = models.PositiveIntegerField(default=0)
-    facility_ownership = models.CharField(
-        choices=FacilityOwnership.choices, default=FacilityOwnership.GOVERNMENT
-    )
-    facility_type = models.CharField(
-        choices=FacilityType.choices, default=FacilityType.HOUSE
-    )
-    latitude = models.FloatField(default=0.0)
-    longitude = models.FloatField(default=0.0)
-    address = models.CharField(max_length=255)
-    status = models.CharField(
-        choices=FacilityStage.choices, default=FacilityStage.PENDING
-    )
-    shaffof_facility_id = models.IntegerField(blank=True, null=True)
+    shaffof_id = models.IntegerField(blank=True, null=True)
+    task_id = models.IntegerField(blank=True, null=True)
+    name = models.CharField(max_length=255, blank=True, null=True)
+    object_name = models.CharField(blank=True, null=True)
+    payment_deadline = models.DateTimeField(blank=True, null=True)
+    deadline = models.DateTimeField(blank=True, null=True)
+    cadastral_number = models.CharField(max_length=255, blank=True, null=True)
+    construction_works = models.CharField(max_length=255, blank=True, null=True)
+    location_building = models.CharField(max_length=255, blank=True, null=True)
+    number_protocol = models.CharField(max_length=255, blank=True, null=True)
+    reestr_number = models.CharField(max_length=255, blank=True, null=True)
+    total_price = models.CharField(max_length=255, blank=True, null=True)
+    price_supervision_service = models.CharField(max_length=255, blank=True, null=True)
+    latitude = models.CharField(blank=True, null=True)
+    longitude = models.CharField(blank=True, null=True)
+    stir = models.CharField(max_length=255, blank=True, null=True)
+    phone = models.CharField(max_length=255, blank=True, null=True)
+    cost = models.CharField(max_length=255, blank=True, null=True)
+    rekvizit = models.JSONField(blank=True, null=True)
+    inspector_comment = models.TextField(blank=True, null=True)
+    object_type = models.JSONField(blank=True, null=True)
+    difficulty_category = models.JSONField(blank=True, null=True)
+    funding_source = models.JSONField(blank=True, null=True)
+    sphere = models.JSONField(blank=True, null=True)
+    statistics = models.JSONField(blank=True, null=True)
 
     def __str__(self):
-        return self.name
+        return self.name or ""
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class FacilitySupervisors(CreatedUpdatedAbstractModel):
+    facility = models.ForeignKey(
+        "object.Facility", on_delete=models.CASCADE, related_name="supervisors"
+    )
+    fish = models.CharField(max_length=255, blank=True, null=True)
+    phone_number = models.CharField(max_length=255, blank=True, null=True)
+    organization_name = models.CharField(max_length=255, blank=True, null=True)
+    identification_number = models.CharField(max_length=255, blank=True, null=True)
+    role = models.JSONField(blank=True, null=True)
+
+
+class FacilityApplicationStatus(CreatedUpdatedAbstractModel):
+    class FacilityApplicationStatusType(models.TextChoices):
+        NEW = "new", _("New")
+        INSPECTOR = "inspector", _("Inspector")
+        REGISTER = "register", _("Register")
+        ACCEPTED = "accepted", _("Accepted")
+        REJECTED = "rejected", _("Rejected")
+        CANCELLED = "cancelled", _("Cancelled")
+        INSPECTOR_DIRECTOR = "inspector_director", _("Inspector_director")
+
+    facility = models.ForeignKey(
+        "object.Facility",
+        on_delete=models.CASCADE,
+        related_name="facility_application_status",
+    )
+    status = models.CharField(
+        choices=FacilityApplicationStatusType.choices,
+        default=FacilityApplicationStatusType.NEW,
+    )
+
+
+class FacilityBlocks(CreatedUpdatedAbstractModel):
+    facility = models.ForeignKey(
+        "object.Facility", on_delete=models.CASCADE, related_name="blocks"
+    )
+    shaffof_block_id = models.IntegerField(blank=True, null=True)
+    name = models.CharField(max_length=255, blank=True, null=True)
+    type = models.JSONField(blank=True, null=True)
+    floor = models.CharField(max_length=255, blank=True, null=True)
+    construction_area = models.CharField(max_length=255, blank=True, null=True)
+    height = models.CharField(max_length=255, blank=True, null=True)
+    length = models.CharField(max_length=255, blank=True, null=True)
+    end_date = models.DateField(blank=True, null=True)
 
 
 class FacilityFile(CreatedUpdatedAbstractModel):
@@ -117,26 +179,24 @@ class FacilityFile(CreatedUpdatedAbstractModel):
 
 class FacilityStatus(CreatedUpdatedAbstractModel):
     class FacilityStatusType(models.TextChoices):
-        PENDING = "pending", _("Pending")
         IN_PROCESS = "in_process", _("In_process")
-        DELAY = "delay", _("Delay")
+        FREEZED = "freezed", _("Freezed")
+        STOPPED = "stopped", _("Stopped")
         FINISHED = "finished", _("Finished")
+        CANCELLED = "cancelled", _("Cancelled")
 
     facility = models.ForeignKey(
         "object.Facility",
         on_delete=models.CASCADE,
         related_name="facility_status",
     )
-    name = models.CharField(max_length=255)
     status = models.CharField(
         choices=FacilityStatusType.choices,
-        default=FacilityStatusType.PENDING,
+        default=FacilityStatusType.IN_PROCESS,
     )
-    start_date = models.DateField()
-    end_date = models.DateField()
 
     def __str__(self):
-        return self.name
+        return str(self.id)
 
     class Meta:
         ordering = ("-created_at",)
@@ -167,89 +227,6 @@ class Organization(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return self.name
-
-    class Meta:
-        ordering = ("-created_at",)
-
-
-class Application(CreatedUpdatedAbstractModel):
-    class ApplicationType(models.TextChoices):
-        REGISTRATION = "registration", _("Registration")
-        RE_REGISTRATION = "re_registration", _("Re_registration")
-        COMMISSIONING = "commissioning", _("COMMISSIONING")
-
-    class ApplicationStatus(models.TextChoices):
-        NEW = "new", _("Yangi")
-        ACCEPTED = "accepted", _("Qabul qilingan")
-        REJECTED = "rejected", _("Rad etilgan")
-
-    application_type = models.CharField(
-        choices=ApplicationType.choices, default=ApplicationType.REGISTRATION
-    )
-    user_type = models.CharField(max_length=255)
-    task_id = models.IntegerField()
-    district = models.ForeignKey(
-        "object.City",
-        on_delete=models.SET_NULL,
-        null=True,
-        related_name="application_city",
-    )
-    status = models.CharField(
-        choices=ApplicationStatus.choices, default=ApplicationStatus.NEW
-    )
-    deadline = models.DateTimeField()
-    end_term_work = models.DateField()
-    organization_name = models.CharField(max_length=255)
-    stir = models.IntegerField()
-    pinfl = models.CharField(max_length=255)
-    lat = models.FloatField()
-    long = models.FloatField()
-    full_name = models.CharField(max_length=255)
-    legal_opf = models.CharField(max_length=255)
-    linear_type = models.CharField(max_length=255)
-    address = models.CharField(max_length=255)
-    administrative_status = models.CharField(max_length=255)
-    passport = models.CharField(max_length=255)
-    phone = models.CharField(max_length=255)
-    email = models.EmailField()
-    object_name = models.CharField(max_length=255)
-    cadastral_number = models.CharField(max_length=255)
-    reestr_number = models.CharField(max_length=255)
-    tip_object = models.CharField(max_length=255)
-    vid_object = models.CharField(max_length=255)
-    is_accepted = models.BooleanField(default=False)
-    location_building = models.CharField(max_length=255)
-    inspector_sent_at = models.DateTimeField()
-    inspector_answered_at = models.DateTimeField()
-    category_object_dictionary = models.CharField(max_length=255)
-    construction_works = models.CharField(max_length=255)
-    number_protocol = models.CharField(max_length=255)
-    date_protocol = models.DateField()
-    rejected_before = models.BooleanField(default=False)
-    cost = models.CharField(max_length=255)
-    object_parallel_design_number = models.CharField(max_length=255)
-    object_parallel_design_date = models.DateTimeField()
-    object_state_program_number = models.CharField(max_length=255)
-    object_state_program_date = models.DateTimeField()
-    confirming_laboratory = models.CharField(max_length=255)
-    specialists_certificates = models.CharField(max_length=255)
-    rejection_comment = models.CharField(max_length=255)
-    contract_file = models.CharField(max_length=255)
-    organization_projects = models.CharField(max_length=255)
-    file_energy_efficiency = models.FileField(upload_to="application_files/", null=True)
-    inspection_comment = models.CharField(max_length=255)
-    agree_ofert = models.IntegerField()
-    inspector = models.ForeignKey(
-        "authentication.User",
-        on_delete=models.SET_NULL,
-        related_name="applications",
-        null=True,
-    )
-    inspector_comment = models.CharField(max_length=255)
-    rejected_at = models.DateTimeField()
-    confirmed_at = models.DateTimeField()
-    shaffof_id = models.IntegerField()
-    shaffof_created_at = models.DateTimeField()
 
     class Meta:
         ordering = ("-created_at",)

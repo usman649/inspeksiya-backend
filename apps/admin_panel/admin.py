@@ -10,8 +10,10 @@ from apps.object.models import (
     Facility,
     FacilityFile,
     FacilityStatus,
-    Application,
     Conclution,
+    FacilityApplicationStatus,
+    FacilityBlocks,
+    FacilitySupervisors,
 )
 from apps.core.models import Event
 from apps.device.models import BodyCamera, Camera
@@ -43,6 +45,21 @@ class CameraAdmin(admin.ModelAdmin):
 
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
+    extra = 0
+
+
+class FacilityApplicationStatusInline(admin.TabularInline):
+    model = FacilityApplicationStatus
+    extra = 0
+
+
+class FacilityBlockInline(admin.TabularInline):
+    model = FacilityBlocks
+    extra = 0
+
+
+class FacilitySupervisorsInline(admin.TabularInline):
+    model = FacilitySupervisors
     extra = 0
 
 
@@ -112,8 +129,7 @@ class FacilityFileAdmin(admin.ModelAdmin):
 
 @admin.register(FacilityStatus)
 class FacilityStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "status", "name"]
-    search_fields = ["name", "facility__name"]
+    list_display = ["id", "status"]
     list_filter = ["status"]
     raw_id_fields = ["facility"]
 
@@ -138,20 +154,17 @@ class FacilityAdmin(admin.ModelAdmin):
     list_display = [
         "id",
         "name",
-        "square",
-        "storeys_number",
-        "facility_ownership",
-        "facility_type",
-        "address",
-        "status",
     ]
-    search_fields = ["name", "address"]
-    list_filter = ["status", "facility_ownership", "facility_type"]
-    raw_id_fields = ["city", "inspector"]
+    search_fields = ["name"]
+    raw_id_fields = ["city", "inspector", "region"]
     inlines = [
         FacilityStatusTabularInline,
         FacilityFileTabularInline,
         OrganizationTabularInline,
+        FacilityApplicationStatusInline,
+        FacilityBlockInline,
+        FacilitySupervisorsInline,
+        FacilityStatusTabularInline,
     ]
 
 
@@ -165,17 +178,3 @@ class EventAdmin(admin.ModelAdmin):
     search_fields = ["title", "date"]
     list_filter = ["date", "created_at"]
     raw_id_fields = ["owner", "participants"]
-
-
-@admin.register(Application)
-class ApplicationAdmin(admin.ModelAdmin):
-    list_display = [
-        "id",
-        "application_type",
-        "inspector",
-        "task_id",
-        "district",
-        "status",
-        "deadline",
-    ]
-    list_filter = ["application_type", "status"]

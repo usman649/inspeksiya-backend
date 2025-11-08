@@ -1,31 +1,24 @@
 import django_filters
-from apps.object.models import Facility, Application, Conclution
+from apps.object.models import Facility, Conclution, FacilityStatus
 
 
 class FacilityFilter(django_filters.FilterSet):
     inspector = django_filters.NumberFilter(field_name="inspector__id")
-    region = django_filters.NumberFilter(field_name="city__region__id")
+    region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
     name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
-    facility_ownership = django_filters.ChoiceFilter(
-        field_name="facility_ownership", choices=Facility.FacilityOwnership.choices
-    )
-    facility_type = django_filters.ChoiceFilter(
-        field_name="facility_type", choices=Facility.FacilityType.choices
-    )
     status = django_filters.ChoiceFilter(
-        field_name="status", choices=Facility.FacilityStage.choices
+        field_name="facility_status", choices=FacilityStatus.FacilityStatusType.choices
     )
 
     class Meta:
         model = Facility
         fields = [
             "inspector",
+            "region",
             "city",
             "name",
-            "facility_ownership",
-            "facility_type",
-            "status",
+            "facility_status",
         ]
 
 
@@ -39,12 +32,13 @@ class FacilityMapFilter(django_filters.FilterSet):
 
 class ApplicationTypeFilter(django_filters.FilterSet):
     application_type = django_filters.ChoiceFilter(
-        field_name="application_type", choices=Application.ApplicationType.choices
+        field_name="facility_application_type",
+        choices=Facility.FacilityApplicationType.choices,
     )
 
     class Meta:
-        model = Application
-        fields = ["application_type"]
+        model = Facility
+        fields = ["facility_application_type"]
 
 
 class ConclutionInspectorFilter(django_filters.FilterSet):
@@ -67,21 +61,14 @@ class ConclutionInspectorFilter(django_filters.FilterSet):
 
 class ApplicationRegionFilter(django_filters.FilterSet):
     application_type = django_filters.ChoiceFilter(
-        field_name="application_type", choices=Application.ApplicationType.choices
+        field_name="facility_application_type",
+        choices=Facility.FacilityApplicationType.choices,
     )
 
     search = django_filters.CharFilter(
-        field_name="district__region__name", lookup_expr="icontains"
-    )
-
-    start_date = django_filters.IsoDateTimeFilter(
-        field_name="created_at", lookup_expr="gte", label="Start date"
-    )
-
-    end_date = django_filters.IsoDateTimeFilter(
-        field_name="created_at", lookup_expr="lte", label="End date"
+        field_name="region__name", lookup_expr="icontains"
     )
 
     class Meta:
-        model = Application
-        fields = ["application_type", "search", "start_date", "end_date"]
+        model = Facility
+        fields = ["facility_application_type", "search"]

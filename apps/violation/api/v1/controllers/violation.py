@@ -64,13 +64,13 @@ class ViolationCreateListController(BaseCRUDController):
 
         if is_archived in ["True", "true", "1"]:
             return queryset.filter(
-                violation_type__in=[
-                    Violation.ViolationType.VIOLATION,
-                    Violation.ViolationType.CANCELED,
-                    Violation.ViolationType.TECH_PROBLEM,
+                violation_status__in=[
+                    Violation.ViolationStatus.VIOLATION,
+                    Violation.ViolationStatus.CANCELED,
+                    Violation.ViolationStatus.TECH_PROBLEM,
                 ]
             )
-        return queryset.filter(violation_type=Violation.ViolationType.NEW)
+        return queryset.filter(violation_status=Violation.ViolationStatus.NEW)
 
     def get(self, *args, **kwargs):
         filterset = ViolationFilter(
