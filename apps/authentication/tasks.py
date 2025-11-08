@@ -14,8 +14,8 @@ def get_inspectors():
         url=f"{os.getenv('SHAFFOF_BASE_URL')}"
         f"api/v1/request/gasn-get-inspectors?per_page=1000",
         auth=(
-            f"{os.getenv('SHAFFOF_INSPECTOR_API_LOGIN')}",
-            f"{os.getenv('SHAFFOF_INSPECTOR_API_PASSWORD')}",
+            f"{os.getenv('SHAFFOF_API_LOGIN')}",
+            f"{os.getenv('SHAFFOF_API_PASSWORD')}",
         ),
     )
 
