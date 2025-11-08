@@ -42,7 +42,7 @@ class ObjectStatisticsSerializer(serializers.Serializer):
 class RegionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Region
-        fields = ("id", "name", "shaffof_region_id")
+        fields = ("id", "name", "shaffof_region_id", "region_choices")
 
 
 class CitySerializer(serializers.ModelSerializer):
