@@ -8,8 +8,11 @@ load_dotenv()
 class ShaffofFacilityApplicationBusinessLogic:
     @staticmethod
     def get_applications_facilities(type_, task_id):
-        url = f"{os.getenv('SHAFFOF_BASE_URL', '')}\
-            api/v1/request/gasn-get-operator-data?type={type_}&task_id={task_id}"
+        base_url = os.getenv("SHAFFOF_BASE_URL", "")
+        url = (
+            f"{base_url}api/v1/request/gasn-get-operator-data"
+            f"?type={type_}&task_id={task_id}"
+        )
         username = os.getenv("SHAFFOF_USERNAME")
         password = os.getenv("SHAFFOF_PASSWORD")
         auth = (username, password)
