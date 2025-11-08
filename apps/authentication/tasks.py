@@ -2,18 +2,22 @@ from apps.authentication.models import User, UserAdditionalInformation
 from apps.object.models import Region
 import requests
 import os
+from celery import shared_task
 from dotenv import load_dotenv
 
 load_dotenv()
 
 
+@shared_task
 def get_inspectors():
     response = requests.post(
-        url=f"{os.getenv("SHAFFOF_INSPECTOR_API")}",
+        url=f"{os.getenv('SHAFFOF_BASE_URL')}"
+        f"api/v1/request/gasn-get-inspectors?per_page=1000",
         auth=(
-            f"{os.getenv("SHAFFOF_INSPECTOR_API_LOGIN")}",
-            f"{os.getenv("SHAFFOF_INSPECTOR_API_PASSWORD")}",
+            f"{os.getenv('SHAFFOF_API_LOGIN')}",
+            f"{os.getenv('SHAFFOF_API_PASSWORD')}",
         ),
+        timeout=10,
     )
 
     if response.status_code != 200:
