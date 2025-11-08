@@ -537,7 +537,7 @@ class ApplicationRegionCountListController(BaseController):
     def get_queryset(self):
         applications = Application.objects.select_related(
             "inspector", "district", "district__region"
-        )
+        ).filter(application_type__in=[Application.ApplicationType.REGISTRATION, Application.ApplicationType.COMMISSIONING])
         user = self.request.user
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
