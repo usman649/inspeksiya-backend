@@ -100,8 +100,6 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
     city = serializers.SlugRelatedField(
         slug_field="shaffof_city_id", queryset=City.objects.all(), required=False
     )
-    latitude = serializers.CharField(source="lat")
-    longitude = serializers.CharField(source="long")
 
     class Meta:
         model = Facility
@@ -124,8 +122,8 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "reestr_number",
             "total_price",
             "price_supervision_service",
-            "latitude",
-            "longitude",
+            "lat",
+            "long",
             "stir",
             "phone",
             "cost",
@@ -171,8 +169,6 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
-    latitude = serializers.CharField(source="lat")
-    longitude = serializers.CharField(source="long")
 
     class Meta:
         model = Facility
@@ -190,8 +186,8 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "reestr_number",
             "total_price",
             "price_supervision_service",
-            "latitude",
-            "longitude",
+            "lat",
+            "long",
             "stir",
             "phone",
             "cost",
