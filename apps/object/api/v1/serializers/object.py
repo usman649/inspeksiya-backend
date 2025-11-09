@@ -100,6 +100,8 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
     city = serializers.SlugRelatedField(
         slug_field="shaffof_city_id", queryset=City.objects.all(), required=False
     )
+    latitude = serializers.CharField(source="lat")
+    longitude = serializers.CharField(source="long")
 
     class Meta:
         model = Facility
@@ -202,9 +204,17 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         )
 
 
+class FacilityStatusSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = FacilityStatus
+        fields = ("id", "status")
+
+
 class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
+    supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
+    # facility_status = FacilityStatusSerializer(read_only=True)
 
     class Meta:
         model = Facility
@@ -219,6 +229,9 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "region",
             "inspector",
             "deadline",
+            "city",
+            "location_building",
+            "facility_status",
         )
 
 
@@ -311,12 +324,6 @@ class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
         read_only_fields = ("facility",)
 
 
-class FacilityStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityStatus
-        fields = ("id", "status")
-
-
 class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
     class Meta(FacilityStatusSerializer.Meta):
         fields = FacilityStatusSerializer.Meta.fields + ("facility",)
@@ -336,6 +343,7 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 
 class FacilityDetailSerializer(FacilityShortSerializer):
     cameras = CameraResponseSerializer(read_only=True, many=True)
+    blocks = FacilityBlockSerializer(many=True, read_only=True)
 
     class Meta(FacilityShortSerializer.Meta):
         fields = FacilityShortSerializer.Meta.fields + (
