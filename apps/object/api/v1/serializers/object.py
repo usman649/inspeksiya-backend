@@ -295,8 +295,8 @@ class ConclutionShaffofFinishedSerializer(serializers.ModelSerializer):
 class FacilityMapSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
-    latitude = serializers.FloatField(source="lat")
-    longitude = serializers.FloatField(source="long")
+    lat = serializers.FloatField()
+    long = serializers.FloatField()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
