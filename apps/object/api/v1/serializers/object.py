@@ -169,6 +169,7 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         slug_field="user_additional_informations__shaffof_id",
         queryset=User.objects.all(),
         required=False,
+        allow_null=True,
     )
     latitude = serializers.CharField(source="lat")
     longitude = serializers.CharField(source="long")
