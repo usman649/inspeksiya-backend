@@ -439,7 +439,7 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
         if shaffof_data.get("data").get("inspector"):
             inspector_id = shaffof_data.get("data").get("inspector").get("id")
             shaffof_data.get("data")["inspector"] = inspector_id
-        shaffof_data["facility_application_type"] = types
+        shaffof_data.get("data")["facility_application_type"] = types
         create_serializer = FacilityShaffofCreateSerializer(
             data=shaffof_data.get("data"), context={"request": self.request}
         )
@@ -473,7 +473,7 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
                 "Inspeksiya boshlig'iga yuborildi": "inspector_director",
             }.get(shaffof_status.get("name"))
             shaffof_status["facility"] = facility_id
-            shaffof_status["name"] = application_status
+            shaffof_status["status"] = application_status
             serializer_application_status = FacilityApplicationStatusSerializer(
                 data=shaffof_status, context={"request": self.request}
             )
