@@ -13,8 +13,8 @@ class ShaffofFacilityApplicationBusinessLogic:
             f"{base_url}api/v1/request/gasn-get-operator-data"
             f"?type={type_}&task_id={task_id}"
         )
-        username = os.getenv("SHAFFOF_USERNAME")
-        password = os.getenv("SHAFFOF_PASSWORD")
+        username = os.getenv("SHAFFOF_API_LOGIN")
+        password = os.getenv("SHAFFOF_API_PASSWORD")
         auth = (username, password)
         response = requests.post(url, auth=auth)
         data = response.json()
