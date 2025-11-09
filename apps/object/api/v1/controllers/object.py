@@ -435,7 +435,7 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
         supervisors = shaffof_data.get("data").pop("users", [])
         if shaffof_data.get("data").get("region"):
             region_id = shaffof_data.get("data").get("region").get("id")
-            shaffof_data["region"] = region_id
+            shaffof_data.get("data")["region"] = region_id
         if shaffof_data.get("data").get("inspector"):
             inspector_id = shaffof_data.get("data").get("inspector").get("id")
             shaffof_data.get("data")["inspector"] = inspector_id
