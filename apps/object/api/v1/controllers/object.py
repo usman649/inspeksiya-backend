@@ -175,7 +175,7 @@ class FacilityListController(BaseCRUDController):
             User.UserRoles.REPUBLIC_OPERATOR,
         ]:
             facility_objects = (
-                Facility.objects.all()
+                Facility.objects.filter(facility_application_type="facility")
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
                 .prefetch_related(
                     "files", "facility_status", "responsible_organizations"
@@ -183,7 +183,9 @@ class FacilityListController(BaseCRUDController):
             )
         else:
             facility_objects = (
-                Facility.objects.filter(city__region=user.region)
+                Facility.objects.filter(
+                    region=user.region, facility_application_type="facility"
+                )
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
                 .prefetch_related(
                     "files", "facility_status", "responsible_organizations"
@@ -415,6 +417,12 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
         except Exception as e:
             f"Failed while sending request to telegram client: {e}"
         if facility:
+            if shaffof_data.get("data").get("region"):
+                region_id = shaffof_data.get("data").get("region").get("id")
+                shaffof_data.get("data")["region"] = region_id
+            if shaffof_data.get("data").get("inspector"):
+                inspector_id = shaffof_data.get("data").get("inspector").get("id")
+                shaffof_data.get("data")["inspector"] = inspector_id
             update_serializer = FacilityShaffofUpdateSerializer(
                 facility,
                 data=shaffof_data.get("data"),
