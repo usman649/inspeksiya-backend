@@ -214,7 +214,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    # facility_status = FacilityStatusSerializer(read_only=True)
+    facility_status = FacilityStatusSerializer(many=True, read_only=True)
 
     class Meta:
         model = Facility
