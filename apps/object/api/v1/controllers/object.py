@@ -733,30 +733,30 @@ class ReportApplicationViolationExeclController(BaseController):
             applications.filter(
                 facility_application_type=Facility.FacilityApplicationType.REGISTRATION
             )
-            .values(region=F("region__name"))
+            .values(region_name=F("region__name"))
             .annotate(total_registration=Count("id"))
         )
         app_comm = (
             applications.filter(
                 facility_application_type=Facility.FacilityApplicationType.COMMISSIONING
             )
-            .values(region=F("region__name"))
+            .values(region_name=F("region__name"))
             .annotate(total_commissioning=Count("id"))
         )
-        viol = violations.values(region=F("facility__region__name")).annotate(
+        viol = violations.values(region_name=F("facility__region__name")).annotate(
             total_violations=Count("id")
         )
 
         data = {}
         for row in app_reg:
-            data[row["region"]] = {
+            data[row["region_name"]] = {
                 "total_application_registration": row["total_registration"],
                 "total_application_commissioning": 0,
                 "total_violations": 0,
             }
 
         for row in app_comm:
-            region = row["region"]
+            region = row["region_name"]
             if region not in data:
                 data[region] = {
                     "total_application_registration": 0,
@@ -766,7 +766,7 @@ class ReportApplicationViolationExeclController(BaseController):
             data[region]["total_application_commissioning"] = row["total_commissioning"]
 
         for row in viol:
-            region = row["region"]
+            region = row["region_name"]
             if region not in data:
                 data[region] = {
                     "total_application_registration": 0,

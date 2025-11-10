@@ -69,6 +69,14 @@ class ApplicationRegionFilter(django_filters.FilterSet):
         field_name="region__name", lookup_expr="icontains"
     )
 
+    start_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="gte", label="Start date"
+    )
+
+    end_date = django_filters.IsoDateTimeFilter(
+        field_name="created_at", lookup_expr="lte", label="End date"
+    )
+
     class Meta:
         model = Facility
-        fields = ["facility_application_type", "search"]
+        fields = ["facility_application_type", "search", "start_date", "end_date"]
