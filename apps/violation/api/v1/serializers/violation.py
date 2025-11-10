@@ -60,8 +60,8 @@ class ViolationRegionCountListSerializer(serializers.Serializer):
 
 
 class ViolationTypeCountListSerializer(serializers.Serializer):
-    technical_safety = serializers.IntegerField()
-    project_compliance = serializers.IntegerField()
-    waste_presence = serializers.IntegerField()
-    equipment_count = serializers.IntegerField()
-    car_wash = serializers.IntegerField()
+    technical_safety = serializers.IntegerField(default=0)
+    project_compliance = serializers.IntegerField(default=0)
+    waste_presence = serializers.IntegerField(default=0)
+    equipment_count = serializers.IntegerField(default=0)
+    car_wash = serializers.IntegerField(default=0)

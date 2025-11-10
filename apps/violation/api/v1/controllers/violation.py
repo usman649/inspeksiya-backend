@@ -11,7 +11,7 @@ from apps.violation.api.v1.serializers.violation import (
 )
 from apps.violation.models import Violation
 from django.utils import timezone
-from django.db.models import Count, F
+from django.db.models import Count, F, Case, When, IntegerField
 from datetime import timedelta
 from urllib.request import Request
 from apps.violation.api.v1.filters.violation_filter import (
@@ -179,18 +179,37 @@ class ViolationTypeCountListController(BaseController):
     response_serializer_class = ViolationTypeCountListSerializer
 
     def _execute(self, *args, **kwargs):
-        violation_counts = Violation.objects.values("violation_type").annotate(
-            count=Count("id")
+        response_data = Violation.objects.aggregate(
+            technical_safety=Count(
+                Case(
+                    When(violation_type="technical_safety", then=1),
+                    output_field=IntegerField(),
+                )
+            ),
+            project_compliance=Count(
+                Case(
+                    When(violation_type="project_compliance", then=1),
+                    output_field=IntegerField(),
+                )
+            ),
+            waste_presence=Count(
+                Case(
+                    When(violation_type="waste_presence", then=1),
+                    output_field=IntegerField(),
+                )
+            ),
+            equipment_count=Count(
+                Case(
+                    When(violation_type="equipment_count", then=1),
+                    output_field=IntegerField(),
+                )
+            ),
+            car_wash=Count(
+                Case(
+                    When(violation_type="car_wash", then=1), output_field=IntegerField()
+                )
+            ),
         )
-        response_data = {
-            "technical_safety": 0,
-            "project_compliance": 0,
-            "waste_presence": 0,
-            "equipment_count": 0,
-            "car_wash": 0,
-        }
-        for violation_count in violation_counts:
-            response_data[violation_count["violation_type"]] = violation_count["count"]
         return self.get_response_object(
             response_data, context={"request": self.request}
         )
