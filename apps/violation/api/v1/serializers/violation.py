@@ -57,3 +57,8 @@ class ViolationListSerializer(serializers.ModelSerializer):
 class ViolationRegionCountListSerializer(serializers.Serializer):
     region = serializers.CharField()
     count = serializers.IntegerField()
+
+
+class ViolationTypeCountListSerializer(serializers.Serializer):
+    violation_type = serializers.CharField()
+    count = serializers.IntegerField()

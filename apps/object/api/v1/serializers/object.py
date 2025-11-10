@@ -395,7 +395,8 @@ class ApplicationListSerializer(serializers.ModelSerializer):
         )
 
 
-class ApplicationDetailSerializer(serializers.ModelSerializer):
+class ApplicationDetailSerializer(ApplicationListSerializer):
+    blocks = FacilityBlockSerializer(many=True, read_only=True)
 
     class Meta(ApplicationListSerializer.Meta):
         fields = ApplicationListSerializer.Meta.fields + (
