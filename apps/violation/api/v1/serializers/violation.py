@@ -7,7 +7,7 @@ from apps.authentication.api.v1.serializers.user import UserGetSerializer
 class ViolationUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "violation_type", "description")
+        fields = ("id", "violation_type", "description", "violation_status")
 
 
 class ViolationSerializer(serializers.ModelSerializer):
@@ -21,6 +21,7 @@ class ViolationSerializer(serializers.ModelSerializer):
             "image",
             "description",
             "violation_type",
+            "violation_status",
         )
 
 
@@ -48,6 +49,7 @@ class ViolationListSerializer(serializers.ModelSerializer):
             "image",
             "description",
             "violation_type",
+            "violation_status",
             "created_at",
         )
 
@@ -55,3 +57,11 @@ class ViolationListSerializer(serializers.ModelSerializer):
 class ViolationRegionCountListSerializer(serializers.Serializer):
     region = serializers.CharField()
     count = serializers.IntegerField()
+
+
+class ViolationTypeCountListSerializer(serializers.Serializer):
+    technical_safety = serializers.IntegerField(default=0)
+    project_compliance = serializers.IntegerField(default=0)
+    waste_presence = serializers.IntegerField(default=0)
+    equipment_count = serializers.IntegerField(default=0)
+    car_wash = serializers.IntegerField(default=0)

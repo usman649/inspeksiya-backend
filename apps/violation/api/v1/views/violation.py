@@ -7,6 +7,7 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationStatisticsController,
     ViolationUpdateDetailController,
     ViolationRegionCountListController,
+    ViolationTypeCountListController,
 )
 from drf_yasg import openapi
 from apps.core.permissions import IsOperatorPermission
@@ -85,6 +86,12 @@ class ViolationCreateListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
+                name="violation_status",
+                in_=openapi.IN_QUERY,
+                description="Filter by violation status",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
                 name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archieved violations",
@@ -137,3 +144,16 @@ class ViolationRegionCountListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ViolationRegionCountListController(request=request).execute()
+
+
+class ViolationTypeCountListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = Violation
+
+    @auto_schema(
+        controller_map={200: ViolationTypeCountListController},
+        tags=["Violation"],
+        operation_description="Violation count each type",
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationTypeCountListController(request=request).execute()

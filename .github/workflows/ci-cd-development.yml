@@ -57,7 +57,7 @@ jobs:
           chmod 600 ssh_key
           mkdir -p ~/.ssh
           ssh-keyscan -H $HOST >> ~/.ssh/known_hosts
-          
+
           rsync -avz --delete --exclude='.env' --exclude='media' -e "ssh -i ssh_key" --exclude='venv' --exclude='.git' ./ ${{ secrets.USERNAME }}@${{ secrets.HOST }}:/home/zerodev/dev/${{ secrets.PROJECT_NAME }}
           ssh -i ssh_key ${{ secrets.USERNAME }}@${{ secrets.HOST }} << 'EOF'
             set -e

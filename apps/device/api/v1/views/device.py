@@ -82,7 +82,7 @@ class BodyCameraListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Body camera statis (is_active)",
                 type=openapi.TYPE_INTEGER,
-            )
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
