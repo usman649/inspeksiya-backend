@@ -596,14 +596,10 @@ class ApplicationNewStatusCountListController(BaseController):
 
     def _execute(self, *args, **kwargs):
         application_type_counts = (
-            Facility.objects.filter(
-                facility_application_status__status=(
-                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
-                )
-            )
-            .exclude(facility_application_type="facility")
-            .values("facility_application_type")
-            .annotate(total=Count("id"))
+            Facility.objects
+            .exclude(facility_application_type=Facility.FacilityApplicationType.FACILITY)
+            .values('facility_application_type')
+            .annotate(total=Count('id'))
         )
 
         response = {
@@ -611,13 +607,11 @@ class ApplicationNewStatusCountListController(BaseController):
             "re_registration": 0,
             "commissioning": 0,
         }
+
         for application_type_count in application_type_counts:
-            response[application_type_count["facility_application_type"]] = (
-                application_type_count["total"]
-            )
+            response[application_type_count['facility_application_type']] = application_type_count['total']
 
         return self.get_response_object(response, context={"request": self.request})
-
 
 class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
