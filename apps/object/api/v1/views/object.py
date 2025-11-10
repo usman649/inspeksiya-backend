@@ -481,7 +481,23 @@ class ApplicationRegionCountListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Filter by application type",
                 type=openapi.TYPE_STRING,
-            )
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created from this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-30T00:00:00+05:00",
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created up to this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-31T23:59:59+05:00",
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):

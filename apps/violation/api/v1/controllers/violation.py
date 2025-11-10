@@ -154,9 +154,10 @@ class ViolationRegionCountListController(BaseController):
         return regions
 
     def _execute(self, *args, **kwargs):
-        violations = ViolationRegionFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        ).qs
+        queryset = self.get_queryset()
+        filterset = ViolationRegionFilter(self.request.query_params, queryset=queryset)
+        violations = filterset.qs
+
 
         region_counts = violations.values(
             "facility__city__region__id",
