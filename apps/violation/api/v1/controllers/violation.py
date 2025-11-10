@@ -182,31 +182,52 @@ class ViolationTypeCountListController(BaseController):
         response_data = Violation.objects.aggregate(
             technical_safety=Count(
                 Case(
-                    When(violation_type="technical_safety", then=1),
+                    When(
+                        violation_type="technical_safety",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
                     output_field=IntegerField(),
                 )
             ),
             project_compliance=Count(
                 Case(
-                    When(violation_type="project_compliance", then=1),
+                    When(
+                        violation_type="project_compliance",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
                     output_field=IntegerField(),
                 )
             ),
             waste_presence=Count(
                 Case(
-                    When(violation_type="waste_presence", then=1),
+                    When(
+                        violation_type="waste_presence",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
                     output_field=IntegerField(),
                 )
             ),
             equipment_count=Count(
                 Case(
-                    When(violation_type="equipment_count", then=1),
+                    When(
+                        violation_type="equipment_count",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
                     output_field=IntegerField(),
                 )
             ),
             car_wash=Count(
                 Case(
-                    When(violation_type="car_wash", then=1), output_field=IntegerField()
+                    When(
+                        violation_type="car_wash",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
                 )
             ),
         )
