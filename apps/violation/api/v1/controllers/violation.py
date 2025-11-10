@@ -7,6 +7,7 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationSerializer,
     ViolationUpdateSerializer,
     ViolationRegionCountListSerializer,
+    ViolationTypeCountListSerializer,
 )
 from apps.violation.models import Violation
 from django.utils import timezone
@@ -172,3 +173,22 @@ class ViolationRegionCountListController(BaseController):
         ]
 
         return self.get_response(response, many=True, context={"request": self.request})
+
+
+class ViolationTypeCountListController(BaseController):
+    response_serializer_class = ViolationTypeCountListSerializer
+
+    def _execute(self, *args, **kwargs):
+        violation_counts = Violation.objects.values("violation_type").annotate(
+            count=Count("id")
+        )
+        count_dict = {
+            item["violation_type"]: item["count"] for item in violation_counts
+        }
+        response_data = [
+            {"violation_type": label, "count": count_dict.get(value, 0)}
+            for value, label in dict(Violation.ViolationType.choices).items()
+        ]
+        return self.get_response(
+            response_data, many=True, context={"request": self.request}
+        )
