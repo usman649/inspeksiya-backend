@@ -38,7 +38,7 @@ from apps.object.api.v1.serializers.object import (
     FacilityShaffofCreateSerializer,
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
-    FacilityApplicationStatusSerializer,
+    FacilityApplicationStatusSerializer
 )
 from apps.object.models import (
     Facility,
@@ -592,32 +592,14 @@ class ApplicationDetailController(BaseController):
 
 
 class ApplicationNewStatusCountListController(BaseController):
-    response_serializer_class = ApplicationNewStatusCountListSerializer
-
     def _execute(self, *args, **kwargs):
         application_type_counts = (
-            Facility.objects.filter(
-                facility_application_status__status=(
-                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
-                )
-            )
-            .exclude(facility_application_type="facility")
-            .values("facility_application_type")
-            .annotate(total=Count("id"))
+            Facility.objects
+            .exclude(facility_application_type=Facility.FacilityApplicationType.FACILITY)
+            .values('facility_application_type')
+            .annotate(total=Count('id')).values_list("facility_application_type", "total")
         )
-
-        response = {
-            "registration": 0,
-            "re_registration": 0,
-            "commissioning": 0,
-        }
-        for application_type_count in application_type_counts:
-            response[application_type_count["facility_application_type"]] = (
-                application_type_count["total"]
-            )
-
-        return self.get_response_object(response, context={"request": self.request})
-
+        return Response(data=dict(application_type_counts), status=status.HTTP_200_OK)
 
 class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
@@ -751,30 +733,30 @@ class ReportApplicationViolationExeclController(BaseController):
             applications.filter(
                 facility_application_type=Facility.FacilityApplicationType.REGISTRATION
             )
-            .values(region=F("region__name"))
+            .values(region_name=F("region__name"))
             .annotate(total_registration=Count("id"))
         )
         app_comm = (
             applications.filter(
                 facility_application_type=Facility.FacilityApplicationType.COMMISSIONING
             )
-            .values(region=F("region__name"))
+            .values(region_name=F("region__name"))
             .annotate(total_commissioning=Count("id"))
         )
-        viol = violations.values(region=F("facility__region__name")).annotate(
+        viol = violations.values(region_name=F("facility__region__name")).annotate(
             total_violations=Count("id")
         )
 
         data = {}
         for row in app_reg:
-            data[row["region"]] = {
+            data[row["region_name"]] = {
                 "total_application_registration": row["total_registration"],
                 "total_application_commissioning": 0,
                 "total_violations": 0,
             }
 
         for row in app_comm:
-            region = row["region"]
+            region = row["region_name"]
             if region not in data:
                 data[region] = {
                     "total_application_registration": 0,
@@ -784,7 +766,7 @@ class ReportApplicationViolationExeclController(BaseController):
             data[region]["total_application_commissioning"] = row["total_commissioning"]
 
         for row in viol:
-            region = row["region"]
+            region = row["region_name"]
             if region not in data:
                 data[region] = {
                     "total_application_registration": 0,

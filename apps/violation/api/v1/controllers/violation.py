@@ -7,10 +7,11 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationSerializer,
     ViolationUpdateSerializer,
     ViolationRegionCountListSerializer,
+    ViolationTypeCountListSerializer,
 )
 from apps.violation.models import Violation
 from django.utils import timezone
-from django.db.models import Count, F
+from django.db.models import Count, F, Case, When, IntegerField
 from datetime import timedelta
 from urllib.request import Request
 from apps.violation.api.v1.filters.violation_filter import (
@@ -153,9 +154,10 @@ class ViolationRegionCountListController(BaseController):
         return regions
 
     def _execute(self, *args, **kwargs):
-        violations = ViolationRegionFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        ).qs
+        queryset = self.get_queryset()
+        filterset = ViolationRegionFilter(self.request.query_params, queryset=queryset)
+        violations = filterset.qs
+
 
         region_counts = violations.values(
             "facility__city__region__id",
@@ -172,3 +174,64 @@ class ViolationRegionCountListController(BaseController):
         ]
 
         return self.get_response(response, many=True, context={"request": self.request})
+
+
+class ViolationTypeCountListController(BaseController):
+    response_serializer_class = ViolationTypeCountListSerializer
+
+    def _execute(self, *args, **kwargs):
+        response_data = Violation.objects.aggregate(
+            technical_safety=Count(
+                Case(
+                    When(
+                        violation_type="technical_safety",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+            project_compliance=Count(
+                Case(
+                    When(
+                        violation_type="project_compliance",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+            waste_presence=Count(
+                Case(
+                    When(
+                        violation_type="waste_presence",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+            equipment_count=Count(
+                Case(
+                    When(
+                        violation_type="equipment_count",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+            car_wash=Count(
+                Case(
+                    When(
+                        violation_type="car_wash",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+        )
+        return self.get_response_object(
+            response_data, context={"request": self.request}
+        )
