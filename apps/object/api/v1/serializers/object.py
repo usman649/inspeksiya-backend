@@ -370,6 +370,11 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "cameras",
         )
 
+class ApplicationCountSerializer(serializers.Serializer):
+    registration = serializers.IntegerField(required=False)
+    re_registration = serializers.IntegerField(required=False)
+    commissioning = serializers.IntegerField(required=False)
+
 
 class SyncCreateUpdateSerializer(serializers.Serializer):
     shaffof_id = serializers.IntegerField(required=True)

@@ -39,6 +39,7 @@ from apps.object.api.v1.serializers.object import (
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
     FacilityApplicationStatusSerializer,
+    ApplicationCountSerializer
 )
 from apps.object.models import (
     Facility,
@@ -592,26 +593,14 @@ class ApplicationDetailController(BaseController):
 
 
 class ApplicationNewStatusCountListController(BaseController):
-    response_serializer_class = ApplicationNewStatusCountListSerializer
-
     def _execute(self, *args, **kwargs):
         application_type_counts = (
             Facility.objects
             .exclude(facility_application_type=Facility.FacilityApplicationType.FACILITY)
             .values('facility_application_type')
-            .annotate(total=Count('id'))
+            .annotate(total=Count('id')).values_list("facility_application_type", "total")
         )
-
-        response = {
-            "registration": 0,
-            "re_registration": 0,
-            "commissioning": 0,
-        }
-
-        for application_type_count in application_type_counts:
-            response[application_type_count['facility_application_type']] = application_type_count['total']
-
-        return self.get_response_object(response, context={"request": self.request})
+        return Response(data=dict(application_type_counts), status=status.HTTP_200_OK)
 
 class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
