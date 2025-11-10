@@ -182,13 +182,15 @@ class ViolationTypeCountListController(BaseController):
         violation_counts = Violation.objects.values("violation_type").annotate(
             count=Count("id")
         )
-        count_dict = {
-            item["violation_type"]: item["count"] for item in violation_counts
+        response_data = {
+            "technical_safety": 0,
+            "project_compliance": 0,
+            "waste_presence": 0,
+            "equipment_count": 0,
+            "car_wash": 0,
         }
-        response_data = [
-            {"violation_type": label, "count": count_dict.get(value, 0)}
-            for value, label in dict(Violation.ViolationType.choices).items()
-        ]
-        return self.get_response(
-            response_data, many=True, context={"request": self.request}
+        for violation_count in violation_counts:
+            response_data[violation_count["violation_type"]] = violation_count["count"]
+        return self.get_response_object(
+            response_data, context={"request": self.request}
         )
