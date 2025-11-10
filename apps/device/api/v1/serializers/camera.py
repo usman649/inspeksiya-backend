@@ -22,6 +22,9 @@ class CameraResponseSerializer(BaseCameraSerializer):
     facility_name = serializers.CharField(
         source="facility.name", read_only=True, allow_null=True
     )
+    task_id = serializers.CharField(
+        source="facility.task_id", read_only=True, allow_null=True
+    )
     camera_stream_url = serializers.SerializerMethodField()
     camera_stream_token = serializers.SerializerMethodField()
 
@@ -29,6 +32,7 @@ class CameraResponseSerializer(BaseCameraSerializer):
         model = BaseCameraSerializer.Meta.model
         fields = BaseCameraSerializer.Meta.fields + (
             "facility_name",
+            "task_id",
             "verification_code",
             "camera_stream_url",
             "camera_stream_token",
