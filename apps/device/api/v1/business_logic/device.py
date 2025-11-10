@@ -20,15 +20,12 @@ class DeviceBusinessLogic:
         return jsession
 
     @staticmethod
-    def locations_service(jsession, device_nos=None):
-        if device_nos:
-            return_data = (
-                "{}StandardApiAction_vehicleStatus.action" "?jsession={}" "&vehiIdno={}"
-            ).format(os.getenv("BASE_URL", ""), jsession, device_nos)
-        else:
-            return_data = (
-                "{}StandardApiAction_vehicleStatus.action" "?jsession={}"
-            ).format(os.getenv("BASE_URL", ""), jsession)
+    def locations_service(jsession, device_nos):
+        if not device_nos:
+            return []
+        return_data = (
+            "{}StandardApiAction_vehicleStatus.action" "?jsession={}" "&vehiIdno={}"
+        ).format(os.getenv("BASE_URL", ""), jsession, device_nos)
         response = requests.get(url=return_data).json()
         response_data = response.get("infos")
         return response_data
