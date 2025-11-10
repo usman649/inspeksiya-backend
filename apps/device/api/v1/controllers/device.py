@@ -80,9 +80,18 @@ class BodyCameraStatisticsController(BaseController):
 
     def _execute(self, *args, **kwargs):
         jsession = DeviceBusinessLogic.login_service()
-        response_data = DeviceBusinessLogic.locations_service(jsession)
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            device_nos_list = BodyCamera.objects.values_list("device_no", flat=True)
+        else:
+            device_nos_list = BodyCamera.objects.filter(
+                inspector__city__region=user.region
+            ).values_list("device_no", flat=True)
+        device_nos = ",".join(map(str, device_nos_list))
+        response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
         body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
+
         return self.get_response_object(
             obj={
                 "body_camera_quantity": body_camera_quantity,
