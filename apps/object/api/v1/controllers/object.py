@@ -38,8 +38,7 @@ from apps.object.api.v1.serializers.object import (
     FacilityShaffofCreateSerializer,
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
-    FacilityApplicationStatusSerializer,
-    ApplicationCountSerializer
+    FacilityApplicationStatusSerializer
 )
 from apps.object.models import (
     Facility,
