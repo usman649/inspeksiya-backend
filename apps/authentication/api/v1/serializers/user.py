@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from apps.core.exceptions import ValidationError
 from apps.authentication.models import User, UserAdditionalInformation
+from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
 
@@ -153,6 +154,7 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
 
 class UserGetSerializer(serializers.ModelSerializer):
     inspector_body_cam = BodyCameraListSerializer(read_only=True)
+    inspector_tablet = TabletListSerializer(read_only=True)
     additional_info = UserAdditionalInformationSerializer(read_only=True)
     region_name = serializers.SerializerMethodField()
     city_name = serializers.SerializerMethodField()
@@ -172,6 +174,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "city",
             "is_active",
             "additional_info",
+            "inspector_tablet",
         )
 
     def get_region_name(self, obj):

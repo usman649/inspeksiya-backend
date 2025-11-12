@@ -16,7 +16,7 @@ from apps.object.models import (
     FacilitySupervisors,
 )
 from apps.core.models import Event
-from apps.device.models import BodyCamera, Camera
+from apps.device.models import BodyCamera, Camera, Tablet
 from apps.violation.models import Violation
 
 
@@ -178,3 +178,10 @@ class EventAdmin(admin.ModelAdmin):
     search_fields = ["title", "date"]
     list_filter = ["date", "created_at"]
     raw_id_fields = ["owner", "participants"]
+
+
+@admin.register(Tablet)
+class TabletAdmin(admin.ModelAdmin):
+    list_display = ["id", "inspector", "name", "device_no", "tablet_type"]
+    list_filter = ["created_at", "tablet_type", "inspector"]
+    search_fields = ["name", "device_no", "inspector"]

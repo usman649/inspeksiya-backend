@@ -38,3 +38,19 @@ class Camera(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
+
+
+class Tablet(CreatedUpdatedAbstractModel):
+    class TabletType(models.TextChoices):
+        BC = "bc", _("Bc")
+
+    name = models.CharField(max_length=255)
+    inspector = models.OneToOneField(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="inspector_tablet",
+    )
+    device_no = models.PositiveIntegerField()
+    given_at = models.DateField(blank=True, null=True)
+    tablet_type = models.CharField(choices=TabletType.choices, default=TabletType.BC)
