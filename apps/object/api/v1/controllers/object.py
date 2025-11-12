@@ -590,16 +590,29 @@ class ApplicationDetailController(BaseController):
             obj=self.application_obj, context={"request": self.request}
         )
 
-
 class ApplicationNewStatusCountListController(BaseController):
+    def get_queryset(self):
+        user = self.request.user
+        qs = Facility.objects.exclude(
+            facility_application_type=Facility.FacilityApplicationType.FACILITY
+        ).select_related("city", "city__region", "inspector")
+
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            qs = qs.filter(city__region=user.region)
+
+        return qs
+
     def _execute(self, *args, **kwargs):
+        qs = self.get_queryset()
         application_type_counts = (
-            Facility.objects
-            .exclude(facility_application_type=Facility.FacilityApplicationType.FACILITY)
-            .values('facility_application_type')
-            .annotate(total=Count('id')).values_list("facility_application_type", "total")
+            qs.values("facility_application_type")
+              .annotate(total=Count("id"))
+              .values_list("facility_application_type", "total")
         )
-        return Response(data=dict(application_type_counts), status=status.HTTP_200_OK)
+        return Response(dict(application_type_counts), status=status.HTTP_200_OK)
 
 class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
