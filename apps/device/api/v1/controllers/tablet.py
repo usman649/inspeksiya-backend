@@ -17,7 +17,7 @@ class TabletCreateUpdateController(BaseController):
         )
         serializer.is_valid(raise_exception=True)
 
-        instance, _ = Tablet.objects.update_or_create(
+        instance, created = Tablet.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
             defaults={
                 "name": serializer.validated_data.get("name"),
@@ -29,5 +29,5 @@ class TabletCreateUpdateController(BaseController):
         return self.get_response_object(
             instance,
             context={"request": self.request},
-            status_code=status.HTTP_200_OK,
+            status_code=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
