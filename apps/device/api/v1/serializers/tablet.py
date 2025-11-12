@@ -17,6 +17,6 @@ class TabletCreateUpdateSerializer(serializers.Serializer):
     name = serializers.CharField()
     device_no = serializers.IntegerField()
     tablet_type = serializers.ChoiceField(
-        choices=Tablet.TabletType.choices, default=Tablet.TabletType.BC
+        choices=Tablet.TabletType.choices, default=Tablet.TabletType.SAMSUNG
     )
     given_at = serializers.DateField()
