@@ -180,7 +180,27 @@ class ViolationTypeCountListController(BaseController):
     response_serializer_class = ViolationTypeCountListSerializer
 
     def _execute(self, *args, **kwargs):
-        response_data = Violation.objects.aggregate(
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            queryset = Violation.objects.select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        else:
+            queryset = Violation.objects.filter(
+                facility__city__region=user.region
+            ).select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        response_data = queryset.aggregate(
             technical_safety=Count(
                 Case(
                     When(
