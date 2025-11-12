@@ -36,4 +36,9 @@ urlpatterns = [
         views.CameraUpdateDetailAPIView.as_view(),
         name="camera-update-detail",
     ),
+    path(
+        "tablet/",
+        views.TabletCreateUpdateAPIView.as_view(),
+        name="tablet-create",
+    ),
 ]

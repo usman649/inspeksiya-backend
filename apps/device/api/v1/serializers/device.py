@@ -91,7 +91,8 @@ class BodyCameraCreateUpdateSerializer(serializers.Serializer):
     )
     device_no = serializers.IntegerField()
     body_camera_type = serializers.ChoiceField(
-        choices=BodyCamera.BodyCameraType.choices, default=BodyCamera.BodyCameraType.BC
+        choices=BodyCamera.BodyCameraType.choices,
+        default=BodyCamera.BodyCameraType.BC01,
     )
     given_at = serializers.DateField()
 
