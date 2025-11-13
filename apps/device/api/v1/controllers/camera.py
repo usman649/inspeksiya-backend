@@ -39,7 +39,7 @@ class CameraCreateListController(BaseCRUDController):
         return self.get_paginated_response(cameras, context={"request": self.request})
 
 
-class CameraUpdateDetailController(BaseCRUDController):
+class CameraUpdateDetailDeleteController(BaseCRUDController):
     response_serializer_class = CameraResponseSerializer
     serializer_class = CameraCreateUpdateSerializer
 
@@ -58,4 +58,10 @@ class CameraUpdateDetailController(BaseCRUDController):
     def get(self, *args, **kwargs) -> Response:
         return self.get_response_object(
             self.camera_obj, context={"request": self.request}
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        self.camera_obj.delete()
+        return self.get_response_object(
+            context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )

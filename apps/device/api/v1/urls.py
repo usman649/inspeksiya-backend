@@ -33,8 +33,8 @@ urlpatterns = [
     path("cameras/", views.CameraCreateListAPIView.as_view(), name="camera-creat-list"),
     path(
         "cameras/<int:id>/",
-        views.CameraUpdateDetailAPIView.as_view(),
-        name="camera-update-detail",
+        views.CameraUpdateDetailDeleteAPIView.as_view(),
+        name="camera-update-detail-delete",
     ),
     path(
         "tablet/",
