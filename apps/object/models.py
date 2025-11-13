@@ -81,6 +81,7 @@ class Facility(CreatedUpdatedAbstractModel):
     shaffof_id = models.IntegerField(blank=True, null=True)
     task_id = models.IntegerField(blank=True, null=True)
     name = models.CharField(max_length=255, blank=True, null=True)
+    start_time = models.TimeField(null=True, blank=True)
     object_name = models.CharField(blank=True, null=True)
     payment_deadline = models.DateTimeField(blank=True, null=True)
     deadline = models.DateTimeField(blank=True, null=True)

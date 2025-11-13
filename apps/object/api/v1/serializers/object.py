@@ -453,3 +453,31 @@ class ReportApplicationViolationExeclSerializer(serializers.Serializer):
 
 class ConclutionInspectorExcelSerializer(serializers.Serializer):
     file = serializers.FileField()
+
+
+class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
+    facility_application_status = FacilityApplicationStatusSerializer(
+        read_only=True, many=True
+    )
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "facility_application_type",
+            "facility_application_status",
+            "start_time",
+            "created_at",
+        )
+
+
+class ApplicationCalendarListSerializer(serializers.ModelSerializer):
+    registration = serializers.IntegerField()
+    re_registration = serializers.IntegerField()
+    commissioning = serializers.IntegerField()
+    application = ApplicationCalendarDetailSerializer(source="*", read_only=True)
+
+    class Meta:
+        model = Facility
+        fields = ("registration", "re_registration", "commissioning", "application")

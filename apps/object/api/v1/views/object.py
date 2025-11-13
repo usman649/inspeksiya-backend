@@ -25,6 +25,7 @@ from apps.object.api.v1.controllers.object import (
     ApplicationRegionCountListController,
     ReportApplicationViolationExeclController,
     ConclutionInspectorCountExcelController,
+    ApplicationCalendarListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -526,3 +527,34 @@ class ConclutionInspectorCountExcelAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ConclutionInspectorCountExcelController(request=request).execute()
+
+
+class ApplicationCalendarListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = Facility
+
+    @auto_schema(
+        controller_map={200: ApplicationCalendarListController},
+        tags=["Applications"],
+        operation_description="Application calendar list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created from this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-30T00:00:00+05:00",
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created up to this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-31T23:59:59+05:00",
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationCalendarListController(request=request).execute()
