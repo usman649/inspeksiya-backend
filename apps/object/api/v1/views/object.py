@@ -461,6 +461,12 @@ class ConclutionInspectorCountListAPIView(APIView):
                 format=openapi.FORMAT_DATETIME,
                 example="2025-10-31T23:59:59+05:00",
             ),
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="filter inspector id",
+                type=openapi.TYPE_STRING,
+            )
         ],
     )
     def get(self, request, *args, **kwargs):
