@@ -96,4 +96,9 @@ urlpatterns = [
         views.ConclutionInspectorCountExcelAPIView.as_view(),
         name="report-conclution-inspector",
     ),
+    path(
+        "applications-calendar/",
+        views.ApplicationCalendarListAPIView.as_view(),
+        name="applications-calendar-list",
+    ),
 ]

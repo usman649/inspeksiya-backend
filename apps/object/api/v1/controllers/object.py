@@ -10,6 +10,7 @@ from apps.object.api.v1.filters.object_filter import (
     ApplicationTypeFilter,
     ConclutionInspectorFilter,
     ApplicationRegionFilter,
+    ApplicationCalendarFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -30,7 +31,6 @@ from apps.object.api.v1.serializers.object import (
     ConclutionUpdateSerializer,
     ConclutionShaffofFinishedSerializer,
     ConclutionInspectorCountSerializer,
-    ApplicationNewStatusCountListSerializer,
     ApplicationRegionCountListSerializer,
     ReportApplicationViolationExeclSerializer,
     ConclutionInspectorExcelSerializer,
@@ -39,7 +39,8 @@ from apps.object.api.v1.serializers.object import (
     FacilityShaffofCreateSerializer,
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
-    FacilityApplicationStatusSerializer
+    FacilityApplicationStatusSerializer,
+    ApplicationCalendarListSerializer,
 )
 from apps.object.models import (
     Facility,
@@ -51,7 +52,7 @@ from apps.object.models import (
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
-from django.db.models import Count, Sum, F
+from django.db.models import Count, Sum, F, Q
 from apps.core.exceptions import ConclutionEndedAtTimeException
 from datetime import datetime
 import csv
@@ -591,6 +592,7 @@ class ApplicationDetailController(BaseController):
             obj=self.application_obj, context={"request": self.request}
         )
 
+
 class ApplicationNewStatusCountListController(BaseController):
     def get_queryset(self):
         user = self.request.user
@@ -610,10 +612,11 @@ class ApplicationNewStatusCountListController(BaseController):
         qs = self.get_queryset()
         application_type_counts = (
             qs.values("facility_application_type")
-              .annotate(total=Count("id"))
-              .values_list("facility_application_type", "total")
+            .annotate(total=Count("id"))
+            .values_list("facility_application_type", "total")
         )
         return Response(dict(application_type_counts), status=status.HTTP_200_OK)
+
 
 class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
@@ -883,3 +886,49 @@ class ConclutionInspectorCountExcelController(BaseController):
         )
 
         return response
+
+
+class ApplicationCalendarListController(BaseController):
+    response_serializer_class = ApplicationCalendarListSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Facility.objects.exclude(
+                facility_application_type="facility"
+            ).filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
+        return (
+            Facility.objects.filter(region=user.region)
+            .exclude(facility_application_type="facility")
+            .filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
+        )
+
+    def _execute(self, *args, **kwargs):
+        applications = ApplicationCalendarFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+        applications = applications.annotate(
+            registration=Count(
+                "id", filter=Q(facility_application_type="registration")
+            ),
+            re_registration=Count(
+                "id", filter=Q(facility_application_type="re_registration")
+            ),
+            commissioning=Count(
+                "id", filter=Q(facility_application_type="commissioning")
+            ),
+        )
+        return self.get_response(
+            applications, many=True, context={"request": self.request}
+        )
