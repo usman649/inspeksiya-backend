@@ -642,21 +642,6 @@ class ConclutionInspectorCountListController(BaseController):
         )
 
     def _execute(self, *args, **kwargs):
-        inspector_id = self.request.query_params.get("inspector")
-
-        if inspector_id:
-            inspector = get_object_or_404(
-                User, id=inspector_id, role=User.UserRoles.INSPECTOR
-            )
-            data = {
-                "inspector_pk": inspector.id,
-                "full_name": inspector.full_name,
-                "phone_number": inspector.phone_number,
-                "region": inspector.city.region.name,
-                "count": Conclution.objects.filter(inspector=inspector).count(),
-            }
-            return self.get_paginated_response([data], context={"request": self.request})
-
         conclutions = ConclutionInspectorFilter(
             self.request.query_params, queryset=self.get_queryset()
         ).qs

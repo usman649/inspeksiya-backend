@@ -42,6 +42,8 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
 
 class ConclutionInspectorFilter(django_filters.FilterSet):
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
+
     search = django_filters.CharFilter(
         field_name="inspector__full_name", lookup_expr="icontains"
     )
@@ -56,7 +58,7 @@ class ConclutionInspectorFilter(django_filters.FilterSet):
 
     class Meta:
         model = Conclution
-        fields = ["search", "start_date", "end_date"]
+        fields = ["search", "start_date", "end_date", "inspector"]
 
 
 class ApplicationRegionFilter(django_filters.FilterSet):
