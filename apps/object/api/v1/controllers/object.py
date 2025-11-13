@@ -47,6 +47,7 @@ from apps.object.models import (
     FacilityFile,
     Region,
     Conclution,
+    FacilityApplicationStatus,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -895,9 +896,21 @@ class ApplicationCalendarListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            return Facility.objects.exclude(facility_application_type="facility")
-        return Facility.objects.filter(region=user.region).exclude(
-            facility_application_type="facility"
+            return Facility.objects.exclude(
+                facility_application_type="facility"
+            ).filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
+        return (
+            Facility.objects.filter(region=user.region)
+            .exclude(facility_application_type="facility")
+            .filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
         )
 
     def _execute(self, *args, **kwargs):

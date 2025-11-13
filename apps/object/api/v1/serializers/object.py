@@ -459,6 +459,7 @@ class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
     facility_application_status = FacilityApplicationStatusSerializer(
         read_only=True, many=True
     )
+    start_time = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -467,9 +468,14 @@ class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
             "name",
             "facility_application_type",
             "facility_application_status",
-            "start_time",
             "created_at",
+            "start_time",
         )
+
+    def get_start_time(self, obj):
+        if obj.created_at:
+            return obj.created_at.time().isoformat()
+        return None
 
 
 class ApplicationCalendarListSerializer(serializers.ModelSerializer):
