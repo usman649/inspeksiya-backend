@@ -19,6 +19,7 @@ class Violation(CreatedUpdatedAbstractModel):
         WASTE_PRESENCE = "waste_presence", "Musr bor yo'qligi"
         EQUIPMENT_COUNT = "equipment_count", "Texnikalar sanog'i"
         CAR_WASH = "car_wash", "Avtomoyka tashkil etilganligi"
+        ACTION_DETECTED = "action_detected", "Harakat aniqlangan"
 
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="facility_violation"
