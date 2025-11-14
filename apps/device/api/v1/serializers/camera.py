@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.device.models import Camera
+from apps.device.models import Camera, Image
 from django.conf import settings
 from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 
@@ -43,3 +43,9 @@ class CameraResponseSerializer(BaseCameraSerializer):
 
     def get_camera_stream_url(self, attr):
         return settings.CAMERA_BASE_URL
+
+
+class ImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Image
+        fields = ("id", "image", "camera")
