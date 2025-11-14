@@ -46,3 +46,33 @@ class Violation(CreatedUpdatedAbstractModel):
 
     class Meta:
         ordering = ("-created_at",)
+
+
+class OperatorViolation(CreatedUpdatedAbstractModel):
+    class OperatorViolationType(models.TextChoices):
+        NEW = "new", _("New")
+
+    facility = models.ForeignKey(
+        "object.Facility",
+        on_delete=models.CASCADE,
+        related_name="facility_operator_violation",
+    )
+    inspector = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="inspector_operator_violation",
+    )
+    operator_violation_type = models.CharField(
+        choices=OperatorViolationType.choices,
+        default=OperatorViolationType.NEW,
+        max_length=50,
+    )
+    description = models.TextField()
+    files = models.FileField(upload_to="operator_violation/video")
+
+    def __str__(self):
+        return str(self.id)
+
+    class Meta:
+        ordering = ("-created_at",)

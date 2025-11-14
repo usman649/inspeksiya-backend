@@ -17,7 +17,7 @@ from apps.object.models import (
 )
 from apps.core.models import Event
 from apps.device.models import BodyCamera, Camera, Tablet
-from apps.violation.models import Violation
+from apps.violation.models import Violation, OperatorViolation
 
 
 @admin.register(Conclution)
@@ -185,3 +185,13 @@ class TabletAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "name", "device_no", "tablet_type"]
     list_filter = ["created_at", "tablet_type", "inspector"]
     search_fields = ["name", "device_no", "inspector"]
+
+
+@admin.register(OperatorViolation)
+class OperatorViolationAdmin(admin.ModelAdmin):
+    list_display = ["id", "inspector", "facility", "operator_violation_type"]
+    list_filter = ["operator_violation_type"]
+    search_fields = [
+        "inspector__full_name",
+        "facility__name",
+    ]
