@@ -158,7 +158,6 @@ class ViolationRegionCountListController(BaseController):
         filterset = ViolationRegionFilter(self.request.query_params, queryset=queryset)
         violations = filterset.qs
 
-
         region_counts = violations.values(
             "facility__city__region__id",
             region=F("facility__city__region__name"),
@@ -245,6 +244,16 @@ class ViolationTypeCountListController(BaseController):
                 Case(
                     When(
                         violation_type="car_wash",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+            action_detected=Count(
+                Case(
+                    When(
+                        violation_type="action_detected",
                         violation_status=Violation.ViolationStatus.NEW,
                         then=1,
                     ),
