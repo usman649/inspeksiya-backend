@@ -1,4 +1,3 @@
-from drf_yasg import openapi
 from rest_framework.views import APIView
 from apps.core.swagger import auto_schema
 from apps.core.permissions import IsOperatorPermission

@@ -1,6 +1,5 @@
 from urllib.request import Request
 
-from django.db.models import Prefetch
 from rest_framework import status
 from rest_framework.response import Response
 
