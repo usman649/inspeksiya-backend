@@ -41,9 +41,4 @@ urlpatterns = [
         views.TabletCreateUpdateAPIView.as_view(),
         name="tablet-create",
     ),
-    path(
-        "images/",
-        views.ImageListAPIView.as_view(),
-        name="image-list",
-    ),
 ]

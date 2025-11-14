@@ -5,7 +5,7 @@ from apps.core.permissions import IsOperatorPermission
 from apps.core.core import APIViewObject
 from apps.device.api.v1.controllers.camera import (
     CameraCreateListController,
-    CameraUpdateDetailDeleteController, ImageListController,
+    CameraUpdateDetailDeleteController,
 )
 from apps.device.models import Camera
 
@@ -64,22 +64,3 @@ class CameraUpdateDetailDeleteAPIView(APIViewObject):
         return CameraUpdateDetailDeleteController(
             request=request, camera_obj=self.get_object()
         ).execute()
-
-class ImageListAPIView(APIView):
-    @auto_schema(
-        controller_map={200: ImageListController},
-        tags=["Camera"],
-        operation_description="Image list",
-            manual_parameters=[
-                openapi.Parameter(
-                    name="camera_id",
-                    in_=openapi.IN_QUERY,
-                    description="Camera ID",
-                    type=openapi.TYPE_INTEGER,
-
-                ),
-            ]
-    )
-
-    def get(self, request, *args, **kwargs):
-        return ImageListController(request=request).execute()

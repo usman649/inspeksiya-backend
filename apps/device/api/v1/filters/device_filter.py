@@ -9,11 +9,3 @@ class CameraMapFilter(django_filters.FilterSet):
     class Meta:
         model = Camera
         fields = ["region"]
-
-
-class ImageCameraFilter(django_filters.FilterSet):
-    camera_id = django_filters.NumberFilter(field_name="camera__id")
-
-    class Meta:
-        model = Camera
-        fields = ["camera_id"]

@@ -71,7 +71,7 @@ class Tablet(CreatedUpdatedAbstractModel):
 
 class Image(CreatedUpdatedAbstractModel):
     camera = models.ForeignKey("Camera", null=True, blank=True, on_delete=models.CASCADE, related_name="camera_images")
-    image = models.ImageField(upload_to="camera_images/")
+    image = models.FileField(upload_to="camera_images/")
 
     def __str__(self):
         return f"Image {self.id}"

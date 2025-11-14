@@ -5,14 +5,12 @@ from rest_framework import status
 from rest_framework.response import Response
 
 from apps.authentication.models import User
-from apps.core.controllers import BaseCRUDController, BaseController
+from apps.core.controllers import BaseCRUDController
 from apps.device.api.v1.serializers.camera import (
     CameraResponseSerializer,
-    CameraCreateUpdateSerializer, ImageSerializer,
+    CameraCreateUpdateSerializer,
 )
-from apps.device.models import Camera, Image
-from apps.device.api.v1.filters.device_filter import ImageCameraFilter
-
+from apps.device.models import Camera
 
 class CameraCreateListController(BaseCRUDController):
     response_serializer_class = CameraResponseSerializer
@@ -67,20 +65,6 @@ class CameraUpdateDetailDeleteController(BaseCRUDController):
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
-
-
-class ImageListController(BaseController):
-    response_serializer_class = ImageSerializer
-
-    def get_queryset(self):
-        images = Image.objects.all()
-        return images
-
-    def _execute(self, *args, **kwargs):
-        images = ImageCameraFilter(
-            self.request.query_params, queryset=self.get_queryset()
-        ).qs
-        return self.get_paginated_response(images, context={"request": self.request})
 
 
 
