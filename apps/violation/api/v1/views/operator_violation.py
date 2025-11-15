@@ -61,7 +61,7 @@ class OperatorViolationListAPIView(APIView):
                 name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archived operator violations",
-                type=openapi.TYPE_BOOLEAN,
+                type=openapi.TYPE_STRING,
             ),
         ],
     )
