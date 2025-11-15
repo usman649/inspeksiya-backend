@@ -69,6 +69,51 @@ class ConclutionListAPIView(APIView):
         controller_map={200: ConclutionCreateListController},
         tags=["Conclution"],
         operation_description="Conclutions list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Conclution search by "
+                "inspector full name, compliance full name or facility name",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="compliance",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by compliance ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by facility ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by start date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by end date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+        ],
     )
     def get(self, request, *args, **kwargs):
         return ConclutionCreateListController(request=request).execute()
