@@ -64,7 +64,7 @@ class BodyCameraSerializer(serializers.ModelSerializer):
     latitude = serializers.CharField(source="mlat")
     longitude = serializers.CharField(source="mlng")
     owner_name = serializers.CharField(source="abbr")
-    inspector = InspectorSerializer()
+    inspector = InspectorSerializer(read_only=True)
     inspector_fullname = serializers.CharField(
         source="inspector.full_name", read_only=True
     )
