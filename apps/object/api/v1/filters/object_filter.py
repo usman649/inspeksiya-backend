@@ -18,10 +18,11 @@ class FacilityFilter(django_filters.FilterSet):
         method="get_facility_type",
         label="Facility status",
     )
+    task_id = django_filters.NumberFilter(field_name="task_id", lookup_expr="icontains")
 
     class Meta:
         model = Facility
-        fields = ["inspector", "region", "city", "name"]
+        fields = ["inspector", "region", "city", "name", "task_id"]
 
     def get_facility_type(self, queryset, name, value):
         return queryset.filter(facility_status__status=value).prefetch_related(
@@ -43,10 +44,14 @@ class ApplicationTypeFilter(django_filters.FilterSet):
         method="get_application_type",
         label="Facility application status",
     )
+    region = django_filters.NumberFilter(field_name="region__id")
+    city = django_filters.NumberFilter(field_name="city__id")
+    name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
+    task_id = django_filters.NumberFilter(field_name="task_id", lookup_expr="icontains")
 
     class Meta:
         model = Facility
-        fields = []
+        fields = ["task_id", "region", "city", "name"]
 
     def get_application_type(self, queryset, name, value):
         return queryset.filter(

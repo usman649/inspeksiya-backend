@@ -129,6 +129,12 @@ class FacilityListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
+                name="task_id",
+                in_=openapi.IN_QUERY,
+                description="Filter by Task ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="region",
                 in_=openapi.IN_QUERY,
                 description="Filter by region ID",
@@ -391,6 +397,30 @@ class ApplicationListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
+                name="task_id",
+                in_=openapi.IN_QUERY,
+                description="Filter by Task ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Filter by city ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="name",
+                in_=openapi.IN_QUERY,
+                description="Filter by name",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
                 name="is_archive",
                 in_=openapi.IN_QUERY,
                 description="Archive applications",
@@ -467,7 +497,7 @@ class ConclutionInspectorCountListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="filter inspector id",
                 type=openapi.TYPE_STRING,
-            )
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
