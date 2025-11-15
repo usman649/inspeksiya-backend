@@ -5,6 +5,9 @@ from apps.violation.api.v1.serializers.operator_violation import (
     OperatorViolationListSerializer,
     OperatorViolationCreateSerializer,
 )
+from apps.violation.api.v1.filters.operator_violation_filter import (
+    OperatorViolationFilter,
+)
 
 from rest_framework import status
 
@@ -30,8 +33,11 @@ class OperatorViolationListController(BaseController):
         )
 
     def _execute(self, *args, **kwargs):
+        operator_violations = OperatorViolationFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(
-            self.get_queryset(), context={"request": self.request}
+            operator_violations, context={"request": self.request}
         )
 
 

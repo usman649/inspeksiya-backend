@@ -51,7 +51,15 @@ class Violation(CreatedUpdatedAbstractModel):
 
 class OperatorViolation(CreatedUpdatedAbstractModel):
     class OperatorViolationType(models.TextChoices):
-        NEW = "new", _("New")
+        TECHNICAL_SAFETY = "technical_safety", "Texnika Xavfsizligi (kaska + jilet)"
+        PROJECT_COMPLIANCE = (
+            "project_compliance",
+            "Loyiha hujjatlariga moslik (necha qavatligi, balkon)",
+        )
+        WASTE_PRESENCE = "waste_presence", "Musr bor yo'qligi"
+        EQUIPMENT_COUNT = "equipment_count", "Texnikalar sanog'i"
+        CAR_WASH = "car_wash", "Avtomoyka tashkil etilganligi"
+        ACTION_DETECTED = "action_detected", "Harakat aniqlangan"
 
     facility = models.ForeignKey(
         "object.Facility",
@@ -66,11 +74,11 @@ class OperatorViolation(CreatedUpdatedAbstractModel):
     )
     operator_violation_type = models.CharField(
         choices=OperatorViolationType.choices,
-        default=OperatorViolationType.NEW,
-        max_length=50,
+        default=OperatorViolationType.TECHNICAL_SAFETY,
+        max_length=100,
     )
-    description = models.TextField()
-    files = models.FileField(upload_to="operator_violation/video")
+    description = models.TextField(null=True, blank=True)
+    files = models.FileField(upload_to="operator_violation/video/")
 
     def __str__(self):
         return str(self.id)

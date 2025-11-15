@@ -7,6 +7,7 @@ from apps.violation.api.v1.controllers.operator_violation import (
     OperatorViolationListController,
     OperatorViolationCreateController,
 )
+from drf_yasg import openapi
 
 
 class OperatorViolationListAPIView(APIView):
@@ -17,6 +18,38 @@ class OperatorViolationListAPIView(APIView):
         controller_map={200: OperatorViolationListController},
         tags=["Operator-violations"],
         operation_description="Operator violation list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Search by task_id",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Filter by facility ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="operator_violation_type",
+                in_=openapi.IN_QUERY,
+                description="Filter by violation type",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+        ],
     )
     def get(self, request, *args, **kwargs):
         return OperatorViolationListController(request=request).execute()
