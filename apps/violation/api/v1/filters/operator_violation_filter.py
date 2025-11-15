@@ -15,6 +15,7 @@ class OperatorViolationFilter(django_filters.FilterSet):
         choices=OperatorViolation.OperatorViolationStatus.choices,
     )
     region = django_filters.NumberFilter(field_name="facility__region__id")
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
 
     class Meta:
         model = OperatorViolation
@@ -24,3 +25,15 @@ class OperatorViolationFilter(django_filters.FilterSet):
             "operator_violation_type",
             "region",
         ]
+
+    def filter_archived(self, queryset, name, value):
+        truth = {"1", "true", "True", 1, True}
+        if value in truth:
+            return queryset.filter(
+                operator_violation_status__in=[
+                    OperatorViolation.OperatorViolationStatus.IN_PROCESS,
+                    OperatorViolation.OperatorViolationStatus.CANCELED,
+                    OperatorViolation.OperatorViolationStatus.RESOLVED,
+                ]
+            )
+        return queryset
