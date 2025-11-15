@@ -7,7 +7,7 @@ from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 class BaseCameraSerializer(serializers.ModelSerializer):
     class Meta:
         model = Camera
-        fields = ("id", "name", "facility", "device_no")
+        fields = ("id", "name", "facility", "device_no", "camera_type")
 
 
 class CameraCreateUpdateSerializer(BaseCameraSerializer):
@@ -43,7 +43,7 @@ class CameraResponseSerializer(BaseCameraSerializer):
             "verification_code",
             "camera_stream_url",
             "camera_stream_token",
-            "camera_images"
+            "camera_images",
         )
 
     def get_camera_stream_token(self, attr):
