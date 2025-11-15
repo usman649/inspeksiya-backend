@@ -62,11 +62,22 @@ class BodyCameraUpdateCreateController(BaseController):
 class CameraStatisticsController(BaseController):
 
     def _execute(self, *args, **kwargs):
-        cameras_stats = dict(
-            Camera.objects.values("camera_type")
-            .annotate(total=Count("id"))
-            .values_list("camera_type", "total")
-        )
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            cameras = (
+                Camera.objects.values("camera_type")
+                .annotate(total=Count("id"))
+                .values_list("camera_type", "total")
+            )
+        else:
+            cameras = (
+                Camera.objects.filter(facility__region=user.region)
+                .values("camera_type")
+                .annotate(total=Count("id"))
+                .values_list("camera_type", "total")
+            )
+
+        cameras_stats = dict(cameras)
 
         return Response(
             data={
