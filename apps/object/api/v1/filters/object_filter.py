@@ -6,28 +6,32 @@ from apps.object.models import (
     FacilityApplicationStatus,
 )
 from datetime import datetime, time
+from django.db.models import Q
 
 
 class FacilityFilter(django_filters.FilterSet):
     inspector = django_filters.NumberFilter(field_name="inspector__id")
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
-    name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
     facility_status = django_filters.ChoiceFilter(
         choices=FacilityStatus.FacilityStatusType.choices,
         method="get_facility_type",
         label="Facility status",
     )
-    task_id = django_filters.NumberFilter(field_name="task_id", lookup_expr="icontains")
+    search = django_filters.CharFilter(method="search_filter")
 
     class Meta:
         model = Facility
-        fields = ["inspector", "region", "city", "name", "task_id"]
+        fields = ["inspector", "region", "city"]
 
     def get_facility_type(self, queryset, name, value):
         return queryset.filter(facility_status__status=value).prefetch_related(
             "facility_status"
         )
+
+    def search_filter(self, queryset, name, value):
+        filters = Q(name__icontains=value) | Q(task_id__icontains=value)
+        return queryset.filter(filters)
 
 
 class FacilityMapFilter(django_filters.FilterSet):
@@ -50,17 +54,20 @@ class ApplicationTypeFilter(django_filters.FilterSet):
     )
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
-    name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
-    task_id = django_filters.NumberFilter(field_name="task_id", lookup_expr="icontains")
+    search = django_filters.CharFilter(method="search_filter")
 
     class Meta:
         model = Facility
-        fields = ["task_id", "region", "city", "name", "facility_application_type"]
+        fields = ["region", "city", "facility_application_type"]
 
     def get_application_status(self, queryset, name, value):
         return queryset.filter(
             facility_application_status__status=value
         ).prefetch_related("facility_application_status")
+
+    def search_filter(self, queryset, name, value):
+        filters = Q(object_name__icontains=value) | Q(task_id__icontains=value)
+        return queryset.filter(filters)
 
 
 class ConclutionInspectorFilter(django_filters.FilterSet):
