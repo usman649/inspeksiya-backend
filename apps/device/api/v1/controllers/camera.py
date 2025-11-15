@@ -11,7 +11,6 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera
 
-
 class CameraCreateListController(BaseCRUDController):
     response_serializer_class = CameraResponseSerializer
     serializer_class = CameraCreateUpdateSerializer
@@ -65,3 +64,6 @@ class CameraUpdateDetailDeleteController(BaseCRUDController):
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
+
+
+

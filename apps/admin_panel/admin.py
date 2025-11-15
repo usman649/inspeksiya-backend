@@ -16,7 +16,7 @@ from apps.object.models import (
     FacilitySupervisors,
 )
 from apps.core.models import Event
-from apps.device.models import BodyCamera, Camera, Tablet
+from apps.device.models import BodyCamera, Camera, Tablet, Image
 from apps.violation.models import Violation, OperatorViolation
 
 
@@ -42,6 +42,9 @@ class BodyCameraAdmin(admin.ModelAdmin):
 class CameraAdmin(admin.ModelAdmin):
     list_display = ["id", "facility", "device_no"]
 
+@admin.register(Image)
+class ImageAdmin(admin.ModelAdmin):
+    list_display = ["id", "image"]
 
 @admin.register(FacilityApplicationStatus)
 class FacilityApplicationStatusAdmin(admin.ModelAdmin):
