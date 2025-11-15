@@ -91,7 +91,7 @@ class BodyCameraStatisticsController(BaseController):
             ).values_list("device_no", flat=True)
         device_nos = ",".join(map(str, device_nos_list))
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
-        body_camera_quantity = BodyCamera.objects.count()
+        body_camera_quantity = len(device_nos_list)
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
 
         return self.get_response_object(
