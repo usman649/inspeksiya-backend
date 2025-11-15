@@ -90,6 +90,9 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
 
 class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
     additional_info = UserAdditionalInformationSerializer(required=False)
+    region_choices = serializers.CharField(
+        source="region.region_choices", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = User
@@ -101,6 +104,7 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
             "role",
             "phone_number",
             "region",
+            "region_choices",
             "city",
             "is_active",
             "additional_info",
@@ -158,6 +162,9 @@ class UserGetSerializer(serializers.ModelSerializer):
     additional_info = UserAdditionalInformationSerializer(read_only=True)
     region_name = serializers.SerializerMethodField()
     city_name = serializers.SerializerMethodField()
+    region_choices = serializers.CharField(
+        source="region.region_choices", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = User
@@ -209,6 +216,9 @@ class UserLoginSerializer(serializers.Serializer):
 class UserShortSerializer(serializers.ModelSerializer):
     region_name = serializers.SerializerMethodField()
     city_name = serializers.SerializerMethodField()
+    region_choices = serializers.CharField(
+        source="region.region_choices", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = User
@@ -220,6 +230,7 @@ class UserShortSerializer(serializers.ModelSerializer):
             "region_name",
             "city_name",
             "region",
+            "region_choices",
             "city",
         )
 
