@@ -9,9 +9,9 @@ class ViolationFilter(django_filters.FilterSet):
         field_name="violation_type", choices=Violation.ViolationType.choices
     )
     violation_status = django_filters.ChoiceFilter(
-        field_name="violation_status", choices=Violation.ViolationType.choices
+        field_name="violation_status", choices=Violation.ViolationStatus.choices
     )
-    region = django_filters.NumberFilter(field_name="facility__city__region__id")
+    region = django_filters.NumberFilter(field_name="facility__region__id")
     city = django_filters.NumberFilter(field_name="facility__city__id")
 
     class Meta:
