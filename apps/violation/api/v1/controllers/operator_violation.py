@@ -44,7 +44,9 @@ class OperatorViolationListController(BaseController):
                     OperatorViolation.OperatorViolationStatus.RESOLVED,
                 ]
             )
-        return operator_violations
+        return operator_violations.filter(
+            operator_violation_status=OperatorViolation.OperatorViolationStatus.NEW
+        )
 
     def _execute(self, *args, **kwargs):
         operator_violations = OperatorViolationFilter(
