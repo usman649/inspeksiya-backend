@@ -150,13 +150,22 @@ class ObjectsQuantityController(BaseController):
     response_serializer_class = ObjectStatisticsSerializer
 
     def _execute(self, *args, **kwargs):
-        total_objects = (
-            Region.objects.annotate(
-                facility_quantity=Count("facilities_region", distinct=True)
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            total_objects = (
+                Region.objects.annotate(
+                    facility_quantity=Count("facilities_region", distinct=True)
+                )
+                .values("name", "region_choices", "facility_quantity")
+                .prefetch_related("facilities_region")
             )
-            .values("name", "region_choices", "facility_quantity")
-            .prefetch_related("facilities_region")
-        )
+        else:
+            total_objects = (
+                Region.objects.filter(id=user.region.id)
+                .annotate(facility_quantity=Count("facilities_region", distinct=True))
+                .values("name", "region_choices", "facility_quantity")
+                .prefetch_related("facilities_region")
+            )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
         facility_with_camera = Facility.objects.filter(cameras__isnull=False).count()
