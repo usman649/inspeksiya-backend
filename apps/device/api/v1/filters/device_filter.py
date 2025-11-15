@@ -22,7 +22,7 @@ class CameraFilter(django_filters.FilterSet):
     device_no = django_filters.CharFilter(
         field_name="device_no", lookup_expr="icontains"
     )
-    region = django_filters.NumberFilter(field_name="facility__region")
+    region = django_filters.NumberFilter(field_name="facility__region__id")
     facility_id = django_filters.NumberFilter(field_name="facility__id")
 
     class Meta:
