@@ -214,6 +214,6 @@ CELERY_BEAT_SCHEDULE = {
     },
     "create-daily-camera-snapshots-10:00": {
         "task": "apps.device.api.v1.business_logic.camera_service.create_daily_camera_snapshots",
-        "schedule": crontab(hour=10, minute=0),
+        "schedule": crontab(hour=21, minute=7),
     },
 }
