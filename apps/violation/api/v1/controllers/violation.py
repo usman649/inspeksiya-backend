@@ -133,9 +133,7 @@ class ViolationRegionCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Violation.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Violation.objects.filter(facility__region=user.region).select_related(
             "facility",
             "inspector",
             "facility__city",

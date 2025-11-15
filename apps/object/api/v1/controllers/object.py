@@ -652,9 +652,7 @@ class ConclutionInspectorCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
@@ -857,9 +855,7 @@ class ConclutionInspectorCountExcelController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
