@@ -178,6 +178,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "region_name",
             "city_name",
             "region",
+            "region_choices",
             "city",
             "is_active",
             "additional_info",
