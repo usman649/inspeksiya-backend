@@ -38,7 +38,6 @@ class Camera(CreatedUpdatedAbstractModel):
     devic_token = models.CharField(max_length=255, null=True, blank=True)
     is_active = models.BooleanField(default=True)
 
-
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
 
@@ -69,8 +68,15 @@ class Tablet(CreatedUpdatedAbstractModel):
         choices=TabletType.choices, default=TabletType.SAMSUNG
     )
 
+
 class Image(CreatedUpdatedAbstractModel):
-    camera = models.ForeignKey("Camera", null=True, blank=True, on_delete=models.CASCADE, related_name="camera_images")
+    camera = models.ForeignKey(
+        "device.Camera",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="camera_images",
+    )
     image = models.FileField(upload_to="camera_images/")
 
     def __str__(self):
