@@ -213,6 +213,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
     facility_status = FacilityStatusSerializer(many=True, read_only=True)
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -231,6 +232,9 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "location_building",
             "facility_status",
         )
+
+    def get_name(self, obj):
+        return obj.name or obj.object_name
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
@@ -382,6 +386,7 @@ class ApplicationListSerializer(serializers.ModelSerializer):
     facility_application_status = FacilityApplicationStatusSerializer(
         many=True, read_only=True
     )
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -398,6 +403,9 @@ class ApplicationListSerializer(serializers.ModelSerializer):
             "deadline",
             "facility_application_status",
         )
+
+    def get_name(self, obj):
+        return obj.name or obj.object_name
 
 
 class ApplicationDetailSerializer(ApplicationListSerializer):
@@ -464,6 +472,7 @@ class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
         read_only=True, many=True
     )
     start_time = serializers.SerializerMethodField()
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -480,6 +489,9 @@ class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
         if obj.created_at:
             return obj.created_at.time().isoformat()
         return None
+
+    def get_name(self, obj):
+        return obj.name or obj.object_name
 
 
 class ApplicationCalendarListSerializer(serializers.ModelSerializer):
