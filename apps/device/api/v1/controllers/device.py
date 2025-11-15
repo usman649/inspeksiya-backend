@@ -5,7 +5,6 @@ from apps.device.api.v1.serializers import (
     BodyCameraTrackingSerializer,
     BodyCameraTrackingParamsSerializer,
     BodyCameraQuantitySerializer,
-    CameraQuantitySerializer,
     BodyCameraParamSerializer,
     BodyCameraShortSerializer,
 )
@@ -18,6 +17,7 @@ from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
+from django.db.models import Count
 
 
 class BodyCameraDetailController(BaseController):
@@ -60,18 +60,20 @@ class BodyCameraUpdateCreateController(BaseController):
 
 
 class CameraStatisticsController(BaseController):
-    response_serializer_class = CameraQuantitySerializer
 
     def _execute(self, *args, **kwargs):
-        return self.get_response_object(
-            obj={
+        cameras_stats = dict(
+            Camera.objects.values("camera_type")
+            .annotate(total=Count("id"))
+            .values_list("camera_type", "total")
+        )
+
+        return Response(
+            data={
                 "camera_quantity": Camera.objects.count(),
-                "ptz_quantity": 577,
-                "ip_quantity": 423,
-                "private_quantity": 340,
-                "government_quantity": 660,
-            },
-            context={"request": self.request},
+                "ip_quantity": cameras_stats.get("ip", 0),
+                "ptz_quantity": cameras_stats.get("ptz", 0),
+            }
         )
 
 

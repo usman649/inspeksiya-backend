@@ -7,14 +7,6 @@ class BodyCameraParamSerializer(serializers.Serializer):
     status = serializers.IntegerField(min_value=0, max_value=1, required=False)
 
 
-class CameraQuantitySerializer(serializers.Serializer):
-    camera_quantity = serializers.IntegerField()
-    ptz_quantity = serializers.IntegerField()
-    ip_quantity = serializers.IntegerField()
-    private_quantity = serializers.IntegerField()
-    government_quantity = serializers.IntegerField()
-
-
 class BodyCameraQuantitySerializer(serializers.Serializer):
     body_camera_quantity = serializers.IntegerField()
     online_devices = serializers.IntegerField()

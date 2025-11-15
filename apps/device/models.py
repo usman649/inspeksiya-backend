@@ -29,6 +29,11 @@ class BodyCamera(CreatedUpdatedAbstractModel):
 
 
 class Camera(CreatedUpdatedAbstractModel):
+
+    class CameraType(models.TextChoices):
+        PTZ = "ptz", _("Ptz")
+        IP = "ip", _("Ip")
+
     name = models.CharField(max_length=255)
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="cameras"
@@ -37,6 +42,7 @@ class Camera(CreatedUpdatedAbstractModel):
     verification_code = models.CharField(max_length=255, null=True, blank=True)
     devic_token = models.CharField(max_length=255, null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    camera_type = models.CharField(choices=CameraType.choices, default=CameraType.IP)
 
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
@@ -71,7 +77,7 @@ class Tablet(CreatedUpdatedAbstractModel):
 
 class Image(CreatedUpdatedAbstractModel):
     camera = models.ForeignKey(
-        "device.Camera",
+        "Camera",
         null=True,
         blank=True,
         on_delete=models.CASCADE,

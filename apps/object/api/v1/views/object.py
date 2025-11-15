@@ -397,6 +397,12 @@ class ApplicationListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
+                name="application_status",
+                in_=openapi.IN_QUERY,
+                description="Application status",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
                 name="task_id",
                 in_=openapi.IN_QUERY,
                 description="Filter by Task ID",
