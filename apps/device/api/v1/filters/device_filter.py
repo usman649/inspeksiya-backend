@@ -1,4 +1,5 @@
 import django_filters
+from django.db.models import Q
 
 from apps.device.models import Camera
 
@@ -12,26 +13,26 @@ class CameraMapFilter(django_filters.FilterSet):
 
 
 class CameraFilter(django_filters.FilterSet):
-    name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
-    facility_name = django_filters.CharFilter(
-        field_name="facility__name", lookup_expr="icontains"
-    )
-    task_id = django_filters.CharFilter(
-        field_name="facility__task_id", lookup_expr="icontains"
-    )
-    device_no = django_filters.CharFilter(
-        field_name="device_no", lookup_expr="icontains"
-    )
+    search = django_filters.CharFilter(method="search_filter")
     region = django_filters.NumberFilter(field_name="facility__region__id")
     facility_id = django_filters.NumberFilter(field_name="facility__id")
 
     class Meta:
         model = Camera
         fields = [
-            "name",
-            "facility_name",
-            "task_id",
-            "device_no",
+            "search",
             "region",
             "facility_id",
         ]
+
+    def search_filter(self, queryset, name, value):
+        filters = (
+            Q(name__icontains=value)
+            | Q(facility__name__icontains=value)
+            | Q(device_no__icontains=value)
+        )
+
+        if value.isdigit():
+            filters |= Q(facility__task_id=value)
+
+        return queryset.filter(filters)

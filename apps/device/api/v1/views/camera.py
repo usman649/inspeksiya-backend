@@ -27,27 +27,10 @@ class CameraCreateListAPIView(APIView):
         operation_description="Camera list",
         manual_parameters=[
             openapi.Parameter(
-                name="name",
+                name="search",
                 in_=openapi.IN_QUERY,
-                description="Camera search by name",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
-                name="facility_name",
-                in_=openapi.IN_QUERY,
-                description="Camera search by facility name",
-                type=openapi.TYPE_STRING,
-            ),
-            openapi.Parameter(
-                name="task_id",
-                in_=openapi.IN_QUERY,
-                description="Camera search by task_id",
-                type=openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name="device_no",
-                in_=openapi.IN_QUERY,
-                description="Camera search by device_no",
+                description="Camera search by "
+                "name, task_id, facility_name or device_no",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
