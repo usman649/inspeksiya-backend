@@ -42,7 +42,13 @@ class OperatorViolationListAPIView(APIView):
             openapi.Parameter(
                 name="operator_violation_type",
                 in_=openapi.IN_QUERY,
-                description="Filter by violation type",
+                description="Filter by operator violation type",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="operator_violation_status",
+                in_=openapi.IN_QUERY,
+                description="Filter by operator violation status",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
@@ -54,7 +60,7 @@ class OperatorViolationListAPIView(APIView):
             openapi.Parameter(
                 name="is_archived",
                 in_=openapi.IN_QUERY,
-                description="Archieved operator violations",
+                description="Archived operator violations",
                 type=openapi.TYPE_STRING,
             ),
         ],

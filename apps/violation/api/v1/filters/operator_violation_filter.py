@@ -10,6 +10,10 @@ class OperatorViolationFilter(django_filters.FilterSet):
         field_name="operator_violation_type",
         choices=OperatorViolation.OperatorViolationType.choices,
     )
+    operator_violation_status = django_filters.ChoiceFilter(
+        field_name="operator_violation_status",
+        choices=OperatorViolation.OperatorViolationStatus.choices,
+    )
     region = django_filters.NumberFilter(field_name="facility__region__id")
 
     class Meta:
