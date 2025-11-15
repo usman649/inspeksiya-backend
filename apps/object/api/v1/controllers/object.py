@@ -159,9 +159,11 @@ class ObjectsQuantityController(BaseController):
         )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
+        facility_with_camera = Facility.objects.filter(cameras__isnull=False).count()
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total", 0),
+                "facility_with_camera": facility_with_camera,
                 "regions_facility_quantity": regions_data,
             },
             context={"request": self.request},
