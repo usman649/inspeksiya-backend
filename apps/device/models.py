@@ -42,7 +42,7 @@ class Camera(CreatedUpdatedAbstractModel):
     verification_code = models.CharField(max_length=255, null=True, blank=True)
     devic_token = models.CharField(max_length=255, null=True, blank=True)
     is_active = models.BooleanField(default=True)
-    camera_type = models.CharField(choices=CameraType.choices, default=CameraType.PTZ)
+    camera_type = models.CharField(choices=CameraType.choices, default=CameraType.IP)
 
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
