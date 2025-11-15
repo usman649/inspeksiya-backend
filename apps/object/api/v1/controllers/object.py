@@ -150,9 +150,13 @@ class ObjectsQuantityController(BaseController):
     response_serializer_class = ObjectStatisticsSerializer
 
     def _execute(self, *args, **kwargs):
-        total_objects = Region.objects.annotate(
-            facility_quantity=Count("cities__facilities", distinct=True)
-        ).values("name", "facility_quantity")
+        total_objects = (
+            Region.objects.annotate(
+                facility_quantity=Count("facilities_region", distinct=True)
+            )
+            .values("name", "region_choices", "facility_quantity")
+            .prefetch_related("facilities_region")
+        )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
         return self.get_response_object(
