@@ -50,6 +50,12 @@ class Violation(CreatedUpdatedAbstractModel):
 
 
 class OperatorViolation(CreatedUpdatedAbstractModel):
+    class OperatorViolationStatus(models.TextChoices):
+        NEW = "new", _("New")
+        IN_PROCESS = "in_process", _("In process")
+        CANCELED = "canceled", _("Canceled")
+        RESOLVED = "resolved", _("Resolved")
+
     class OperatorViolationType(models.TextChoices):
         TECHNICAL_SAFETY = "technical_safety", "Texnika Xavfsizligi (kaska + jilet)"
         PROJECT_COMPLIANCE = (
@@ -75,6 +81,11 @@ class OperatorViolation(CreatedUpdatedAbstractModel):
     operator_violation_type = models.CharField(
         choices=OperatorViolationType.choices,
         default=OperatorViolationType.TECHNICAL_SAFETY,
+        max_length=100,
+    )
+    operator_violation_status = models.CharField(
+        choices=OperatorViolationStatus.choices,
+        default=OperatorViolationStatus.NEW,
         max_length=100,
     )
     description = models.TextField(null=True, blank=True)

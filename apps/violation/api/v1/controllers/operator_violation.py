@@ -1,15 +1,17 @@
-from apps.core.controllers import BaseController
+from apps.core.controllers import BaseController, BaseCRUDController
 from apps.authentication.models import User
 from apps.violation.models import OperatorViolation
 from apps.violation.api.v1.serializers.operator_violation import (
     OperatorViolationListSerializer,
     OperatorViolationCreateSerializer,
+    OperatorViolationUpdateSerializer,
 )
 from apps.violation.api.v1.filters.operator_violation_filter import (
     OperatorViolationFilter,
 )
 
 from rest_framework import status
+from urllib.request import Request
 
 
 class OperatorViolationListController(BaseController):
@@ -51,4 +53,28 @@ class OperatorViolationCreateController(BaseController):
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
+        )
+
+
+class OperatorViolationUpdateController(BaseCRUDController):
+    response_serializer_class = OperatorViolationListSerializer
+    serializer_class = OperatorViolationUpdateSerializer
+
+    def __init__(self, request: Request, operator_violation_obj: OperatorViolation):
+        super().__init__(request)
+        self.operator_violation_obj = operator_violation_obj
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=self.request.data,
+            instance=self.operator_violation_obj,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        update_operator_violation = serializer.save()
+        return self.get_response_object(
+            update_operator_violation,
+            status_code=status.HTTP_200_OK,
+            context={"request": self.request},
         )

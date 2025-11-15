@@ -33,4 +33,9 @@ urlpatterns = [
         views.OperatorViolationCreateAPIView.as_view(),
         name="operator-violation-create",
     ),
+    path(
+        "operator-violation/update/<int:id>/",
+        views.OperatorViolationUpdateAPIView.as_view(),
+        name="operator-violation-update",
+    ),
 ]
