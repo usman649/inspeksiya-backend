@@ -652,9 +652,7 @@ class ConclutionInspectorCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
@@ -671,7 +669,7 @@ class ConclutionInspectorCountListController(BaseController):
             inspector_pk=F("inspector__id"),
             full_name=F("inspector__full_name"),
             phone_number=F("inspector__phone_number"),
-            region=F("inspector__city__region__name"),
+            region=F("inspector__region__name"),
         ).annotate(count=Count("id"))
 
         return self.get_paginated_response(response, context={"request": self.request})
@@ -857,9 +855,7 @@ class ConclutionInspectorCountExcelController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",

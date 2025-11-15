@@ -133,9 +133,7 @@ class ViolationRegionCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Violation.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Violation.objects.filter(facility__region=user.region).select_related(
             "facility",
             "inspector",
             "facility__city",
@@ -159,12 +157,12 @@ class ViolationRegionCountListController(BaseController):
         violations = filterset.qs
 
         region_counts = violations.values(
-            "facility__city__region__id",
-            region=F("facility__city__region__name"),
+            "facility__region__id",
+            region=F("facility__region__name"),
         ).annotate(count=Count("id"))
 
         region_count_dict = {
-            r["facility__city__region__id"]: r["count"] for r in region_counts
+            r["facility__region__id"]: r["count"] for r in region_counts
         }
 
         response = [
