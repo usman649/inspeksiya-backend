@@ -43,6 +43,7 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
 
 class ObjectStatisticsSerializer(serializers.Serializer):
     facility_quantity = serializers.IntegerField()
+    facility_with_camera = serializers.IntegerField()
     regions_facility_quantity = serializers.ListField()
 
 
