@@ -17,7 +17,7 @@ class OperatorViolationListSerializer(serializers.ModelSerializer):
             "facility",
             "operator_violation_type",
             "description",
-            "files",
+            "file",
         )
 
 
@@ -29,5 +29,5 @@ class OperatorViolationCreateSerializer(serializers.ModelSerializer):
             "facility",
             "operator_violation_type",
             "description",
-            "files",
+            "file",
         )

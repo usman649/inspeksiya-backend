@@ -53,11 +53,18 @@ class BodyCameraShortSerializer(serializers.ModelSerializer):
         fields = ("id", "inspector", "device_no", "body_camera_type", "given_at")
 
 
+class InspectorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "username", "region", "full_name", "phone_number", "is_active")
+
+
 class BodyCameraSerializer(serializers.ModelSerializer):
     device_no = serializers.CharField(source="di")
     latitude = serializers.CharField(source="mlat")
     longitude = serializers.CharField(source="mlng")
     owner_name = serializers.CharField(source="abbr")
+    inspector = serializers.JSONField(read_only=True)
     inspector_fullname = serializers.CharField(
         source="inspector.full_name", read_only=True
     )
