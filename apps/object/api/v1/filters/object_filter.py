@@ -40,8 +40,12 @@ class FacilityMapFilter(django_filters.FilterSet):
 
 class ApplicationTypeFilter(django_filters.FilterSet):
     application_type = django_filters.ChoiceFilter(
+        field_name="facility_application_type",
+        choices=Facility.FacilityApplicationType.choices,
+    )
+    application_status = django_filters.ChoiceFilter(
         choices=FacilityApplicationStatus.FacilityApplicationStatusType.choices,
-        method="get_application_type",
+        method="get_application_status",
         label="Facility application status",
     )
     region = django_filters.NumberFilter(field_name="region__id")
@@ -51,9 +55,9 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Facility
-        fields = ["task_id", "region", "city", "name"]
+        fields = ["task_id", "region", "city", "name", "facility_application_type"]
 
-    def get_application_type(self, queryset, name, value):
+    def get_application_status(self, queryset, name, value):
         return queryset.filter(
             facility_application_status__status=value
         ).prefetch_related("facility_application_status")
