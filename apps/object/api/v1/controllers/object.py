@@ -10,6 +10,7 @@ from apps.object.api.v1.filters.object_filter import (
     ConclutionInspectorFilter,
     ApplicationRegionFilter,
     ApplicationCalendarFilter,
+    ConclutionFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -85,8 +86,11 @@ class ConclutionCreateListController(BaseCRUDController):
         return qs
 
     def get(self, *args, **kwargs):
+        conclutions = ConclutionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(
-            queryset=self.get_queryset(), context={"request": self.request}
+            queryset=conclutions, context={"request": self.request}
         )
 
     def post(self, *args, **kwargs):
