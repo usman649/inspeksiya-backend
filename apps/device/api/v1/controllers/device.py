@@ -8,7 +8,6 @@ from apps.device.api.v1.serializers import (
     CameraQuantitySerializer,
     BodyCameraParamSerializer,
     BodyCameraShortSerializer,
-    InspectorSerializer,
 )
 from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
@@ -132,13 +131,8 @@ class BodyCameraListController(BaseCRUDController):
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
 
         inspectors = User.objects.in_bulk(inspector_ids)
-
         for index, device in enumerate(response_data):
-            inspector_id = inspector_ids[index]
-            inspector_obj = inspectors.get(inspector_id)
-            device["inspector"] = (
-                InspectorSerializer(inspector_obj).data if inspector_obj else None
-            )
+            device["inspector"] = inspectors.get(inspector_ids[index])
 
         if serializer.validated_data.get("status") in (0, 1):
             filtered_data = [
