@@ -20,6 +20,12 @@ class OperatorViolationListAPIView(APIView):
         operation_description="Operator violation list",
         manual_parameters=[
             openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Search by task_id",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="inspector",
                 in_=openapi.IN_QUERY,
                 description="Filter by inspector ID",
