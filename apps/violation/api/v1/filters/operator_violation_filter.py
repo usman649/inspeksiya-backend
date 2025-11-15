@@ -34,6 +34,7 @@ class OperatorViolationFilter(django_filters.FilterSet):
                     OperatorViolation.OperatorViolationStatus.IN_PROCESS,
                     OperatorViolation.OperatorViolationStatus.CANCELED,
                     OperatorViolation.OperatorViolationStatus.RESOLVED,
+                    OperatorViolation.OperatorViolationStatus.TECH_PROBLEM,
                 ]
             )
         elif value in ("0", "false", "False", False, 0):

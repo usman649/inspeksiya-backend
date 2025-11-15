@@ -55,6 +55,7 @@ class OperatorViolation(CreatedUpdatedAbstractModel):
         IN_PROCESS = "in_process", _("In process")
         CANCELED = "canceled", _("Canceled")
         RESOLVED = "resolved", _("Resolved")
+        TECH_PROBLEM = "tech_problem", _("Tech problem")
 
     class OperatorViolationType(models.TextChoices):
         TECHNICAL_SAFETY = "technical_safety", "Texnika Xavfsizligi (kaska + jilet)"
