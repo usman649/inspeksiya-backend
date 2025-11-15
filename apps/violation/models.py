@@ -77,8 +77,8 @@ class OperatorViolation(CreatedUpdatedAbstractModel):
         default=OperatorViolationType.TECHNICAL_SAFETY,
         max_length=100,
     )
-    description = models.TextField()
-    file = models.FileField(upload_to="operator_violation/video")
+    description = models.TextField(null=True, blank=True)
+    files = models.FileField(upload_to="operator_violation/video/")
 
     def __str__(self):
         return str(self.id)

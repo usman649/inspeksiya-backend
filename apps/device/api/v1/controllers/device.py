@@ -118,10 +118,14 @@ class BodyCameraListController(BaseCRUDController):
         else:
             body_camera_data = BodyCamera.objects.filter(
                 inspector__city__region=user.region
-            ).values_list("device_no", flat=True)
+            ).values_list("inspector", "device_no")
 
-        inspector_ids = [item[0] for item in body_camera_data]
-        device_nos_list = [str(item[1]) for item in body_camera_data]
+        inspector_ids = []
+        device_nos_list = []
+        for item in body_camera_data:
+            inspector_ids.append(item[0])
+            device_nos_list.append(str(item[1]))
+
         device_nos = ",".join(device_nos_list)
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
         body_camera_quantity = len(response_data)
