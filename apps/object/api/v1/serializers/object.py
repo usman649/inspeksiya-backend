@@ -366,7 +366,6 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "sphere",
             "statistics",
             "blocks",
-            "facility_status",
             "cameras",
         )
 
@@ -378,6 +377,10 @@ class SyncCreateUpdateSerializer(serializers.Serializer):
 class ApplicationListSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     region = RegionSerializer(read_only=True)
+    supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
+    facility_application_status = FacilityApplicationStatusSerializer(
+        many=True, read_only=True
+    )
 
     class Meta:
         model = Facility
@@ -387,6 +390,7 @@ class ApplicationListSerializer(serializers.ModelSerializer):
             "task_id",
             "supervisors",
             "name",
+            "object_name",
             "inspector",
             "region",
             "created_at",
@@ -423,7 +427,6 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "statistics",
             "supervisors",
             "blocks",
-            "facility_status",
             "cameras",
         )
 

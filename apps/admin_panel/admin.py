@@ -43,6 +43,12 @@ class CameraAdmin(admin.ModelAdmin):
     list_display = ["id", "facility", "device_no"]
 
 
+@admin.register(FacilityApplicationStatus)
+class FacilityApplicationStatusAdmin(admin.ModelAdmin):
+    list_display = ["id", "facility", "status"]
+    list_filter = ["status"]
+
+
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
     extra = 0
@@ -158,7 +164,6 @@ class FacilityAdmin(admin.ModelAdmin):
     search_fields = ["name"]
     raw_id_fields = ["city", "inspector", "region"]
     inlines = [
-        FacilityStatusTabularInline,
         FacilityFileTabularInline,
         OrganizationTabularInline,
         FacilityApplicationStatusInline,

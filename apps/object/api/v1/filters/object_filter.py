@@ -1,5 +1,10 @@
 import django_filters
-from apps.object.models import Facility, Conclution, FacilityStatus
+from apps.object.models import (
+    Facility,
+    Conclution,
+    FacilityStatus,
+    FacilityApplicationStatus,
+)
 from datetime import datetime, time
 
 
@@ -8,19 +13,20 @@ class FacilityFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
     name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
-    status = django_filters.ChoiceFilter(
-        field_name="facility_status", choices=FacilityStatus.FacilityStatusType.choices
+    facility_status = django_filters.ChoiceFilter(
+        choices=FacilityStatus.FacilityStatusType.choices,
+        method="get_facility_type",
+        label="Facility status",
     )
 
     class Meta:
         model = Facility
-        fields = [
-            "inspector",
-            "region",
-            "city",
-            "name",
-            "facility_status",
-        ]
+        fields = ["inspector", "region", "city", "name"]
+
+    def get_facility_type(self, queryset, name, value):
+        return queryset.filter(facility_status__status=value).prefetch_related(
+            "facility_status"
+        )
 
 
 class FacilityMapFilter(django_filters.FilterSet):
@@ -33,13 +39,19 @@ class FacilityMapFilter(django_filters.FilterSet):
 
 class ApplicationTypeFilter(django_filters.FilterSet):
     application_type = django_filters.ChoiceFilter(
-        field_name="facility_application_type",
-        choices=Facility.FacilityApplicationType.choices,
+        choices=FacilityApplicationStatus.FacilityApplicationStatusType.choices,
+        method="get_application_type",
+        label="Facility application status",
     )
 
     class Meta:
         model = Facility
-        fields = ["facility_application_type"]
+        fields = []
+
+    def get_application_type(self, queryset, name, value):
+        return queryset.filter(
+            facility_application_status__status=value
+        ).prefetch_related("facility_application_status")
 
 
 class ConclutionInspectorFilter(django_filters.FilterSet):
