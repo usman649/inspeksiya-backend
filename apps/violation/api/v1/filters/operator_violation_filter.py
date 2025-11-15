@@ -27,13 +27,19 @@ class OperatorViolationFilter(django_filters.FilterSet):
         ]
 
     def filter_archived(self, queryset, name, value):
-        truth = ("1", "true", "True")
-        if value in truth:
+
+        if value in ("1", "true", "True", True, 1):
             return queryset.filter(
                 operator_violation_status__in=[
                     OperatorViolation.OperatorViolationStatus.IN_PROCESS,
                     OperatorViolation.OperatorViolationStatus.CANCELED,
                     OperatorViolation.OperatorViolationStatus.RESOLVED,
+                ]
+            )
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.filter(
+                operator_violation_status__in=[
+                    OperatorViolation.OperatorViolationStatus.NEW,
                 ]
             )
         return queryset
