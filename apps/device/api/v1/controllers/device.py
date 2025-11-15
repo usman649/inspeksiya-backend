@@ -67,8 +67,13 @@ class CameraStatisticsController(BaseController):
             .annotate(total=Count("id"))
             .values_list("camera_type", "total")
         )
+
         return Response(
-            data={"camera_quantity": Camera.objects.count(), **cameras_stats}
+            data={
+                "camera_quantity": Camera.objects.count(),
+                "ip_quantity": cameras_stats.get("ip", 0),
+                "ptz_quantity": cameras_stats.get("ptz", 0),
+            }
         )
 
 

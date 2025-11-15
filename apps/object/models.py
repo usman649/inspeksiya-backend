@@ -66,14 +66,14 @@ class Facility(CreatedUpdatedAbstractModel):
     )
     region = models.ForeignKey(
         "object.Region",
-        related_name="facilities",
+        related_name="facilities_region",
         on_delete=models.CASCADE,
         blank=True,
         null=True,
     )
     city = models.ForeignKey(
         "object.City",
-        related_name="facilities",
+        related_name="facilities_city",
         on_delete=models.SET_NULL,
         blank=True,
         null=True,
