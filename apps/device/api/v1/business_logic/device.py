@@ -23,7 +23,7 @@ class DeviceBusinessLogic:
         )
 
         try:
-            response = requests.get(url, timeout=3)
+            response = requests.get(url, timeout=1)
             data = response.json()
             return data.get("jsession")
 
@@ -41,7 +41,7 @@ class DeviceBusinessLogic:
         )
 
         try:
-            response = requests.get(url, timeout=5)
+            response = requests.get(url, timeout=3)
             data = response.json()
             return data.get("infos", [])
 
