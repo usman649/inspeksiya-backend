@@ -133,9 +133,7 @@ class ViolationRegionCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Violation.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Violation.objects.filter(facility__region=user.region).select_related(
             "facility",
             "inspector",
             "facility__city",
@@ -158,14 +156,13 @@ class ViolationRegionCountListController(BaseController):
         filterset = ViolationRegionFilter(self.request.query_params, queryset=queryset)
         violations = filterset.qs
 
-
         region_counts = violations.values(
-            "facility__city__region__id",
-            region=F("facility__city__region__name"),
+            "facility__region__id",
+            region=F("facility__region__name"),
         ).annotate(count=Count("id"))
 
         region_count_dict = {
-            r["facility__city__region__id"]: r["count"] for r in region_counts
+            r["facility__region__id"]: r["count"] for r in region_counts
         }
 
         response = [
@@ -180,7 +177,27 @@ class ViolationTypeCountListController(BaseController):
     response_serializer_class = ViolationTypeCountListSerializer
 
     def _execute(self, *args, **kwargs):
-        response_data = Violation.objects.aggregate(
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            queryset = Violation.objects.select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        else:
+            queryset = Violation.objects.filter(
+                facility__city__region=user.region
+            ).select_related(
+                "facility",
+                "inspector",
+                "facility__city",
+                "facility__city__region",
+            )
+        response_data = queryset.aggregate(
             technical_safety=Count(
                 Case(
                     When(
@@ -225,6 +242,16 @@ class ViolationTypeCountListController(BaseController):
                 Case(
                     When(
                         violation_type="car_wash",
+                        violation_status=Violation.ViolationStatus.NEW,
+                        then=1,
+                    ),
+                    output_field=IntegerField(),
+                )
+            ),
+            action_detected=Count(
+                Case(
+                    When(
+                        violation_type="action_detected",
                         violation_status=Violation.ViolationStatus.NEW,
                         then=1,
                     ),

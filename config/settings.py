@@ -212,4 +212,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.authentication.tasks.get_inspectors",
         "schedule": crontab(hour=1, minute=0),
     },
+    "create-daily-camera-snapshots-10:00": {
+        "task": "apps.device.api.v1.business_logic.camera_service.create_daily_camera_snapshots",
+        "schedule": crontab(hour=21, minute=7),
+    },
 }

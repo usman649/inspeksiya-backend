@@ -7,14 +7,6 @@ class BodyCameraParamSerializer(serializers.Serializer):
     status = serializers.IntegerField(min_value=0, max_value=1, required=False)
 
 
-class CameraQuantitySerializer(serializers.Serializer):
-    camera_quantity = serializers.IntegerField()
-    ptz_quantity = serializers.IntegerField()
-    ip_quantity = serializers.IntegerField()
-    private_quantity = serializers.IntegerField()
-    government_quantity = serializers.IntegerField()
-
-
 class BodyCameraQuantitySerializer(serializers.Serializer):
     body_camera_quantity = serializers.IntegerField()
     online_devices = serializers.IntegerField()
@@ -53,11 +45,18 @@ class BodyCameraShortSerializer(serializers.ModelSerializer):
         fields = ("id", "inspector", "device_no", "body_camera_type", "given_at")
 
 
+class InspectorSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "username", "region", "full_name", "phone_number", "is_active")
+
+
 class BodyCameraSerializer(serializers.ModelSerializer):
     device_no = serializers.CharField(source="di")
     latitude = serializers.CharField(source="mlat")
     longitude = serializers.CharField(source="mlng")
     owner_name = serializers.CharField(source="abbr")
+    inspector = InspectorSerializer(read_only=True)
     inspector_fullname = serializers.CharField(
         source="inspector.full_name", read_only=True
     )
@@ -91,7 +90,8 @@ class BodyCameraCreateUpdateSerializer(serializers.Serializer):
     )
     device_no = serializers.IntegerField()
     body_camera_type = serializers.ChoiceField(
-        choices=BodyCamera.BodyCameraType.choices, default=BodyCamera.BodyCameraType.BC
+        choices=BodyCamera.BodyCameraType.choices,
+        default=BodyCamera.BodyCameraType.BC01,
     )
     given_at = serializers.DateField()
 

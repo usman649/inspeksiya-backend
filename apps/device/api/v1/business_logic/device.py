@@ -27,7 +27,7 @@ class DeviceBusinessLogic:
             "{}StandardApiAction_vehicleStatus.action" "?jsession={}" "&vehiIdno={}"
         ).format(os.getenv("BASE_URL", ""), jsession, device_nos)
         response = requests.get(url=return_data).json()
-        response_data = response.get("infos")
+        response_data = response.get("infos", [])
         return response_data
 
     @staticmethod

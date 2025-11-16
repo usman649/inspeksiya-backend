@@ -27,13 +27,13 @@ class InspektorStatisticsController(BaseController):
                 User.objects.filter(
                     role="inspector",
                 )
-                .select_related("user", "user__region", "user__city")
+                .select_related("region", "city")
                 .count()
             )
         else:
             inspector_count = (
-                User.objects.filter(role="inspector", user__region=user.region)
-                .select_related("user", "user__region", "user__city")
+                User.objects.filter(role="inspector", region=user.region)
+                .select_related("region", "city")
                 .count()
             )
         return inspector_count

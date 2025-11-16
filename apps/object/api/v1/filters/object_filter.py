@@ -1,25 +1,37 @@
 import django_filters
-from apps.object.models import Facility, Conclution, FacilityStatus
+from apps.object.models import (
+    Facility,
+    Conclution,
+    FacilityStatus,
+    FacilityApplicationStatus,
+)
+from datetime import datetime, time
+from django.db.models import Q
 
 
 class FacilityFilter(django_filters.FilterSet):
     inspector = django_filters.NumberFilter(field_name="inspector__id")
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
-    name = django_filters.CharFilter(field_name="name", lookup_expr="icontains")
-    status = django_filters.ChoiceFilter(
-        field_name="facility_status", choices=FacilityStatus.FacilityStatusType.choices
+    facility_status = django_filters.ChoiceFilter(
+        choices=FacilityStatus.FacilityStatusType.choices,
+        method="get_facility_type",
+        label="Facility status",
     )
+    search = django_filters.CharFilter(method="search_filter")
 
     class Meta:
         model = Facility
-        fields = [
-            "inspector",
-            "region",
-            "city",
-            "name",
-            "facility_status",
-        ]
+        fields = ["inspector", "region", "city"]
+
+    def get_facility_type(self, queryset, name, value):
+        return queryset.filter(facility_status__status=value).prefetch_related(
+            "facility_status"
+        )
+
+    def search_filter(self, queryset, name, value):
+        filters = Q(name__icontains=value) | Q(task_id__icontains=value)
+        return queryset.filter(filters)
 
 
 class FacilityMapFilter(django_filters.FilterSet):
@@ -35,13 +47,32 @@ class ApplicationTypeFilter(django_filters.FilterSet):
         field_name="facility_application_type",
         choices=Facility.FacilityApplicationType.choices,
     )
+    application_status = django_filters.ChoiceFilter(
+        choices=FacilityApplicationStatus.FacilityApplicationStatusType.choices,
+        method="get_application_status",
+        label="Facility application status",
+    )
+    region = django_filters.NumberFilter(field_name="region__id")
+    city = django_filters.NumberFilter(field_name="city__id")
+    search = django_filters.CharFilter(method="search_filter")
 
     class Meta:
         model = Facility
-        fields = ["facility_application_type"]
+        fields = ["region", "city", "facility_application_type"]
+
+    def get_application_status(self, queryset, name, value):
+        return queryset.filter(
+            facility_application_status__status=value
+        ).prefetch_related("facility_application_status")
+
+    def search_filter(self, queryset, name, value):
+        filters = Q(object_name__icontains=value) | Q(task_id__icontains=value)
+        return queryset.filter(filters)
 
 
 class ConclutionInspectorFilter(django_filters.FilterSet):
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
+
     search = django_filters.CharFilter(
         field_name="inspector__full_name", lookup_expr="icontains"
     )
@@ -56,7 +87,7 @@ class ConclutionInspectorFilter(django_filters.FilterSet):
 
     class Meta:
         model = Conclution
-        fields = ["search", "start_date", "end_date"]
+        fields = ["search", "start_date", "end_date", "inspector"]
 
 
 class ApplicationRegionFilter(django_filters.FilterSet):
@@ -80,3 +111,72 @@ class ApplicationRegionFilter(django_filters.FilterSet):
     class Meta:
         model = Facility
         fields = ["facility_application_type", "search", "start_date", "end_date"]
+
+
+class ApplicationCalendarFilter(django_filters.FilterSet):
+    start_date = django_filters.DateTimeFilter(
+        field_name="created_at", method="filter_start_date", label="Start date"
+    )
+    end_date = django_filters.DateTimeFilter(
+        field_name="created_at", method="filter_end_date", label="End date"
+    )
+
+    class Meta:
+        model = Facility
+        fields = ["start_date", "end_date"]
+
+    def filter_start_date(self, queryset, name, value):
+        if isinstance(value, datetime):
+            start_of_day = datetime.combine(value.date(), time.min)
+            return queryset.filter(created_at__gte=start_of_day)
+        return queryset
+
+    def filter_end_date(self, queryset, name, value):
+        if isinstance(value, datetime):
+            end_of_day = datetime.combine(value.date(), time.max)
+            return queryset.filter(created_at__lte=end_of_day)
+        return queryset
+
+
+class ConclutionFilter(django_filters.FilterSet):
+    search = django_filters.CharFilter(method="search_filter")
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
+    compliance = django_filters.NumberFilter(field_name="compliance__id")
+    facility = django_filters.NumberFilter(field_name="facility__id")
+    region = django_filters.NumberFilter(field_name="facility__region__id")
+    start_date = django_filters.DateTimeFilter(
+        field_name="created_at", method="filter_start_date", label="Start date"
+    )
+    end_date = django_filters.DateTimeFilter(
+        field_name="created_at", method="filter_end_date", label="End date"
+    )
+
+    class Meta:
+        model = Conclution
+        fields = [
+            "search",
+            "inspector",
+            "compliance",
+            "facility",
+            "start_date",
+            "end_date",
+        ]
+
+    def search_filter(self, queryset, name, value):
+        return queryset.filter(
+            Q(inspector__full_name__icontains=value)
+            | Q(compliance__full_name__icontains=value)
+            | Q(facility__name__icontains=value)
+        )
+
+    def filter_start_date(self, queryset, name, value):
+        if isinstance(value, datetime):
+            start_of_day = datetime.combine(value.date(), time.min)
+            return queryset.filter(created_at__gte=start_of_day)
+        return queryset
+
+    def filter_end_date(self, queryset, name, value):
+        if isinstance(value, datetime):
+            end_of_day = datetime.combine(value.date(), time.max)
+            return queryset.filter(created_at__lte=end_of_day)
+        return queryset

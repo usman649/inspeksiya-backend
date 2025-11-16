@@ -16,31 +16,50 @@ from apps.object.models import (
     FacilitySupervisors,
 )
 from apps.core.models import Event
-from apps.device.models import BodyCamera, Camera
-from apps.violation.models import Violation
+from apps.device.models import BodyCamera, Camera, Tablet, Image
+from apps.violation.models import Violation, OperatorViolation
 
 
 @admin.register(Conclution)
 class ConclutionsAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
+    autocomplete_fields = ["inspector", "facility", "compliance"]
     search_fields = ["inspector__name", "facility__name"]
 
 
 @admin.register(Violation)
 class ViolationAdmin(admin.ModelAdmin):
     list_display = ["id", "facility", "created_at"]
+    autocomplete_fields = ["facility", "inspector"]
     search_fields = ["facility__name", "id"]
 
 
 @admin.register(BodyCamera)
 class BodyCameraAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "device_no"]
+    autocomplete_fields = ["inspector"]
     search_fields = ["device_no"]
 
 
 @admin.register(Camera)
 class CameraAdmin(admin.ModelAdmin):
     list_display = ["id", "facility", "device_no"]
+    autocomplete_fields = ["facility"]
+    search_fields = ["name", "facility__name"]
+
+
+@admin.register(Image)
+class ImageAdmin(admin.ModelAdmin):
+    list_display = ["id", "image"]
+    search_fields = ["camera__name", "camera__facility__name"]
+    autocomplete_fields = ["camera"]
+
+
+@admin.register(FacilityApplicationStatus)
+class FacilityApplicationStatusAdmin(admin.ModelAdmin):
+    list_display = ["id", "facility", "status"]
+    autocomplete_fields = ["facility"]
+    list_filter = ["status"]
 
 
 class UserAdditionalInformationInline(admin.TabularInline):
@@ -97,6 +116,7 @@ class UserAdmin(admin.ModelAdmin):
     list_display = ["id", "username", "phone_number", "role", "is_active"]
     list_filter = ["is_active", "created_at"]
     search_fields = ["username", "phone_number"]
+    autocomplete_fields = ["region", "city"]
     inlines = [UserAdditionalInformationInline, UserAttendanceInline]
 
 
@@ -110,28 +130,28 @@ class RegionAdmin(admin.ModelAdmin):
 class CityAdmin(admin.ModelAdmin):
     list_display = ["id", "name"]
     search_fields = ["name"]
-    raw_id_fields = ["region"]
+    autocomplete_fields = ["region"]
 
 
 @admin.register(Organization)
 class OrganizationAdmin(admin.ModelAdmin):
     list_display = ["id", "name", "type", "address", "director_full_name"]
     search_fields = ["name", "facility__name", "director_full_name"]
-    raw_id_fields = ["facility"]
+    autocomplete_fields = ["facility"]
 
 
 @admin.register(FacilityFile)
 class FacilityFileAdmin(admin.ModelAdmin):
     list_display = ["id", "doc_type"]
     search_fields = ["doc_type", "facility__name"]
-    raw_id_fields = ["facility"]
+    autocomplete_fields = ["facility"]
 
 
 @admin.register(FacilityStatus)
 class FacilityStatusAdmin(admin.ModelAdmin):
     list_display = ["id", "status"]
     list_filter = ["status"]
-    raw_id_fields = ["facility"]
+    autocomplete_fields = ["facility"]
 
 
 class FacilityStatusTabularInline(admin.TabularInline):
@@ -156,9 +176,8 @@ class FacilityAdmin(admin.ModelAdmin):
         "name",
     ]
     search_fields = ["name"]
-    raw_id_fields = ["city", "inspector", "region"]
+    autocomplete_fields = ["city", "inspector", "region"]
     inlines = [
-        FacilityStatusTabularInline,
         FacilityFileTabularInline,
         OrganizationTabularInline,
         FacilityApplicationStatusInline,
@@ -177,4 +196,23 @@ class EventAdmin(admin.ModelAdmin):
     ]
     search_fields = ["title", "date"]
     list_filter = ["date", "created_at"]
-    raw_id_fields = ["owner", "participants"]
+    autocomplete_fields = ["owner", "participants"]
+
+
+@admin.register(Tablet)
+class TabletAdmin(admin.ModelAdmin):
+    list_display = ["id", "inspector", "name", "device_no", "tablet_type"]
+    list_filter = ["created_at", "tablet_type", "inspector"]
+    search_fields = ["name", "device_no", "inspector"]
+    autocomplete_fields = ["inspector"]
+
+
+@admin.register(OperatorViolation)
+class OperatorViolationAdmin(admin.ModelAdmin):
+    list_display = ["id", "inspector", "facility", "operator_violation_type"]
+    list_filter = ["operator_violation_type"]
+    search_fields = [
+        "inspector__full_name",
+        "facility__name",
+    ]
+    autocomplete_fields = ["inspector", "facility"]

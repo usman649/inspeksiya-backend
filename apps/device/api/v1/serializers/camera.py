@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.device.models import Camera
+from apps.device.models import Camera, Image
 from django.conf import settings
 from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 
@@ -7,7 +7,7 @@ from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 class BaseCameraSerializer(serializers.ModelSerializer):
     class Meta:
         model = Camera
-        fields = ("id", "name", "facility", "device_no")
+        fields = ("id", "name", "facility", "device_no", "camera_type")
 
 
 class CameraCreateUpdateSerializer(BaseCameraSerializer):
@@ -16,6 +16,12 @@ class CameraCreateUpdateSerializer(BaseCameraSerializer):
     class Meta(BaseCameraSerializer.Meta):
         model = BaseCameraSerializer.Meta.model
         fields = BaseCameraSerializer.Meta.fields + ("verification_code",)
+
+
+class ImageSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Image
+        fields = ("id", "image", "camera", "created_at")
 
 
 class CameraResponseSerializer(BaseCameraSerializer):
@@ -27,6 +33,7 @@ class CameraResponseSerializer(BaseCameraSerializer):
     )
     camera_stream_url = serializers.SerializerMethodField()
     camera_stream_token = serializers.SerializerMethodField()
+    camera_images = ImageSerializer(many=True, read_only=True)
 
     class Meta(BaseCameraSerializer.Meta):
         model = BaseCameraSerializer.Meta.model
@@ -36,6 +43,7 @@ class CameraResponseSerializer(BaseCameraSerializer):
             "verification_code",
             "camera_stream_url",
             "camera_stream_token",
+            "camera_images",
         )
 
     def get_camera_stream_token(self, attr):

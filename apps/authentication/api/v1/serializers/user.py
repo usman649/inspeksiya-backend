@@ -1,6 +1,7 @@
 from rest_framework import serializers
 from apps.core.exceptions import ValidationError
 from apps.authentication.models import User, UserAdditionalInformation
+from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
 
@@ -89,6 +90,9 @@ class UserSerializerCreateUpdate(serializers.ModelSerializer):
 
 class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
     additional_info = UserAdditionalInformationSerializer(required=False)
+    region_choices = serializers.CharField(
+        source="region.region_choices", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = User
@@ -100,6 +104,7 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
             "role",
             "phone_number",
             "region",
+            "region_choices",
             "city",
             "is_active",
             "additional_info",
@@ -153,9 +158,13 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
 
 class UserGetSerializer(serializers.ModelSerializer):
     inspector_body_cam = BodyCameraListSerializer(read_only=True)
+    inspector_tablet = TabletListSerializer(read_only=True)
     additional_info = UserAdditionalInformationSerializer(read_only=True)
     region_name = serializers.SerializerMethodField()
     city_name = serializers.SerializerMethodField()
+    region_choices = serializers.CharField(
+        source="region.region_choices", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = User
@@ -169,9 +178,11 @@ class UserGetSerializer(serializers.ModelSerializer):
             "region_name",
             "city_name",
             "region",
+            "region_choices",
             "city",
             "is_active",
             "additional_info",
+            "inspector_tablet",
         )
 
     def get_region_name(self, obj):
@@ -206,6 +217,9 @@ class UserLoginSerializer(serializers.Serializer):
 class UserShortSerializer(serializers.ModelSerializer):
     region_name = serializers.SerializerMethodField()
     city_name = serializers.SerializerMethodField()
+    region_choices = serializers.CharField(
+        source="region.region_choices", read_only=True, allow_null=True
+    )
 
     class Meta:
         model = User
@@ -217,6 +231,7 @@ class UserShortSerializer(serializers.ModelSerializer):
             "region_name",
             "city_name",
             "region",
+            "region_choices",
             "city",
         )
 

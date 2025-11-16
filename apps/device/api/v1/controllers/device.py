@@ -5,7 +5,6 @@ from apps.device.api.v1.serializers import (
     BodyCameraTrackingSerializer,
     BodyCameraTrackingParamsSerializer,
     BodyCameraQuantitySerializer,
-    CameraQuantitySerializer,
     BodyCameraParamSerializer,
     BodyCameraShortSerializer,
 )
@@ -18,6 +17,7 @@ from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
+from django.db.models import Count
 
 
 class BodyCameraDetailController(BaseController):
@@ -60,18 +60,31 @@ class BodyCameraUpdateCreateController(BaseController):
 
 
 class CameraStatisticsController(BaseController):
-    response_serializer_class = CameraQuantitySerializer
 
     def _execute(self, *args, **kwargs):
-        return self.get_response_object(
-            obj={
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            cameras = (
+                Camera.objects.values("camera_type")
+                .annotate(total=Count("id"))
+                .values_list("camera_type", "total")
+            )
+        else:
+            cameras = (
+                Camera.objects.filter(facility__region=user.region)
+                .values("camera_type")
+                .annotate(total=Count("id"))
+                .values_list("camera_type", "total")
+            )
+
+        cameras_stats = dict(cameras)
+
+        return Response(
+            data={
                 "camera_quantity": Camera.objects.count(),
-                "ptz_quantity": 577,
-                "ip_quantity": 423,
-                "private_quantity": 340,
-                "government_quantity": 660,
-            },
-            context={"request": self.request},
+                "ip_quantity": cameras_stats.get("ip", 0),
+                "ptz_quantity": cameras_stats.get("ptz", 0),
+            }
         )
 
 
@@ -88,9 +101,10 @@ class BodyCameraStatisticsController(BaseController):
                 inspector__city__region=user.region
             ).values_list("device_no", flat=True)
         device_nos = ",".join(map(str, device_nos_list))
+
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
-        body_camera_quantity = len(response_data)
-        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+        body_camera_quantity = len(device_nos_list)
+        online_count = sum(1 for device in response_data if device.get("ol", 0) == 1)
 
         return self.get_response_object(
             obj={
@@ -113,17 +127,26 @@ class BodyCameraListController(BaseCRUDController):
         jsession = DeviceBusinessLogic.login_service()
 
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
-            device_nos_list = BodyCamera.objects.values_list("device_no", flat=True)
+            body_camera_data = BodyCamera.objects.values_list("inspector", "device_no")
         else:
-            device_nos_list = BodyCamera.objects.filter(
+            body_camera_data = BodyCamera.objects.filter(
                 inspector__city__region=user.region
-            ).values_list("device_no", flat=True)
+            ).values_list("inspector", "device_no")
 
-        device_nos = ",".join(map(str, device_nos_list))
+        inspector_ids = []
+        device_nos_list = []
+        for item in body_camera_data:
+            inspector_ids.append(item[0])
+            device_nos_list.append(str(item[1]))
+
+        device_nos = ",".join(device_nos_list)
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
-
         body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
+
+        inspectors = User.objects.in_bulk(inspector_ids)
+        for index, device in enumerate(response_data):
+            device["inspector"] = inspectors.get(inspector_ids[index])
 
         if serializer.validated_data.get("status") in (0, 1):
             filtered_data = [

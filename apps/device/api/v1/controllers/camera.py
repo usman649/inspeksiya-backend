@@ -10,6 +10,7 @@ from apps.device.api.v1.serializers.camera import (
     CameraCreateUpdateSerializer,
 )
 from apps.device.models import Camera
+from apps.device.api.v1.filters.device_filter import CameraFilter
 
 
 class CameraCreateListController(BaseCRUDController):
@@ -26,20 +27,22 @@ class CameraCreateListController(BaseCRUDController):
             context={"request": self.request},
         )
 
-    def get(self, *args, **kwargs) -> Response:
+    def get_queryset(self):
         if self.request.user.get_role() in [
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_OPERATOR,
         ]:
-            cameras = Camera.objects.all()
-        else:
-            cameras = Camera.objects.filter(
-                facility__city__region=self.request.user.region
-            )
+            return Camera.objects.all()
+        return Camera.objects.filter(facility__city__region=self.request.user.region)
+
+    def get(self, *args, **kwargs) -> Response:
+        cameras = CameraFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(cameras, context={"request": self.request})
 
 
-class CameraUpdateDetailController(BaseCRUDController):
+class CameraUpdateDetailDeleteController(BaseCRUDController):
     response_serializer_class = CameraResponseSerializer
     serializer_class = CameraCreateUpdateSerializer
 
@@ -58,4 +61,10 @@ class CameraUpdateDetailController(BaseCRUDController):
     def get(self, *args, **kwargs) -> Response:
         return self.get_response_object(
             self.camera_obj, context={"request": self.request}
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        self.camera_obj.delete()
+        return self.get_response_object(
+            context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )

@@ -9,6 +9,8 @@ from apps.object.api.v1.filters.object_filter import (
     ApplicationTypeFilter,
     ConclutionInspectorFilter,
     ApplicationRegionFilter,
+    ApplicationCalendarFilter,
+    ConclutionFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -29,7 +31,6 @@ from apps.object.api.v1.serializers.object import (
     ConclutionUpdateSerializer,
     ConclutionShaffofFinishedSerializer,
     ConclutionInspectorCountSerializer,
-    ApplicationNewStatusCountListSerializer,
     ApplicationRegionCountListSerializer,
     ReportApplicationViolationExeclSerializer,
     ConclutionInspectorExcelSerializer,
@@ -38,7 +39,8 @@ from apps.object.api.v1.serializers.object import (
     FacilityShaffofCreateSerializer,
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
-    FacilityApplicationStatusSerializer
+    FacilityApplicationStatusSerializer,
+    ApplicationCalendarListSerializer,
 )
 from apps.object.models import (
     Facility,
@@ -50,7 +52,7 @@ from apps.object.models import (
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
-from django.db.models import Count, Sum, F
+from django.db.models import Count, Sum, F, Q
 from apps.core.exceptions import ConclutionEndedAtTimeException
 from datetime import datetime
 import csv
@@ -84,8 +86,11 @@ class ConclutionCreateListController(BaseCRUDController):
         return qs
 
     def get(self, *args, **kwargs):
+        conclutions = ConclutionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(
-            queryset=self.get_queryset(), context={"request": self.request}
+            queryset=conclutions, context={"request": self.request}
         )
 
     def post(self, *args, **kwargs):
@@ -149,14 +154,29 @@ class ObjectsQuantityController(BaseController):
     response_serializer_class = ObjectStatisticsSerializer
 
     def _execute(self, *args, **kwargs):
-        total_objects = Region.objects.annotate(
-            facility_quantity=Count("cities__facilities", distinct=True)
-        ).values("name", "facility_quantity")
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            total_objects = (
+                Region.objects.annotate(
+                    facility_quantity=Count("facilities_region", distinct=True)
+                )
+                .values("name", "region_choices", "facility_quantity")
+                .prefetch_related("facilities_region")
+            )
+        else:
+            total_objects = (
+                Region.objects.filter(id=user.region.id)
+                .annotate(facility_quantity=Count("facilities_region", distinct=True))
+                .values("name", "region_choices", "facility_quantity")
+                .prefetch_related("facilities_region")
+            )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
+        facility_with_camera = Facility.objects.filter(cameras__isnull=False).count()
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total", 0),
+                "facility_with_camera": facility_with_camera,
                 "regions_facility_quantity": regions_data,
             },
             context={"request": self.request},
@@ -592,14 +612,29 @@ class ApplicationDetailController(BaseController):
 
 
 class ApplicationNewStatusCountListController(BaseController):
+    def get_queryset(self):
+        user = self.request.user
+        qs = Facility.objects.exclude(
+            facility_application_type=Facility.FacilityApplicationType.FACILITY
+        ).select_related("city", "city__region", "inspector")
+
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            qs = qs.filter(city__region=user.region)
+
+        return qs
+
     def _execute(self, *args, **kwargs):
+        qs = self.get_queryset()
         application_type_counts = (
-            Facility.objects
-            .exclude(facility_application_type=Facility.FacilityApplicationType.FACILITY)
-            .values('facility_application_type')
-            .annotate(total=Count('id')).values_list("facility_application_type", "total")
+            qs.values("facility_application_type")
+            .annotate(total=Count("id"))
+            .values_list("facility_application_type", "total")
         )
-        return Response(data=dict(application_type_counts), status=status.HTTP_200_OK)
+        return Response(dict(application_type_counts), status=status.HTTP_200_OK)
+
 
 class ConclutionInspectorCountListController(BaseController):
     response_serializer_class = ConclutionInspectorCountSerializer
@@ -617,9 +652,7 @@ class ConclutionInspectorCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
@@ -636,7 +669,7 @@ class ConclutionInspectorCountListController(BaseController):
             inspector_pk=F("inspector__id"),
             full_name=F("inspector__full_name"),
             phone_number=F("inspector__phone_number"),
-            region=F("inspector__city__region__name"),
+            region=F("inspector__region__name"),
         ).annotate(count=Count("id"))
 
         return self.get_paginated_response(response, context={"request": self.request})
@@ -822,9 +855,7 @@ class ConclutionInspectorCountExcelController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
@@ -869,3 +900,49 @@ class ConclutionInspectorCountExcelController(BaseController):
         )
 
         return response
+
+
+class ApplicationCalendarListController(BaseController):
+    response_serializer_class = ApplicationCalendarListSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Facility.objects.exclude(
+                facility_application_type="facility"
+            ).filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
+        return (
+            Facility.objects.filter(region=user.region)
+            .exclude(facility_application_type="facility")
+            .filter(
+                facility_application_status__status=(
+                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                )
+            )
+        )
+
+    def _execute(self, *args, **kwargs):
+        applications = ApplicationCalendarFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+        applications = applications.annotate(
+            registration=Count(
+                "id", filter=Q(facility_application_type="registration")
+            ),
+            re_registration=Count(
+                "id", filter=Q(facility_application_type="re_registration")
+            ),
+            commissioning=Count(
+                "id", filter=Q(facility_application_type="commissioning")
+            ),
+        )
+        return self.get_response(
+            applications, many=True, context={"request": self.request}
+        )

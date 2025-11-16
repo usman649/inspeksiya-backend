@@ -5,7 +5,9 @@ from django.utils.translation import gettext_lazy as _
 
 class BodyCamera(CreatedUpdatedAbstractModel):
     class BodyCameraType(models.TextChoices):
-        BC = "bc", _("Bc")
+        BC01 = "bc01", _("BC01")
+        BC02 = "bc02", _("BC02")
+        BC03 = "bc03", _("BC03")
 
     inspector = models.OneToOneField(
         "authentication.User",
@@ -16,7 +18,7 @@ class BodyCamera(CreatedUpdatedAbstractModel):
     device_no = models.PositiveIntegerField()
     given_at = models.DateField(blank=True, null=True)
     body_camera_type = models.CharField(
-        choices=BodyCameraType.choices, default=BodyCameraType.BC
+        choices=BodyCameraType.choices, default=BodyCameraType.BC01
     )
 
     def __str__(self):
@@ -27,6 +29,11 @@ class BodyCamera(CreatedUpdatedAbstractModel):
 
 
 class Camera(CreatedUpdatedAbstractModel):
+
+    class CameraType(models.TextChoices):
+        PTZ = "ptz", _("Ptz")
+        IP = "ip", _("Ip")
+
     name = models.CharField(max_length=255)
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="cameras"
@@ -35,6 +42,48 @@ class Camera(CreatedUpdatedAbstractModel):
     verification_code = models.CharField(max_length=255, null=True, blank=True)
     devic_token = models.CharField(max_length=255, null=True, blank=True)
     is_active = models.BooleanField(default=True)
+    camera_type = models.CharField(choices=CameraType.choices, default=CameraType.IP)
 
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
+
+
+class Tablet(CreatedUpdatedAbstractModel):
+    class TabletType(models.TextChoices):
+        IPAD = "ipad", _("iPad")
+        SAMSUNG = "samsung", _("Samsung")
+        HUAWEI = "huawei", _("Huawei")
+        LENOVO = "lenovo", _("Lenovo")
+        XIAOMI = "xiaomi", _("Xiaomi")
+        MICROSOFT_SURFACE = "microsoft_surface", _("Microsoft Surface")
+        AMAZON_FIRE = "amazon_fire", _("Amazon Fire")
+        HONOR = "honor", _("Honor")
+        REALME = "realme", _("Realme")
+        TECNO = "tecno", _("Tecno")
+
+    name = models.CharField(max_length=255)
+    inspector = models.OneToOneField(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="inspector_tablet",
+    )
+    device_no = models.PositiveIntegerField()
+    given_at = models.DateField(blank=True, null=True)
+    tablet_type = models.CharField(
+        choices=TabletType.choices, default=TabletType.SAMSUNG
+    )
+
+
+class Image(CreatedUpdatedAbstractModel):
+    camera = models.ForeignKey(
+        "Camera",
+        null=True,
+        blank=True,
+        on_delete=models.CASCADE,
+        related_name="camera_images",
+    )
+    image = models.FileField(upload_to="camera_images/")
+
+    def __str__(self):
+        return f"Image {self.id}"

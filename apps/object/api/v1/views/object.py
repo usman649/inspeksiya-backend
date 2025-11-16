@@ -25,6 +25,7 @@ from apps.object.api.v1.controllers.object import (
     ApplicationRegionCountListController,
     ReportApplicationViolationExeclController,
     ConclutionInspectorCountExcelController,
+    ApplicationCalendarListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -68,6 +69,51 @@ class ConclutionListAPIView(APIView):
         controller_map={200: ConclutionCreateListController},
         tags=["Conclution"],
         operation_description="Conclutions list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Conclution search by "
+                "inspector full name, compliance full name or facility name",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="compliance",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by compliance ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by facility ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by start date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by end date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+        ],
     )
     def get(self, request, *args, **kwargs):
         return ConclutionCreateListController(request=request).execute()
@@ -128,6 +174,12 @@ class FacilityListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Filter by Task ID and Name",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
                 name="region",
                 in_=openapi.IN_QUERY,
                 description="Filter by region ID",
@@ -138,12 +190,6 @@ class FacilityListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Filter by city ID",
                 type=openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name="name",
-                in_=openapi.IN_QUERY,
-                description="Filter by name",
-                type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
                 name="facility_status",
@@ -390,6 +436,30 @@ class ApplicationListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
+                name="application_status",
+                in_=openapi.IN_QUERY,
+                description="Application status",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Filter by Task ID and Name",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Filter by city ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="is_archive",
                 in_=openapi.IN_QUERY,
                 description="Archive applications",
@@ -461,6 +531,12 @@ class ConclutionInspectorCountListAPIView(APIView):
                 format=openapi.FORMAT_DATETIME,
                 example="2025-10-31T23:59:59+05:00",
             ),
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="filter inspector id",
+                type=openapi.TYPE_STRING,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -526,3 +602,34 @@ class ConclutionInspectorCountExcelAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ConclutionInspectorCountExcelController(request=request).execute()
+
+
+class ApplicationCalendarListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = Facility
+
+    @auto_schema(
+        controller_map={200: ApplicationCalendarListController},
+        tags=["Applications"],
+        operation_description="Application calendar list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created from this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-30T00:00:00+05:00",
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Filter violation created up to this date",
+                type=openapi.TYPE_STRING,
+                format=openapi.FORMAT_DATETIME,
+                example="2025-10-31T23:59:59+05:00",
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationCalendarListController(request=request).execute()

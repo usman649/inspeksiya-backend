@@ -43,6 +43,7 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
 
 class ObjectStatisticsSerializer(serializers.Serializer):
     facility_quantity = serializers.IntegerField()
+    facility_with_camera = serializers.IntegerField()
     regions_facility_quantity = serializers.ListField()
 
 
@@ -212,6 +213,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
     facility_status = FacilityStatusSerializer(many=True, read_only=True)
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -230,6 +232,9 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "location_building",
             "facility_status",
         )
+
+    def get_name(self, obj):
+        return obj.name or obj.object_name
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
@@ -366,7 +371,6 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "sphere",
             "statistics",
             "blocks",
-            "facility_status",
             "cameras",
         )
 
@@ -378,6 +382,11 @@ class SyncCreateUpdateSerializer(serializers.Serializer):
 class ApplicationListSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     region = RegionSerializer(read_only=True)
+    supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
+    facility_application_status = FacilityApplicationStatusSerializer(
+        many=True, read_only=True
+    )
+    name = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -387,12 +396,16 @@ class ApplicationListSerializer(serializers.ModelSerializer):
             "task_id",
             "supervisors",
             "name",
+            "object_name",
             "inspector",
             "region",
             "created_at",
             "deadline",
             "facility_application_status",
         )
+
+    def get_name(self, obj):
+        return obj.name or obj.object_name
 
 
 class ApplicationDetailSerializer(ApplicationListSerializer):
@@ -423,7 +436,6 @@ class ApplicationDetailSerializer(ApplicationListSerializer):
             "statistics",
             "supervisors",
             "blocks",
-            "facility_status",
             "cameras",
         )
 
@@ -453,3 +465,41 @@ class ReportApplicationViolationExeclSerializer(serializers.Serializer):
 
 class ConclutionInspectorExcelSerializer(serializers.Serializer):
     file = serializers.FileField()
+
+
+class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
+    facility_application_status = FacilityApplicationStatusSerializer(
+        read_only=True, many=True
+    )
+    start_time = serializers.SerializerMethodField()
+    name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "facility_application_type",
+            "facility_application_status",
+            "created_at",
+            "start_time",
+        )
+
+    def get_start_time(self, obj):
+        if obj.created_at:
+            return obj.created_at.time().isoformat()
+        return None
+
+    def get_name(self, obj):
+        return obj.name or obj.object_name
+
+
+class ApplicationCalendarListSerializer(serializers.ModelSerializer):
+    registration = serializers.IntegerField()
+    re_registration = serializers.IntegerField()
+    commissioning = serializers.IntegerField()
+    application = ApplicationCalendarDetailSerializer(source="*", read_only=True)
+
+    class Meta:
+        model = Facility
+        fields = ("registration", "re_registration", "commissioning", "application")

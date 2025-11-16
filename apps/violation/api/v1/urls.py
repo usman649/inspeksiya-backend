@@ -23,4 +23,19 @@ urlpatterns = [
         views.ViolationTypeCountListAPIView.as_view(),
         name="violation-type-count",
     ),
+    path(
+        "operator-violation/",
+        views.OperatorViolationListAPIView.as_view(),
+        name="operator-violation-list",
+    ),
+    path(
+        "operator-violation/create",
+        views.OperatorViolationCreateAPIView.as_view(),
+        name="operator-violation-create",
+    ),
+    path(
+        "operator-violation/update/<int:id>/",
+        views.OperatorViolationUpdateAPIView.as_view(),
+        name="operator-violation-update",
+    ),
 ]
