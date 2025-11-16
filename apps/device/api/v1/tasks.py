@@ -7,7 +7,7 @@ logger = logging.getLogger(__name__)
 
 @shared_task(name="create_daily_camera_snapshots")
 def create_daily_camera_snapshots():
-    logger.info("Kunlik kamera snapshot task boshlandi")
+    logger.info("Kunlik kamera snapshot task boshlandi !!")
 
     service = CameraService()
     result = service.create_snapshots_for_all_cameras()
