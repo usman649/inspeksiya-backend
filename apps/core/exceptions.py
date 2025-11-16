@@ -203,3 +203,30 @@ class ConclutionEndedAtTimeException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class BodyCameraServiceLoginException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Body camera external service login error")
+    default_message_key = "external_service_login_error"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class BodyCameraServiceLocationException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Body camera external service location error")
+    default_message_key = "external_service_location_error"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class BodyCameraTrackingException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Body camera external service tracking error")
+    default_message_key = "external_service_tracking_error"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
