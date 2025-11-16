@@ -14,7 +14,7 @@ class CameraServiceException(Exception):
 
 class CameraService:
     def __init__(self):
-        self.base_url = settings.CAMERA_BASE_URL
+        self.base_url = settings.HIKI_BASE_URL
         self.api_key = settings.CAMERA_APP_KEY
         self.api_secret = settings.CAMERA_SECRET_KEY
         self._token = None

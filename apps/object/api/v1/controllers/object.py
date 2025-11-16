@@ -163,6 +163,9 @@ class ObjectsQuantityController(BaseController):
                 .values("name", "region_choices", "facility_quantity")
                 .prefetch_related("facilities_region")
             )
+            facility_camera = (
+                Facility.objects.filter(cameras__isnull=False).distinct().count()
+            )
         else:
             total_objects = (
                 Region.objects.filter(id=user.region.id)
@@ -170,9 +173,14 @@ class ObjectsQuantityController(BaseController):
                 .values("name", "region_choices", "facility_quantity")
                 .prefetch_related("facilities_region")
             )
+            facility_camera = (
+                Facility.objects.filter(region=user.region, cameras__isnull=False)
+                .distinct()
+                .count()
+            )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
-        facility_with_camera = Facility.objects.filter(cameras__isnull=False).count()
+        facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total", 0),
