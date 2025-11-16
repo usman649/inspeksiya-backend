@@ -10,6 +10,7 @@ from apps.object.api.v1.filters.object_filter import (
     ConclutionInspectorFilter,
     ApplicationRegionFilter,
     ApplicationCalendarFilter,
+    ConclutionFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -85,8 +86,11 @@ class ConclutionCreateListController(BaseCRUDController):
         return qs
 
     def get(self, *args, **kwargs):
+        conclutions = ConclutionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(
-            queryset=self.get_queryset(), context={"request": self.request}
+            queryset=conclutions, context={"request": self.request}
         )
 
     def post(self, *args, **kwargs):
@@ -150,13 +154,22 @@ class ObjectsQuantityController(BaseController):
     response_serializer_class = ObjectStatisticsSerializer
 
     def _execute(self, *args, **kwargs):
-        total_objects = (
-            Region.objects.annotate(
-                facility_quantity=Count("facilities_region", distinct=True)
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            total_objects = (
+                Region.objects.annotate(
+                    facility_quantity=Count("facilities_region", distinct=True)
+                )
+                .values("name", "region_choices", "facility_quantity")
+                .prefetch_related("facilities_region")
             )
-            .values("name", "region_choices", "facility_quantity")
-            .prefetch_related("facilities_region")
-        )
+        else:
+            total_objects = (
+                Region.objects.filter(id=user.region.id)
+                .annotate(facility_quantity=Count("facilities_region", distinct=True))
+                .values("name", "region_choices", "facility_quantity")
+                .prefetch_related("facilities_region")
+            )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
         facility_with_camera = Facility.objects.filter(cameras__isnull=False).count()
@@ -639,9 +652,7 @@ class ConclutionInspectorCountListController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
@@ -658,7 +669,7 @@ class ConclutionInspectorCountListController(BaseController):
             inspector_pk=F("inspector__id"),
             full_name=F("inspector__full_name"),
             phone_number=F("inspector__phone_number"),
-            region=F("inspector__city__region__name"),
+            region=F("inspector__region__name"),
         ).annotate(count=Count("id"))
 
         return self.get_paginated_response(response, context={"request": self.request})
@@ -844,9 +855,7 @@ class ConclutionInspectorCountExcelController(BaseController):
                 "facility__city",
                 "facility__city__region",
             )
-        return Conclution.objects.filter(
-            facility__city__region=user.region
-        ).select_related(
+        return Conclution.objects.filter(facility__region=user.region).select_related(
             "inspector",
             "compliance",
             "facility",
