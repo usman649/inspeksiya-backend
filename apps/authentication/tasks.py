@@ -8,8 +8,8 @@ from dotenv import load_dotenv
 load_dotenv()
 
 
-@shared_task
-def get_inspectors():
+@shared_task(bind=True)
+def get_inspectors(self, *args, **kwargs):
     response = requests.post(
         url=f"{os.getenv('SHAFFOF_BASE_URL')}"
         f"api/v1/request/gasn-get-inspectors?per_page=1000",
@@ -63,3 +63,4 @@ def get_inspectors():
                 "pinfl": pinfl,
             },
         )
+        return "Done"
