@@ -157,24 +157,40 @@ class ObjectsQuantityController(BaseController):
         user = self.request.user
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
-                Region.objects.annotate(
-                    facility_quantity=Count("facilities_region", distinct=True)
+                Region.objects.filter(
+                    facilities_region__facility_application_type=(
+                        Facility.FacilityApplicationType.FACILITY
+                    )
                 )
+                .annotate(facility_quantity=Count("facilities_region", distinct=True))
                 .values("name", "region_choices", "facility_quantity")
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
-                Facility.objects.filter(cameras__isnull=False).distinct().count()
+                Facility.objects.filter(cameras__isnull=False)
+                .filter(
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                )
+                .distinct()
+                .count()
             )
         else:
             total_objects = (
                 Region.objects.filter(id=user.region.id)
+                .filter(
+                    facilities_region__facility_application_type=(
+                        Facility.FacilityApplicationType.FACILITY
+                    )
+                )
                 .annotate(facility_quantity=Count("facilities_region", distinct=True))
                 .values("name", "region_choices", "facility_quantity")
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
                 Facility.objects.filter(region=user.region, cameras__isnull=False)
+                .filter(
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                )
                 .distinct()
                 .count()
             )
@@ -183,7 +199,7 @@ class ObjectsQuantityController(BaseController):
         facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
-                "facility_quantity": total_facilities.get("total", 0),
+                "facility_quantity": total_facilities.get("total") or 0,
                 "facility_with_camera": facility_with_camera,
                 "regions_facility_quantity": regions_data,
             },
