@@ -11,8 +11,12 @@ load_dotenv()
 @shared_task(bind=True)
 def get_inspectors(self, *args, **kwargs):
     response = requests.post(
-        url=f"{os.getenv('SHAFFOF_BASE_URL')}"
-        f"api/v1/request/gasn-get-inspectors?per_page=1000",
+        url=(
+            f"{os.getenv('SHAFFOF_BASE_URL')}"
+            f"api/v1/"
+            f"request/"
+            f"gasn-get-inspectors?per_page=1000"
+        ),
         auth=(
             f"{os.getenv('SHAFFOF_API_LOGIN')}",
             f"{os.getenv('SHAFFOF_API_PASSWORD')}",
@@ -44,23 +48,35 @@ def get_inspectors(self, *args, **kwargs):
                 shaffof_region_id=region_data.get("id")
             ).first()
 
-        user, created = User.objects.update_or_create(
-            username=username,
-            defaults={
-                "full_name": full_name,
-                "password": "1234",
-                "role": "inspector",
-                "phone_number": phone_number,
-                "region": region,
-            },
-        )
+        user_additional = UserAdditionalInformation.objects.filter(pinfl=pinfl).first()
 
-        UserAdditionalInformation.objects.update_or_create(
-            user=user,
-            defaults={
-                "shaffof_id": shaffof_id,
-                "organization_name": organization_name,
-                "pinfl": pinfl,
-            },
-        )
-        return "Done"
+        if user_additional:
+            user = user_additional.user
+            user.full_name = full_name
+            user.phone_number = phone_number
+            user.region = region
+            user.role = "inspector"
+            user.save()
+
+            user_additional.shaffof_id = shaffof_id
+            user_additional.organization_name = organization_name
+            user_additional.save()
+        else:
+            user = User(
+                username=username,
+                full_name=full_name,
+                role="inspector",
+                phone_number=phone_number,
+                region=region,
+            )
+            user.password = "1234"
+            user.save()
+
+            UserAdditionalInformation.objects.create(
+                user=user,
+                shaffof_id=shaffof_id,
+                organization_name=organization_name,
+                pinfl=pinfl,
+            )
+
+    return "Done"
