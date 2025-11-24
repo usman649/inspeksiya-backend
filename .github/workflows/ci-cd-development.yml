@@ -67,5 +67,7 @@ jobs:
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
             echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart ${{ secrets.PROJECT_NAME }}-dev.service
+            echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart restart inspeksiya-celery
+            echo "${{ secrets.PASSWORD }}" | sudo -S systemctl restart restart inspeksiya-celery-beat
             echo "Deployment successful"
           EOF
