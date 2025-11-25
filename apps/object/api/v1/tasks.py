@@ -126,8 +126,8 @@ def _update_facility(facility, shaffof_data):
 def _create_facility(shaffof_data, facility_type, task_id):
     data = shaffof_data.get("data", {})
 
-    blocks = data.pop("blocks", [])
-    supervisors = data.pop("supervisors", [])
+    blocks = data.pop("blocks", None)
+    supervisors = data.pop("supervisors", None)
     shaffof_status = data.pop("status", {})
     data.pop("users", [])
 
@@ -145,22 +145,25 @@ def _create_facility(shaffof_data, facility_type, task_id):
 
     facility_id = create_serializer.data.get("id")
     logger.info(f"Facility created - ID: {facility_id}, task_id: {task_id}")
+    if blocks:
+        for block in blocks:
+            block["facility"] = facility_id
+            serializer_block = FacilityBlockSerializer(data=block)
+            serializer_block.is_valid(raise_exception=True)
+            serializer_block.save()
 
-    for block in blocks:
-        block["facility"] = facility_id
-        serializer_block = FacilityBlockSerializer(data=block)
-        serializer_block.is_valid(raise_exception=True)
-        serializer_block.save()
+    logger.info(f"No Created blocks for facility {facility_id}")
+    if supervisors:
+        for supervisor in supervisors:
+            supervisor["facility"] = facility_id
+            serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
+            serializer_supervisor.is_valid(raise_exception=True)
+            serializer_supervisor.save()
 
-    logger.info(f"Created {len(blocks)} blocks for facility {facility_id}")
-
-    for supervisor in supervisors:
-        supervisor["facility"] = facility_id
-        serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
-        serializer_supervisor.is_valid(raise_exception=True)
-        serializer_supervisor.save()
-
-    logger.info(f"Created {len(supervisors)} supervisors for facility {facility_id}")
+        logger.info(
+            f"Created {len(supervisors)} supervisors for facility {facility_id}"
+        )
+    logger.info(f"No Created supervisors for facility {facility_id}")
 
     if facility_type in ["registration", "re_registration", "commissioning"]:
         _create_application_status(shaffof_status, facility_id)
