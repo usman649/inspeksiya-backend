@@ -20,9 +20,16 @@ class FacilityMapController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            return Facility.objects.all(), Camera.objects.all()
-        return Facility.objects.filter(city__region=user.region), Camera.objects.filter(
-            facility__city__region=user.region
+            return (
+                Facility.objects.filter(
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                ),
+                Camera.objects.all(),
+            )
+        return Facility.objects.filter(
+            facility_application_type=Facility.FacilityApplicationType.FACILITY
+        ).filter(region=user.region), Camera.objects.filter(
+            facility__region=user.region
         )
 
     def _execute(self, *args, **kwargs) -> Response:

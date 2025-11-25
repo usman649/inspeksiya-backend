@@ -1,0 +1,215 @@
+import logging
+import requests
+from celery import shared_task
+from django.conf import settings
+from apps.object.models import Facility
+from apps.object.api.v1.serializers import (
+    FacilityShaffofUpdateSerializer,
+    FacilityShaffofCreateSerializer,
+    FacilityBlockSerializer,
+    FacilitySupervisorSerializer,
+    FacilityApplicationStatusSerializer,
+    FacilityStatusCreateUpdateSerializer,
+)
+from apps.object.api.v1.business_logic.shaffof_integration import (
+    ShaffofFacilityApplicationBusinessLogic,
+)
+
+logger = logging.getLogger(__name__)
+
+
+def send_telegram_notification(message):
+    try:
+        full_message = message
+        requests.get(settings.TELEGRAM_API_URL + full_message, timeout=5)
+        logger.info(f"Telegram notification sent: {full_message}")
+    except Exception as e:
+        logger.error(f"Failed to send Telegram notification: {e}")
+
+
+@shared_task(bind=True, max_retries=1)
+def process_facility_sync_task(self, type_value, task_id):
+    types_mapping = {
+        1: "registration",
+        2: "re_registration",
+        3: "facility",
+        4: "commissioning",
+    }
+
+    facility_type = types_mapping.get(type_value)
+
+    logger.info(f"Processing sync - task_id: {task_id}, type: {facility_type}")
+
+    try:
+        status_code, shaffof_data = (
+            ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
+                type_=type_value, task_id=task_id
+            )
+        )
+
+        logger.info(f"Shaffof API response - status: {status_code}, task_id: {task_id}")
+
+        if status_code != 200:
+            telegram_msg = (
+                f"Shaffof task_id: {task_id}, type: {facility_type}, "
+                f"status: {status_code}\n"
+                f"ZeroDev status: Skipped - Status code is not 200"
+            )
+            send_telegram_notification(telegram_msg)
+            logger.warning(
+                f"Skipped processing - task_id: {task_id}, status_code: {status_code}"
+            )
+            return {
+                "success": False,
+                "task_id": task_id,
+                "reason": "Status code is not 200",
+            }
+
+        facility = Facility.objects.filter(
+            task_id=task_id, facility_application_type=facility_type
+        ).first()
+
+        if facility:
+            result = _update_facility(facility, shaffof_data)
+            telegram_msg = (
+                f"Shaffof task_id: {task_id}, type: {facility_type}, "
+                f"status: {status_code}\n"
+                f"ZeroDev status: Updated successfully"
+            )
+            logger.info(f"Facility updated - task_id: {task_id}")
+        else:
+            result = _create_facility(shaffof_data, facility_type, task_id)
+            telegram_msg = (
+                f"Shaffof task_id: {task_id}, type: {facility_type}, "
+                f"status: {status_code}\n"
+                f"ZeroDev status: Created successfully"
+            )
+            logger.info(f"Facility created - task_id: {task_id}")
+
+        send_telegram_notification(telegram_msg)
+
+        return {"success": True, "task_id": task_id}
+
+    except Exception as e:
+        error_msg = str(e)
+        logger.error(f"Error processing sync - task_id: {task_id}, error: {error_msg}")
+
+        telegram_msg = (
+            f"Shaffof task_id: {task_id}\n, type: {facility_type},\n"
+            f"status: {status_code if 'status_code' in locals() else 'N/A'}\n"
+            f"ZeroDev status: ERROR - {error_msg}"
+        )
+        send_telegram_notification(telegram_msg)
+
+        raise self.retry(exc=e, countdown=60)
+
+
+def _update_facility(facility, shaffof_data):
+    data = shaffof_data.get("data", {})
+
+    if data.get("region"):
+        data["region"] = data["region"].get("id")
+
+    if data.get("inspector"):
+        data["inspector"] = data["inspector"].get("id")
+
+    update_serializer = FacilityShaffofUpdateSerializer(
+        facility, data=data, partial=True
+    )
+    update_serializer.is_valid(raise_exception=True)
+    update_serializer.save()
+
+    logger.info(f"Facility updated - ID: {facility.id}")
+    return {"updated": True, "facility_id": facility.id}
+
+
+def _create_facility(shaffof_data, facility_type, task_id):
+    data = shaffof_data.get("data", {})
+
+    blocks = data.pop("blocks", None)
+    supervisors = data.pop("supervisors", None)
+    shaffof_status = data.pop("status", {})
+    data.pop("users", [])
+
+    if data.get("region"):
+        data["region"] = data["region"].get("id")
+
+    if data.get("inspector"):
+        data["inspector"] = data["inspector"].get("id")
+
+    data["facility_application_type"] = facility_type
+
+    create_serializer = FacilityShaffofCreateSerializer(data=data)
+    create_serializer.is_valid(raise_exception=True)
+    create_serializer.save()
+
+    facility_id = create_serializer.data.get("id")
+    logger.info(f"Facility created - ID: {facility_id}, task_id: {task_id}")
+    if blocks:
+        for block in blocks:
+            block["facility"] = facility_id
+            serializer_block = FacilityBlockSerializer(data=block)
+            serializer_block.is_valid(raise_exception=True)
+            serializer_block.save()
+
+    logger.info(f"No Created blocks for facility {facility_id}")
+    if supervisors:
+        for supervisor in supervisors:
+            supervisor["facility"] = facility_id
+            serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
+            serializer_supervisor.is_valid(raise_exception=True)
+            serializer_supervisor.save()
+
+        logger.info(
+            f"Created {len(supervisors)} supervisors for facility {facility_id}"
+        )
+    logger.info(f"No Created supervisors for facility {facility_id}")
+
+    if facility_type in ["registration", "re_registration", "commissioning"]:
+        _create_application_status(shaffof_status, facility_id)
+    else:
+        _create_facility_status(shaffof_status, facility_id)
+
+    return {"created": True, "facility_id": facility_id}
+
+
+def _create_application_status(shaffof_status, facility_id):
+    status_mapping = {
+        "Yangi": "new",
+        "Inspektorga yuborilgan": "inspector",
+        "Registratorda": "register",
+        "Qabul qilingan": "accepted",
+        "Rad etilgan": "rejected",
+        "Bekor qilingan": "cancelled",
+        "Inspeksiya boshlig'iga yuborildi": "inspector_director",
+    }
+
+    application_status = status_mapping.get(shaffof_status.get("name"))
+    shaffof_status["facility"] = facility_id
+    shaffof_status["status"] = application_status
+
+    serializer = FacilityApplicationStatusSerializer(data=shaffof_status)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    logger.info(f"Application status created for facility {facility_id}")
+
+
+def _create_facility_status(shaffof_status, facility_id):
+    status_mapping = {
+        "Jarayonda": "in_process",
+        "Muzlatilgan": "freezed",
+        "To'xtatilgan": "stopped",
+        "Topshirilgan": "finished",
+        "Bekor qilingan": "cancelled",
+    }
+
+    facility_status = status_mapping.get(shaffof_status.get("name"))
+    shaffof_status["facility"] = facility_id
+    shaffof_status["name"] = facility_status
+
+    serializer = FacilityStatusCreateUpdateSerializer(data=shaffof_status)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+
+    logger.info(f"Facility status created for facility {facility_id}")

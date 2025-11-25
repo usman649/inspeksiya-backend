@@ -7,6 +7,8 @@ from apps.object.models import (
 )
 from datetime import datetime, time
 from django.db.models import Q
+from django.utils import timezone
+from datetime import timedelta
 
 
 class FacilityFilter(django_filters.FilterSet):
@@ -150,6 +152,7 @@ class ConclutionFilter(django_filters.FilterSet):
     end_date = django_filters.DateTimeFilter(
         field_name="created_at", method="filter_end_date", label="End date"
     )
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
 
     class Meta:
         model = Conclution
@@ -179,4 +182,17 @@ class ConclutionFilter(django_filters.FilterSet):
         if isinstance(value, datetime):
             end_of_day = datetime.combine(value.date(), time.max)
             return queryset.filter(created_at__lte=end_of_day)
+        return queryset
+
+    def filter_archived(self, queryset, name, value):
+        now = timezone.now()
+
+        archived_condition = Q(ended_at__lt=now - timedelta(minutes=30)) | Q(
+            is_viewed=True
+        )
+
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(archived_condition)
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.exclude(archived_condition)
         return queryset

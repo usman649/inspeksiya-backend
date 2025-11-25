@@ -35,12 +35,11 @@ from apps.object.api.v1.serializers.object import (
     ReportApplicationViolationExeclSerializer,
     ConclutionInspectorExcelSerializer,
     FacilityShaffofSyncParamsSerializer,
-    FacilityShaffofUpdateSerializer,
-    FacilityShaffofCreateSerializer,
-    FacilityBlockSerializer,
-    FacilitySupervisorSerializer,
-    FacilityApplicationStatusSerializer,
     ApplicationCalendarListSerializer,
+)
+from apps.object.api.v1.tasks import (
+    send_telegram_notification,
+    process_facility_sync_task,
 )
 from apps.object.models import (
     Facility,
@@ -60,9 +59,9 @@ from io import StringIO
 from django.http import HttpResponse
 from django.conf import settings
 import requests
-from apps.object.api.v1.business_logic.shaffof_integration import (
-    ShaffofFacilityApplicationBusinessLogic,
-)
+import logging
+
+logger = logging.getLogger(__name__)
 
 
 class ConclutionCreateListController(BaseCRUDController):
@@ -157,24 +156,40 @@ class ObjectsQuantityController(BaseController):
         user = self.request.user
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
-                Region.objects.annotate(
-                    facility_quantity=Count("facilities_region", distinct=True)
+                Region.objects.filter(
+                    facilities_region__facility_application_type=(
+                        Facility.FacilityApplicationType.FACILITY
+                    )
                 )
+                .annotate(facility_quantity=Count("facilities_region", distinct=True))
                 .values("name", "region_choices", "facility_quantity")
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
-                Facility.objects.filter(cameras__isnull=False).distinct().count()
+                Facility.objects.filter(cameras__isnull=False)
+                .filter(
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                )
+                .distinct()
+                .count()
             )
         else:
             total_objects = (
                 Region.objects.filter(id=user.region.id)
+                .filter(
+                    facilities_region__facility_application_type=(
+                        Facility.FacilityApplicationType.FACILITY
+                    )
+                )
                 .annotate(facility_quantity=Count("facilities_region", distinct=True))
                 .values("name", "region_choices", "facility_quantity")
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
                 Facility.objects.filter(region=user.region, cameras__isnull=False)
+                .filter(
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                )
                 .distinct()
                 .count()
             )
@@ -183,7 +198,7 @@ class ObjectsQuantityController(BaseController):
         facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
-                "facility_quantity": total_facilities.get("total", 0),
+                "facility_quantity": total_facilities.get("total") or 0,
                 "facility_with_camera": facility_with_camera,
                 "regions_facility_quantity": regions_data,
             },
@@ -425,114 +440,30 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
 
-        types = {
-            1: "registration",
-            2: "re_registration",
-            3: "facility",
-            4: "commissioning",
-        }.get(serializer.validated_data.get("type"))
+        type_value = serializer.validated_data.get("type")
         task_id = serializer.validated_data.get("task_id")
-        facility = Facility.objects.filter(
-            task_id=task_id, facility_application_type=types
-        ).first()
-        status_code, shaffof_data = (
-            ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
-                type_=serializer.validated_data.get("type"), task_id=task_id
-            )
-        )
-        try:
-            requests.get(settings.TELEGRAM_API_URL + str(status_code))
-        except Exception as e:
-            f"Failed while sending request to telegram client: {e}"
-        if facility:
-            if shaffof_data.get("data").get("region"):
-                region_id = shaffof_data.get("data").get("region").get("id")
-                shaffof_data.get("data")["region"] = region_id
-            if shaffof_data.get("data").get("inspector"):
-                inspector_id = shaffof_data.get("data").get("inspector").get("id")
-                shaffof_data.get("data")["inspector"] = inspector_id
-            update_serializer = FacilityShaffofUpdateSerializer(
-                facility,
-                data=shaffof_data.get("data"),
-                partial=True,
-                context={"request": self.request},
-            )
-            update_serializer.is_valid(raise_exception=True)
-            update_serializer.save()
-            return self.get_response_object(
-                obj={"result": "Data updated"},
-                status_code=status.HTTP_200_OK,
-                context={"request": self.request},
-            )
-        blocks = shaffof_data.get("data").pop("blocks", [])
-        if types in ["registration", "re_registration", "commissioning"]:
-            supervisors = shaffof_data.get("data").pop("supervisors", [])
-        shaffof_status = shaffof_data.get("data").pop("status", {})
-        supervisors = shaffof_data.get("data").pop("users", [])
-        if shaffof_data.get("data").get("region"):
-            region_id = shaffof_data.get("data").get("region").get("id")
-            shaffof_data.get("data")["region"] = region_id
-        if shaffof_data.get("data").get("inspector"):
-            inspector_id = shaffof_data.get("data").get("inspector").get("id")
-            shaffof_data.get("data")["inspector"] = inspector_id
-        shaffof_data.get("data")["facility_application_type"] = types
-        create_serializer = FacilityShaffofCreateSerializer(
-            data=shaffof_data.get("data"), context={"request": self.request}
-        )
-        create_serializer.is_valid(raise_exception=True)
-        create_serializer.save()
-        facility_id = create_serializer.data.get("id")
 
-        for block in blocks:
-            block["facility"] = facility_id
-            serializer_block = FacilityBlockSerializer(
-                data=block, context={"request": self.request}
-            )
-            serializer_block.is_valid(raise_exception=True)
-            serializer_block.save()
+        import threading
 
-        for supervisor in supervisors:
-            supervisor["facility"] = facility_id
-            serializer_supervisor = FacilitySupervisorSerializer(
-                data=supervisor, context={"request": self.request}
-            )
-            serializer_supervisor.is_valid(raise_exception=True)
-            serializer_supervisor.save()
-        if types in ["registration", "re_registration", "commissioning"]:
-            application_status = {
-                "Yangi": "new",
-                "Inspektorga yuborilgan": "inspector",
-                "Registratorda": "register",
-                "Qabul qilingan": "accepted",
-                "Rad etilgan": "rejected",
-                "Bekor qilingan": "cancelled",
-                "Inspeksiya boshlig'iga yuborildi": "inspector_director",
-            }.get(shaffof_status.get("name"))
-            shaffof_status["facility"] = facility_id
-            shaffof_status["status"] = application_status
-            serializer_application_status = FacilityApplicationStatusSerializer(
-                data=shaffof_status, context={"request": self.request}
-            )
-            serializer_application_status.is_valid(raise_exception=True)
-            serializer_application_status.save()
-        else:
-            facility_status = {
-                "Jarayonda": "in_process",
-                "Muzlatilgan": "freezed",
-                "To'xtatilgan": "stopped",
-                "Topshirilgan": "finished",
-                "Bekor qilingan": "cancelled",
-            }.get(shaffof_status.get("name"))
-            shaffof_status["facility"] = facility_id
-            shaffof_status["name"] = facility_status
-            serializer_status = FacilityStatusCreateUpdateSerializer(
-                data=shaffof_status, context={"request": self.request}
-            )
-            serializer_status.is_valid(raise_exception=True)
-            serializer_status.save()
+        def queue_task():
+            try:
+                process_facility_sync_task.delay(type_value=type_value, task_id=task_id)
+                logger.info(f"Background task queued - task_id: {task_id}")
+            except Exception as e:
+                logger.error(f"Failed to queue task - task_id: {task_id}, error: {e}")
+                telegram_msg = (
+                    f"Shaffof task_id: {task_id}, type: {type_value}\n"
+                    f"ZeroDev status: ERROR - Failed to queue task: {str(e)}"
+                )
+                send_telegram_notification(telegram_msg)
+
+        thread = threading.Thread(target=queue_task, daemon=True)
+        thread.start()
 
         return self.get_response_object(
-            status_code=status.HTTP_201_CREATED, context={"request": self.request}
+            obj={"message": "Request accepted", "task_id": task_id},
+            status_code=status.HTTP_200_OK,
+            context={"request": self.request},
         )
 
 

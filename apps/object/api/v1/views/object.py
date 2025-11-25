@@ -113,6 +113,12 @@ class ConclutionListAPIView(APIView):
                 description="Conclution filter by end date",
                 type=openapi.FORMAT_DATETIME,
             ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived conclutions",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
