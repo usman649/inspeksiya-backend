@@ -1,76 +1,46 @@
-from apps.authentication.models import UserAdditionalInformation, User
-from apps.authentication.api.v1.serializers.user import InspectorsSyncSerializer
-from apps.object.models import Region
-
-import requests
 import os
+from django.db import transaction
 from celery import shared_task
-from dotenv import load_dotenv
+import requests
 
-load_dotenv()
+from apps.authentication.api.v1.serializers.user import InspectorSyncSerializer
+from apps.authentication.models import UserAdditionalInformation
 
 
 @shared_task(bind=True)
 def get_inspectors(self, *args, **kwargs):
     response = requests.post(
-        url=(
-            f"{os.getenv('SHAFFOF_BASE_URL')}"
-            f"api/v1/request/gasn-get-inspectors?per_page=1000"
-        ),
-        auth=(
-            os.getenv("SHAFFOF_API_LOGIN"),
-            os.getenv("SHAFFOF_API_PASSWORD"),
-        ),
+        url=f"{os.getenv('SHAFFOF_BASE_URL')}api/v1/request/gasn-get-inspectors",
+        params={"per_page": 1000},
+        auth=(os.getenv("SHAFFOF_API_LOGIN"), os.getenv("SHAFFOF_API_PASSWORD")),
+        timeout=30,
     )
-
     if response.status_code != 200:
-        return
+        return f"API Error: {response.status_code}"
 
     data = response.json().get("data", [])
-
-    for resp in data:
-        username = resp.get("login")
-        if User.objects.filter(username=username).exists():
-            username = f"{username}_{resp.get('id')}"
-
-        full_name = (
-            f"{resp.get('name', '')} {resp.get('surname', '')} "
-            f"{resp.get('middle_name', '')}"
-        ).strip()
-
-        pinfl = (resp.get("pinfl") or "").strip()
-        if not pinfl:
+    pinfls = [(item.get("pinfl") or "").strip()[:14] for item in data]
+    existing_users = {
+        ua.pinfl: ua
+        for ua in UserAdditionalInformation.objects.select_related("user").filter(
+            pinfl__in=pinfls
+        )
+    }
+    for item in data:
+        if not item or not item.get("pinfl") or not item.get("id"):
             continue
 
-        region = None
-        region_data = resp.get("region")
-        if region_data:
-            region = Region.objects.filter(
-                shaffof_region_id=region_data.get("id")
-            ).first()
+        serializer = InspectorSyncSerializer(data=item)
+        if not serializer.is_valid():
+            continue
 
-        payload = {
-            "username": username,
-            "full_name": full_name,
-            "phone_number": (resp.get("phone") or "")[:14],
-            "pinfl": pinfl[:14],
-            "shaffof_id": resp.get("id"),
-            "organization_name": resp.get("organization_name") or "",
-            "region": region.id if region else None,
-        }
+        with transaction.atomic():
+            pinfl = serializer.validated_data["pinfl"]
+            instance = existing_users.get(pinfl)
 
-        user_additional = UserAdditionalInformation.objects.filter(
-            pinfl=payload["pinfl"]
-        ).first()
-
-        if user_additional:
-            serializer = InspectorsSyncSerializer(
-                instance=user_additional, data=payload
-            )
-        else:
-            serializer = InspectorsSyncSerializer(data=payload)
-
-        serializer.is_valid(raise_exception=True)
-        serializer.save()
+            if instance:
+                serializer.update(instance, serializer.validated_data)
+            else:
+                serializer.create(serializer.validated_data)
 
     return "Done"

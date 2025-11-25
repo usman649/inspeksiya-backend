@@ -247,46 +247,85 @@ class TokenSerializer(serializers.Serializer):
     refresh_token = serializers.CharField()
 
 
-class InspectorsSyncSerializer(serializers.Serializer):
-    username = serializers.CharField(required=True)
-    full_name = serializers.CharField(required=True)
-    phone_number = serializers.CharField(required=False, allow_blank=True)
-    pinfl = serializers.CharField(required=False, allow_blank=True)
-    shaffof_id = serializers.IntegerField(required=True)
+class InspectorSyncSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(required=False, allow_blank=True)
+    surname = serializers.CharField(required=False, allow_blank=True)
+    middle_name = serializers.CharField(required=False, allow_blank=True)
+    login = serializers.CharField()
+    pinfl = serializers.CharField(max_length=14)
+    phone = serializers.CharField(required=False, allow_blank=True, max_length=14)
     organization_name = serializers.CharField(required=False, allow_blank=True)
+    region = serializers.DictField(required=False)
 
-    region = serializers.PrimaryKeyRelatedField(
-        queryset=Region.objects.all(), allow_null=True, required=False
-    )
+    def validate_pinfl(self, value):
+        return (value or "").strip()[:14]
+
+    def validate_phone(self, value):
+        return (value or "")[:14]
+
+    def validate_region(self, value):
+        if not value or not isinstance(value, dict) or not value.get("id"):
+            raise serializers.ValidationError("Region required")
+
+        region = Region.objects.filter(shaffof_region_id=value["id"]).first()
+        if not region:
+            raise serializers.ValidationError("Region not found")
+        return region
 
     def create(self, validated_data):
+        full_name = " ".join(
+            filter(
+                None,
+                [
+                    validated_data.get("name", ""),
+                    validated_data.get("surname", ""),
+                    validated_data.get("middle_name", ""),
+                ],
+            )
+        ).strip()
+
         user = User.objects.create(
-            username=validated_data["username"],
-            full_name=validated_data["full_name"],
-            phone_number=validated_data.get("phone_number"),
-            region=validated_data.get("region"),
-            role="inspector",
+            username=f"{validated_data['login']}_{validated_data['pinfl']}",
+            full_name=full_name,
+            phone_number=validated_data.get("phone", ""),
+            region=validated_data["region"],
+            role=User.UserRoles.INSPECTOR,
+            is_active=True,
         )
-        user.password = validated_data["pinfl"]
+        user.set_password(validated_data["pinfl"])
         user.save()
 
-        UserAdditionalInformation.objects.create(
+        return UserAdditionalInformation.objects.create(
             user=user,
-            pinfl=validated_data["pinfl"],
-            shaffof_id=validated_data["shaffof_id"],
+            shaffof_id=validated_data["id"],
             organization_name=validated_data.get("organization_name", ""),
+            pinfl=validated_data["pinfl"],
         )
-        return user
 
     def update(self, instance, validated_data):
+        full_name = " ".join(
+            filter(
+                None,
+                [
+                    validated_data.get("name", ""),
+                    validated_data.get("surname", ""),
+                    validated_data.get("middle_name", ""),
+                ],
+            )
+        ).strip()
+
         user = instance.user
-        user.full_name = validated_data["full_name"]
-        user.phone_number = validated_data.get("phone_number")
-        user.region = validated_data.get("region")
-        user.role = "inspector"
+        user.full_name = full_name
+        user.phone_number = validated_data.get("phone", "")
+        user.region = validated_data["region"]
+        user.role = User.UserRoles.INSPECTOR
+
+        if not user.password or len(user.password) < 50:
+            user.set_password(validated_data["pinfl"])
         user.save()
 
-        instance.shaffof_id = validated_data["shaffof_id"]
+        instance.shaffof_id = validated_data["id"]
         instance.organization_name = validated_data.get("organization_name", "")
         instance.save()
 
