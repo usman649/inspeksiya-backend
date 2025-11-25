@@ -245,3 +245,49 @@ class UserShortSerializer(serializers.ModelSerializer):
 class TokenSerializer(serializers.Serializer):
     access_token = serializers.CharField()
     refresh_token = serializers.CharField()
+
+
+class InspectorsSyncSerializer(serializers.Serializer):
+    username = serializers.CharField(required=True)
+    full_name = serializers.CharField(required=True)
+    phone_number = serializers.CharField(required=False, allow_blank=True)
+    pinfl = serializers.CharField(required=False, allow_blank=True)
+    shaffof_id = serializers.IntegerField(required=True)
+    organization_name = serializers.CharField(required=False, allow_blank=True)
+
+    region = serializers.PrimaryKeyRelatedField(
+        queryset=Region.objects.all(), allow_null=True, required=False
+    )
+
+    def create(self, validated_data):
+        user = User.objects.create(
+            username=validated_data["username"],
+            full_name=validated_data["full_name"],
+            phone_number=validated_data.get("phone_number"),
+            region=validated_data.get("region"),
+            role="inspector",
+        )
+        user.password = validated_data["pinfl"]
+        user.save()
+
+        UserAdditionalInformation.objects.create(
+            user=user,
+            pinfl=validated_data["pinfl"],
+            shaffof_id=validated_data["shaffof_id"],
+            organization_name=validated_data.get("organization_name", ""),
+        )
+        return user
+
+    def update(self, instance, validated_data):
+        user = instance.user
+        user.full_name = validated_data["full_name"]
+        user.phone_number = validated_data.get("phone_number")
+        user.region = validated_data.get("region")
+        user.role = "inspector"
+        user.save()
+
+        instance.shaffof_id = validated_data["shaffof_id"]
+        instance.organization_name = validated_data.get("organization_name", "")
+        instance.save()
+
+        return instance
