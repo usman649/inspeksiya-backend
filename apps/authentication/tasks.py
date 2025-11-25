@@ -26,6 +26,11 @@ def get_inspectors(self, *args, **kwargs):
     if response.status_code != 200:
         return
 
+    create_inspectors = []
+    update_inspectors = []
+    create_additionals = []
+    update_additionals = []
+
     data = response.json().get("data", [])
 
     for resp in data:
@@ -56,11 +61,11 @@ def get_inspectors(self, *args, **kwargs):
             user.phone_number = phone_number
             user.region = region
             user.role = "inspector"
-            user.save()
+            update_inspectors.append(user)
 
             user_additional.shaffof_id = shaffof_id
             user_additional.organization_name = organization_name
-            user_additional.save()
+            update_additionals.append(user_additional)
         else:
             user = User(
                 username=username,
@@ -70,13 +75,30 @@ def get_inspectors(self, *args, **kwargs):
                 region=region,
             )
             user.password = "1234"
-            user.save()
+            create_inspectors.append(user)
 
-            UserAdditionalInformation.objects.create(
+            user_additional = UserAdditionalInformation(
                 user=user,
                 shaffof_id=shaffof_id,
                 organization_name=organization_name,
                 pinfl=pinfl,
             )
+            create_additionals.append(user_additional)
+
+    if create_inspectors:
+        User.objects.bulk_create(create_inspectors)
+
+    if create_additionals:
+        UserAdditionalInformation.objects.bulk_create(create_additionals)
+
+    if update_inspectors:
+        User.objects.bulk_update(
+            update_inspectors, ["full_name", "phone_number", "region", "role"]
+        )
+
+    if update_additionals:
+        UserAdditionalInformation.objects.bulk_update(
+            update_additionals, ["shaffof_id", "organization_name"]
+        )
 
     return "Done"
