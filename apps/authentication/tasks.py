@@ -38,6 +38,7 @@ def get_inspectors(self, *args, **kwargs):
         if not serializer.is_valid():
             print(item.get("id"))
             print(item)
+            print(serializer.errors)
             continue
 
         with transaction.atomic():
