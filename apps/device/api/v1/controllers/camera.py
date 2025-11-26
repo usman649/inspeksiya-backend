@@ -33,7 +33,7 @@ class CameraCreateListController(BaseCRUDController):
             User.UserRoles.REPUBLIC_OPERATOR,
         ]:
             return Camera.objects.all()
-        return Camera.objects.filter(facility__city__region=self.request.user.region)
+        return Camera.objects.filter(facility__region=self.request.user.region)
 
     def get(self, *args, **kwargs) -> Response:
         cameras = CameraFilter(
