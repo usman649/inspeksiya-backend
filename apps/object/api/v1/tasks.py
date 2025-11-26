@@ -139,6 +139,8 @@ def _create_facility(shaffof_data, facility_type, task_id):
 
     data["facility_application_type"] = facility_type
 
+    data["shaffof_id"] = task_id
+
     create_serializer = FacilityShaffofCreateSerializer(data=data)
     create_serializer.is_valid(raise_exception=True)
     create_serializer.save()

@@ -139,7 +139,6 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
 
 
 class FacilityBlockSerializer(serializers.ModelSerializer):
-    end_date = serializers.CharField(required=False, allow_blank=True)
 
     class Meta:
         model = FacilityBlocks
@@ -156,11 +155,6 @@ class FacilityBlockSerializer(serializers.ModelSerializer):
             "end_date",
         )
 
-    def validate(self, attrs):
-        raw = self.initial_data.get("end_date")
-        if raw is None or raw.strip() == "-":
-            attrs.pop("end_date", None)
-        return attrs
 
 
 class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):

@@ -30,8 +30,8 @@ def get_inspectors(self, *args, **kwargs):
         if item.get("organization_name") is None or "":
             item["organization_name"] = "Kiritilmagan"
 
-        if item.get("pinfl") is None or "":
-            item["pinfl"] = _pinfl
+        # if item.get("pinfl") is None or "":
+        #     item["pinfl"] = _pinfl
 
         item["pinfl"] = str(item.get("pinfl"))[:14]
         item["phone"] = str(item.get("phone", "kiritilmagan"))[:14]
