@@ -45,6 +45,7 @@ class FacilityMapFilter(django_filters.FilterSet):
 
 
 class ApplicationTypeFilter(django_filters.FilterSet):
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
     application_type = django_filters.ChoiceFilter(
         field_name="facility_application_type",
         choices=Facility.FacilityApplicationType.choices,
@@ -60,7 +61,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Facility
-        fields = ["region", "city", "facility_application_type"]
+        fields = ["region", "city", "facility_application_type", 'inspector']
 
     def get_application_status(self, queryset, name, value):
         return queryset.filter(
