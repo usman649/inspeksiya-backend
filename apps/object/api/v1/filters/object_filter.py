@@ -37,11 +37,11 @@ class FacilityFilter(django_filters.FilterSet):
 
 
 class FacilityMapFilter(django_filters.FilterSet):
-    region = django_filters.NumberFilter(field_name="city__region__id")
+    region = django_filters.NumberFilter(field_name="region__id")
 
     class Meta:
         model = Facility
-        fields = ["city"]
+        fields = ["region"]
 
 
 class ApplicationTypeFilter(django_filters.FilterSet):
