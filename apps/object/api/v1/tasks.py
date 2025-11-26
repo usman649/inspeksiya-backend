@@ -96,7 +96,6 @@ def process_facility_sync_task(self, type_value, task_id):
 
         telegram_msg = (
             f"Shaffof task_id: {task_id}\n, type: {facility_type},\n"
-            f"status: {status_code}"
             f"status: {status_code if 'status_code' in locals() else 'N/A'}\n"
             f"ZeroDev status: ERROR - {error_msg}"
         )
