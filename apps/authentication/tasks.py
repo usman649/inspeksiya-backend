@@ -27,8 +27,8 @@ def get_inspectors(self, *args, **kwargs):
         )
     }
     for (item, _pinfl) in zip(data, range(10000000000000, 10000000000000 + len(data))):
-        # if not item or not item.get("pinfl") or not item.get("id"):
-        #     continue
+        if not item:
+            continue
         if item.get("pinfl") is None or "":
             item["pinfl"] = _pinfl
 
