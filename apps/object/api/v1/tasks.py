@@ -97,13 +97,12 @@ def process_facility_sync_task(self, type_value, task_id):
         telegram_msg = (
             f"Shaffof task_id: {task_id}\n, type: {facility_type},\n"
             f"status: {status_code}"
-            # f"status: {status_code if 'status_code' in locals() else 'N/A'}\n"
+            f"status: {status_code if 'status_code' in locals() else 'N/A'}\n"
             f"ZeroDev status: ERROR - {error_msg}"
         )
 
-        # if 'status_code'
-
-        send_telegram_notification(telegram_msg)
+        print("retrying...")
+        # send_telegram_notification(telegram_msg)
 
         raise self.retry(exc=e, countdown=60)
 
