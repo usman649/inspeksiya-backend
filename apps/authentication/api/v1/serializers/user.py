@@ -299,8 +299,8 @@ class InspectorSyncSerializer(serializers.Serializer):
         return UserAdditionalInformation.objects.create(
             user=user,
             shaffof_id=validated_data.get("id", 1),
-            organization_name=validated_data.get("organization_name", ""),
-            pinfl=validated_data.get("pinfl"),
+            organization_name=validated_data.get("organization_name", "Kiritilmagan"),
+            pinfl=validated_data.get("pinfl", ""),
         )
 
     def update(self, instance, validated_data):
