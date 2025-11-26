@@ -66,7 +66,7 @@ def process_facility_sync_task(self, type_value, task_id):
             }
 
         facility = Facility.objects.filter(
-            task_id=task_id, facility_application_type=facility_type
+            shaffof_id=task_id, facility_application_type=facility_type
         ).first()
 
         if facility:
@@ -127,9 +127,9 @@ def _create_facility(shaffof_data, facility_type, task_id):
     data = shaffof_data.get("data", {})
 
     blocks = data.pop("blocks", None)
-    supervisors = data.pop("supervisors", None)
+    supervisors = data.pop("users", [])
     shaffof_status = data.pop("status", {})
-    data.pop("users", [])
+    # users = data.pop("users", [])
 
     if data.get("region"):
         data["region"] = data["region"].get("id")
