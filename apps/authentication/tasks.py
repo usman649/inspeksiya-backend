@@ -35,7 +35,8 @@ def get_inspectors(self, *args, **kwargs):
             print(item.get("id"))
 
         with transaction.atomic():
-            pinfl = serializer.validated_data["pinfl"]
+            pinfl = serializer.validated_data.get("pinfl")
+
             instance = existing_users.get(pinfl)
 
             if instance:
