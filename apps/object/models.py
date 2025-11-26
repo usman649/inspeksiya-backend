@@ -154,7 +154,7 @@ class FacilityBlocks(CreatedUpdatedAbstractModel):
     construction_area = models.CharField(max_length=255, blank=True, null=True)
     height = models.CharField(max_length=255, blank=True, null=True)
     length = models.CharField(max_length=255, blank=True, null=True)
-    end_date = models.DateField(blank=True, null=True)
+    end_date = models.CharField(max_length=255, blank=True, null=True)
 
 
 class FacilityFile(CreatedUpdatedAbstractModel):
