@@ -29,12 +29,16 @@ def get_inspectors(self, *args, **kwargs):
     for (item, _pinfl) in zip(data, range(10000000000000, 10000000000000 + len(data))):
         if not item:
             continue
+
         if item.get("pinfl") is None or "":
             item["pinfl"] = _pinfl
 
         serializer = InspectorSyncSerializer(data=item)
+
         if not serializer.is_valid():
             print(item.get("id"))
+            print(item)
+            continue
 
         with transaction.atomic():
             pinfl = serializer.validated_data.get("pinfl")

@@ -1,4 +1,6 @@
 from rest_framework import serializers
+from urllib3 import request
+
 from apps.core.exceptions import ValidationError
 from apps.authentication.models import User, UserAdditionalInformation
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
@@ -252,8 +254,8 @@ class InspectorSyncSerializer(serializers.Serializer):
     name = serializers.CharField(required=False, allow_blank=True)
     surname = serializers.CharField(required=False, allow_blank=True)
     middle_name = serializers.CharField(required=False, allow_blank=True)
-    login = serializers.CharField()
-    pinfl = serializers.CharField(max_length=14)
+    login = serializers.CharField(required=False, allow_blank=True)
+    pinfl = serializers.CharField(max_length=14, required=False, allow_blank=True)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=14)
     organization_name = serializers.CharField(required=False, allow_blank=True)
     region = serializers.DictField(required=False)
