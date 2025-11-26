@@ -32,7 +32,7 @@ def get_inspectors(self, *args, **kwargs):
 
         serializer = InspectorSyncSerializer(data=item)
         if not serializer.is_valid():
-            continue
+            print(item.get("id"))
 
         with transaction.atomic():
             pinfl = serializer.validated_data["pinfl"]
