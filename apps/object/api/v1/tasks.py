@@ -43,10 +43,9 @@ def process_facility_sync_task(self, type_value, task_id):
     logger.info(f"Processing sync - task_id: {task_id}, type: {facility_type}")
 
     try:
-        time.sleep(0.5)
         status_code, shaffof_data = (
             ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
-                type_=type_value, task_id=task_id
+                type_=type_value, task_id=task_id, self=self
             )
         )
 
@@ -103,10 +102,10 @@ def process_facility_sync_task(self, type_value, task_id):
             f"ZeroDev status: ERROR - {error_msg}"
         )
 
-        print("retrying...")
+        print("retrying-1...")
         # send_telegram_notification(telegram_msg)
 
-        raise self.retry(exc=e, countdown=60)
+        raise self.retry(exc=e, countdown=10 * self.request.retries)
 
 
 def _update_facility(facility, shaffof_data):
