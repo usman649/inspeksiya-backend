@@ -61,8 +61,8 @@ jobs:
           rsync -avz --delete --exclude='.env' --exclude='media' -e "ssh -i ssh_key" --exclude='venv' --exclude='.git' ./ ${{ secrets.USERNAME_PROD }}@${{ secrets.HOST_PROD }}:/home/inspeksiya/${{ secrets.PROJECT_NAME }}
           ssh -i ssh_key ${{ secrets.USERNAME_PROD }}@${{ secrets.HOST_PROD }} << 'EOF'
             set -e
-            source /home/zerodev/prod/virtualenvs/${{ secrets.PROJECT_NAME }}/bin/activate
-            cd /home/zerodev/prod/${{ secrets.PROJECT_NAME }}
+            source /home/inspeksiya/venv/${{ secrets.PROJECT_NAME }}/bin/activate
+            cd /home/inspeksiya/${{ secrets.PROJECT_NAME }}
             pip install -r requirements.txt
             python3 manage.py migrate
             python3 manage.py collectstatic --noinput
