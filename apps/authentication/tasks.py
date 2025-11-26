@@ -31,8 +31,8 @@ def get_inspectors(self, *args, **kwargs):
         #     continue
 
         serializer = InspectorSyncSerializer(data=item)
-        # if not serializer.is_valid():
-        #     continue
+        if not serializer.is_valid():
+            continue
 
         with transaction.atomic():
             pinfl = serializer.validated_data["pinfl"]
