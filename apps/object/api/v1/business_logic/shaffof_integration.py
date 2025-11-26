@@ -18,10 +18,6 @@ class ShaffofFacilityApplicationBusinessLogic:
         auth = (username, password)
         response = requests.post(url, auth=auth)
 
-        try:
-            data = response.json()
-        except Exception as e:
-            print("retrying-2...")
-            raise self.retry(exc=e, countdown=60 * self.request.retries)
+        data = response.json()
 
         return response.status_code, data
