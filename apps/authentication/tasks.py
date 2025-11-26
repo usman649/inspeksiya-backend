@@ -33,8 +33,8 @@ def get_inspectors(self, *args, **kwargs):
         if item.get("pinfl") is None or "":
             item["pinfl"] = _pinfl
 
-        item["pinfl"] = item.get("pinfl")[:14]
-        item["phone"] = item.get("phone", "kiritilmagan")[:14]
+        item["pinfl"] = str(item.get("pinfl"))[:14]
+        item["phone"] = str(item.get("phone", "kiritilmagan"))[:14]
         item["region"] = {'id': 2, 'name_uz': 'Toshkent viloyati', 'name_ru': 'Ташкентская область',
                           'soato': 1727, 'region_code': '10'} if item.get("region") is None else item.get("region")
 
