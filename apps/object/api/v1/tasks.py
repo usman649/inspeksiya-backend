@@ -1,4 +1,6 @@
 import logging
+import time
+
 import requests
 from celery import shared_task
 from django.conf import settings
@@ -41,6 +43,7 @@ def process_facility_sync_task(self, type_value, task_id):
     logger.info(f"Processing sync - task_id: {task_id}, type: {facility_type}")
 
     try:
+        time.sleep(0.5)
         status_code, shaffof_data = (
             ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
                 type_=type_value, task_id=task_id
