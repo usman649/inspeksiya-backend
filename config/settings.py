@@ -214,7 +214,7 @@ CELERY_ENABLE_UTC = True
 CELERY_BEAT_SCHEDULE = {
     "get-inspectors-1:00": {
         "task": "apps.authentication.tasks.get_inspectors",
-        "schedule": crontab(hour=23, minute=26),
+        "schedule": crontab(hour=23, minute=38),
     },
     "create-daily-camera-snapshots": {
         "task": "create_daily_camera_snapshots",

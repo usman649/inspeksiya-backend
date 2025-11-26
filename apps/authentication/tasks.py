@@ -22,13 +22,14 @@ def get_inspectors(self, *args, **kwargs):
     pinfls = [(item.get("pinfl") or "").strip()[:14] for item in data]
     existing_users = {
         ua.pinfl: ua
-        for ua in UserAdditionalInformation.objects.select_related("user").filter(
-            pinfl__in=pinfls
-        )
+        for ua in UserAdditionalInformation.objects.select_related("user").all()
     }
     for (item, _pinfl) in zip(data, range(10000000000000, 10000000000000 + len(data))):
         if not item:
             continue
+
+        if item.get("organization_name") is None or "":
+            item["organization_name"] = "Kiritilmagan"
 
         if item.get("pinfl") is None or "":
             item["pinfl"] = _pinfl
