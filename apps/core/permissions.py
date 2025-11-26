@@ -23,6 +23,8 @@ class IsHrPermission(IsAuthenticated):
             User.UserRoles.HR,
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.OPERATOR,
+            User.UserRoles.COMPLAINANT
         )
 
 
