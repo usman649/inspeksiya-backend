@@ -286,21 +286,21 @@ class InspectorSyncSerializer(serializers.Serializer):
         ).strip()
 
         user = User.objects.create(
-            username=f"{validated_data['login']}_{validated_data['pinfl']}",
+            username=f"{validated_data.get('login', full_name)}_{validated_data.get('pinfl', '')}",
             full_name=full_name,
             phone_number=validated_data.get("phone", ""),
-            region=validated_data["region"],
+            region=validated_data.get("region", None),
             role=User.UserRoles.INSPECTOR,
             is_active=True,
         )
-        user.set_password(validated_data["pinfl"])
+        user.set_password(validated_data.get("pinfl", full_name))
         user.save()
 
         return UserAdditionalInformation.objects.create(
             user=user,
             shaffof_id=validated_data["id"],
             organization_name=validated_data.get("organization_name", ""),
-            pinfl=validated_data["pinfl"],
+            pinfl=validated_data.get("pinfl"),
         )
 
     def update(self, instance, validated_data):
