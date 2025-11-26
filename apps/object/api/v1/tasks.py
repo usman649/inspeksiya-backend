@@ -71,22 +71,22 @@ def process_facility_sync_task(self, type_value, task_id):
 
         if facility:
             result = _update_facility(facility, shaffof_data)
-            telegram_msg = (
-                f"Shaffof task_id: {task_id}, type: {facility_type}, "
-                f"status: {status_code}\n"
-                f"ZeroDev status: Updated successfully"
-            )
+            # telegram_msg = (
+            #     f"Shaffof task_id: {task_id}, type: {facility_type}, "
+            #     f"status: {status_code}\n"
+            #     f"ZeroDev status: Updated successfully"
+            # )
             logger.info(f"Facility updated - task_id: {task_id}")
         else:
             result = _create_facility(shaffof_data, facility_type, task_id)
-            telegram_msg = (
-                f"Shaffof task_id: {task_id}, type: {facility_type}, "
-                f"status: {status_code}\n"
-                f"ZeroDev status: Created successfully"
-            )
+            # telegram_msg = (
+            #     f"Shaffof task_id: {task_id}, type: {facility_type}, "
+            #     f"status: {status_code}\n"
+            #     f"ZeroDev status: Created successfully"
+            # )
             logger.info(f"Facility created - task_id: {task_id}")
 
-        send_telegram_notification(telegram_msg)
+        # send_telegram_notification(telegram_msg)
 
         return {"success": True, "task_id": task_id}
 
