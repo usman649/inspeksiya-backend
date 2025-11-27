@@ -28,7 +28,7 @@ class ConclutionsAdmin(admin.ModelAdmin):
 
 @admin.register(EmploymentContract)
 class EmploymentContractAdmin(admin.ModelAdmin):
-    list_display = ["id", "user", "created_at", "ended_at"]
+    list_display = ["id", "user", "created_at"]
 
 
 @admin.register(Violation)
