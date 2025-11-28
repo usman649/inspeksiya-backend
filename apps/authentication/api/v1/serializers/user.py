@@ -1,5 +1,4 @@
 from rest_framework import serializers
-from urllib3 import request
 
 from apps.core.exceptions import ValidationError
 from apps.authentication.models import User, UserAdditionalInformation
@@ -198,6 +197,11 @@ class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
     class Meta(UserSerializerCreateUpdate.Meta):
         read_only_fields = ("role",)
 
+    def update(self, instance, validated_data):
+        if "username" in validated_data:
+            validated_data["username"] = validated_data["username"].lower().strip()
+        return super().update(instance, validated_data)
+
 
 class UserLoginSerializer(serializers.Serializer):
     username = serializers.CharField()
@@ -288,7 +292,8 @@ class InspectorSyncSerializer(serializers.Serializer):
         ).strip()
 
         user = User.objects.create(
-            username=f"{validated_data.get('login', full_name)}_{validated_data.get('pinfl', '')}",
+            username=f"{validated_data.get('login', full_name)}_"
+            f"{validated_data.get('pinfl', '')}",
             full_name=full_name,
             phone_number=validated_data.get("phone", ""),
             region=validated_data.get("region", None),
