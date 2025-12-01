@@ -68,7 +68,7 @@ class Tablet(CreatedUpdatedAbstractModel):
         null=True,
         related_name="inspector_tablet",
     )
-    device_no = models.PositiveIntegerField()
+    device_no = models.CharField()
     given_at = models.DateField(blank=True, null=True)
     tablet_type = models.CharField(
         choices=TabletType.choices, default=TabletType.SAMSUNG
