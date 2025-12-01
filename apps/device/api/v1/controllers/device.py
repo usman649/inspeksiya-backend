@@ -142,9 +142,11 @@ class BodyCameraListController(BaseCRUDController):
         online_count = sum(1 for device in response_data if device.get("ol") == 1)
 
         for device in response_data:
-            device["inspector"] = device_to_inspector.get(int(device.get("di")))
+            di = int(device.get("di"))
+            device["inspector"] = device_to_inspector.get(di)
 
-        if serializer.validated_data.get("status") in (0, 1):
+        serializer.validated_data.get("status")
+        if status in (0, 1):
             response_data = [
                 device for device in response_data if device.get("ol") == status
             ]
