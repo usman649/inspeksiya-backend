@@ -139,7 +139,9 @@ class BodyCameraListController(BaseCRUDController):
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
 
         body_camera_quantity = len(response_data)
-        online_count = [device.get("ol") for device in response_data].count(1)
+        online_count = len(
+            [device for device in response_data if device.get("ol") == 1]
+        )
 
         for device in response_data:
             di = int(device.get("di"))
