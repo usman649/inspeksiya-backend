@@ -36,3 +36,12 @@ class CameraFilter(django_filters.FilterSet):
             filters |= Q(facility__task_id=value)
 
         return queryset.filter(filters)
+
+
+class BodyCameraFilter(django_filters.FilterSet):
+    status = django_filters.NumberFilter(method="filter_status")
+
+    def filter_status(self, queryset, name, value):
+        if value in (0, 1):
+            return queryset.filter(ol=value)
+        return queryset
