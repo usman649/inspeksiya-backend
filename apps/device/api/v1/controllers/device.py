@@ -145,7 +145,7 @@ class BodyCameraListController(BaseCRUDController):
             di = int(device.get("di"))
             device["inspector"] = device_to_inspector.get(di)
 
-        serializer.validated_data.get("status")
+        status = serializer.validated_data.get("status")
         if status in (0, 1):
             response_data = [
                 device for device in response_data if device.get("ol") == status
