@@ -127,44 +127,32 @@ class BodyCameraListController(BaseCRUDController):
         jsession = DeviceBusinessLogic.login_service()
 
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
-            body_camera_data = BodyCamera.objects.values_list("inspector", "device_no")
+            body_cameras = BodyCamera.objects.select_related("inspector")
         else:
-            body_camera_data = BodyCamera.objects.filter(
-                inspector__city__region=user.region
-            ).values_list("inspector", "device_no")
+            body_cameras = BodyCamera.objects.filter(
+                inspector__region=user.region
+            ).select_related("inspector")
 
-        inspector_ids = []
-        device_nos_list = []
-        for item in body_camera_data:
-            inspector_ids.append(item[0])
-            device_nos_list.append(str(item[1]))
+        device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
+        device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}
 
-        device_nos = ",".join(device_nos_list)
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
+
         body_camera_quantity = len(response_data)
-        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+        online_count = len(
+            [device for device in response_data if device.get("ol") == 1]
+        )
 
-        inspectors = User.objects.in_bulk(inspector_ids)
-        for index, device in enumerate(response_data):
-            device["inspector"] = inspectors.get(inspector_ids[index])
+        for device in response_data:
+            di = int(device.get("di"))
+            device["inspector"] = device_to_inspector.get(di)
 
-        if serializer.validated_data.get("status") in (0, 1):
-            filtered_data = [
-                device
-                for device in response_data
-                if device.get("ol") == int(params.get("status"))
+        status = serializer.validated_data.get("status")
+        if status in (0, 1):
+            response_data = [
+                device for device in response_data if device.get("ol") == status
             ]
-            return Response(
-                {
-                    "data": self.response_serializer_class(
-                        filtered_data, many=True, context={"request": self.request}
-                    ).data,
-                    "statistics": {
-                        "body_camera_quantity": body_camera_quantity,
-                        "online_quantity": online_count,
-                    },
-                }
-            )
+
         return Response(
             {
                 "data": self.response_serializer_class(
