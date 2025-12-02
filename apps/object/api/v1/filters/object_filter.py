@@ -21,6 +21,7 @@ class FacilityFilter(django_filters.FilterSet):
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
 
     class Meta:
         model = Facility
@@ -34,6 +35,24 @@ class FacilityFilter(django_filters.FilterSet):
     def search_filter(self, queryset, name, value):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
         return queryset.filter(filters)
+
+    def filter_archived(self, queryset, name, value):
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(
+                facility_status__status__in=[
+                    FacilityStatus.FacilityStatusType.FINISHED,
+                    FacilityStatus.FacilityStatusType.STOPPED,
+                ]
+            )
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.filter(
+                facility_status__status__in=[
+                    FacilityStatus.FacilityStatusType.IN_PROCESS,
+                    FacilityStatus.FacilityStatusType.FREEZED,
+                    FacilityStatus.FacilityStatusType.CANCELLED,
+                ]
+            )
+        return queryset
 
 
 class FacilityMapFilter(django_filters.FilterSet):
@@ -61,7 +80,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Facility
-        fields = ["region", "city", "facility_application_type", 'inspector']
+        fields = ["region", "city", "facility_application_type", "inspector"]
 
     def get_application_status(self, queryset, name, value):
         return queryset.filter(
