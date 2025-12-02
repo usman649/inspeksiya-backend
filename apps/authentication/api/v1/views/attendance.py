@@ -1,13 +1,13 @@
 from drf_yasg import openapi
 
 from apps.authentication.api.v1.controllers.attendance import AttendanceController
-from apps.core.permissions import IsHrPermission
+from apps.core.permissions import IsHrPermission, IsOperatorPermission
 from rest_framework.views import APIView
 from apps.core.swagger import auto_schema
 
 
 class AttendanceListView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: AttendanceController},
