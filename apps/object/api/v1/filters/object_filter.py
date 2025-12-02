@@ -41,7 +41,7 @@ class FacilityFilter(django_filters.FilterSet):
             return queryset.filter(
                 facility_status__status__in=[
                     FacilityStatus.FacilityStatusType.FINISHED,
-                    FacilityStatus.FacilityStatusType.STOPPED,
+                    FacilityStatus.FacilityStatusType.CANCELLED,
                 ]
             )
         elif value in ("0", "false", "False", False, 0):
@@ -49,7 +49,7 @@ class FacilityFilter(django_filters.FilterSet):
                 facility_status__status__in=[
                     FacilityStatus.FacilityStatusType.IN_PROCESS,
                     FacilityStatus.FacilityStatusType.FREEZED,
-                    FacilityStatus.FacilityStatusType.CANCELLED,
+                    FacilityStatus.FacilityStatusType.STOPPED,
                 ]
             )
         return queryset
