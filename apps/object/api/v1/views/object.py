@@ -207,7 +207,7 @@ class FacilityListAPIView(APIView):
                 name="funding_source",
                 in_=openapi.IN_QUERY,
                 description="Filter by funding source",
-                type=openapi.TYPE_STRING,
+                type=openapi.TYPE_INTEGER,
             )
         ],
     )
