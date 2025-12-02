@@ -485,44 +485,73 @@ class ApplicationListController(BaseController):
 
     def get_queryset(self):
         user = self.request.user
+        statuses = [
+            FacilityApplicationStatus.FacilityApplicationStatusType.NEW,
+            FacilityApplicationStatus.FacilityApplicationStatusType.INSPECTOR,
+            FacilityApplicationStatus.FacilityApplicationStatusType.REGISTER,
+            FacilityApplicationStatus.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
+        ]
         if user.get_role() in [
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
-            return Facility.objects.exclude(
-                facility_application_type="facility"
-            ).select_related("region", "city")
+            return (
+                Facility.objects.filter(
+                    facility_application_status__status__in=statuses
+                )
+                .exclude(facility_application_type="facility")
+                .select_related("region", "city")
+            )
         else:
             return (
                 Facility.objects.filter(region=user.region)
+                .filter(
+                    facility_application_status__status__in=statuses,
+                )
                 .select_related("region", "city")
-                .exclude(facility_application_type="facility")
+                .exclude(
+                    facility_application_type="facility",
+                )
             )
 
     def get_queryset_archive(self):
         user = self.request.user
+        archived_statuses = [
+            FacilityApplicationStatus.FacilityApplicationStatusType.ACCEPTED,
+            FacilityApplicationStatus.FacilityApplicationStatusType.REJECTED,
+            FacilityApplicationStatus.FacilityApplicationStatusType.CANCELLED,
+        ]
         if user.get_role() in [
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
-            return Facility.objects.exclude(
-                facility_application_status__status="new"
-            ).select_related("region", "city")
+            return (
+                Facility.objects.filter(
+                    facility_application_status__status__in=archived_statuses
+                )
+                .exclude(facility_application_type="facility")
+                .select_related("region", "city")
+            )
         else:
             return (
                 Facility.objects.filter(region=user.region)
-                .exclude(facility_application_status__status="new")
+                .filter(
+                    facility_application_status__status__in=archived_statuses,
+                )
+                .exclude(facility_application_type="facility")
                 .select_related("region", "city")
             )
 
     def _execute(self, *args, **kwargs):
         params = self.request.query_params
-        if params.get("is_archive") and params.get("is_archive") in [
+        if params.get("is_archived") and params.get("is_archived") in [
             "1",
             "true",
             "True",
+            1,
+            True,
         ]:
             applications = ApplicationTypeFilter(
                 params, queryset=self.get_queryset_archive()
