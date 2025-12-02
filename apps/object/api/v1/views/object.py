@@ -203,6 +203,12 @@ class FacilityListAPIView(APIView):
                 description="Filter by facility status",
                 type=openapi.TYPE_STRING,
             ),
+            openapi.Parameter(
+                name="funding_source",
+                in_=openapi.IN_QUERY,
+                description="Filter by funding source",
+                type=openapi.TYPE_STRING,
+            )
         ],
     )
     def get(self, request, *args, **kwargs):

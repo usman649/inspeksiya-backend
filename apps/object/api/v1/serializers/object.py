@@ -231,6 +231,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "city",
             "location_building",
             "facility_status",
+            "funding_source",
         )
 
     def get_name(self, obj):

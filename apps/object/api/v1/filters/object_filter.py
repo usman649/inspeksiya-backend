@@ -21,10 +21,11 @@ class FacilityFilter(django_filters.FilterSet):
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
+    funding_source= django_filters.NumberFilter(method="filter_funding_source")
 
     class Meta:
         model = Facility
-        fields = ["inspector", "region", "city"]
+        fields = ["inspector", "region", "city", "funding_source"]
 
     def get_facility_type(self, queryset, name, value):
         return queryset.filter(facility_status__status=value).prefetch_related(
@@ -34,6 +35,9 @@ class FacilityFilter(django_filters.FilterSet):
     def search_filter(self, queryset, name, value):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
         return queryset.filter(filters)
+
+    def filter_funding_source(self, queryset, name, value):
+        return queryset.filter(funding_source__icontains=value)
 
 
 class FacilityMapFilter(django_filters.FilterSet):
