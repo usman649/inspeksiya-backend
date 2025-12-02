@@ -25,10 +25,22 @@ from apps.object.models import Region
 class ViolationStatisticsController(BaseController):
     response_serializer_class = ViolationStatisticsSerializer
 
-    def _execute(self, *args, **kwargs):
-        violations_quantity = Violation.objects.filter(
-            created_at__gte=timezone.now() - timedelta(days=30)
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Violation.objects.filter(
+                created_at__gte=timezone.now() - timedelta(days=30)
+            ).count()
+        return Violation.objects.filter(
+            created_at__gte=timezone.now() - timedelta(days=30),
+            inspector__region=user.region,
         ).count()
+
+    def _execute(self, *args, **kwargs):
+        violations_quantity = self.get_queryset()
         return self.get_response_object(
             obj={"violations_quantity": violations_quantity},
             context={"request": self.request},
