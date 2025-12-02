@@ -98,7 +98,7 @@ class BodyCameraStatisticsController(BaseController):
             device_nos_list = BodyCamera.objects.values_list("device_no", flat=True)
         else:
             device_nos_list = BodyCamera.objects.filter(
-                inspector__city__region=user.region
+                inspector__region=user.region
             ).values_list("device_no", flat=True)
         device_nos = ",".join(map(str, device_nos_list))
 
