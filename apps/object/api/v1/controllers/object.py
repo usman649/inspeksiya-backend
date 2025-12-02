@@ -241,10 +241,6 @@ class FacilityListController(BaseCRUDController):
             self.request.query_params, queryset=self.get_queryset()
         )
         facility_objects = filterset.qs
-
-        funding_source_id = self.request.query_params.get("funding_source_id")
-        if funding_source_id and funding_source_id.isdigit():
-            facility_objects = facility_objects.filter(funding_source__contains=[int(funding_source_id)])
         return self.get_paginated_response(
             facility_objects,
             context={"request": self.request},

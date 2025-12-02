@@ -1,4 +1,5 @@
 import django_filters
+
 from apps.object.models import (
     Facility,
     Conclution,
@@ -37,8 +38,9 @@ class FacilityFilter(django_filters.FilterSet):
         return queryset.filter(filters)
 
     def filter_funding_source(self, queryset, name, value):
-        return queryset.filter(funding_source__icontains=value)
-
+        return queryset.filter(id__in=[
+            f.id for f in queryset if f.funding_source.get('id') == value
+        ])
 
 class FacilityMapFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="city__region__id")
