@@ -8,6 +8,7 @@ from apps.device.api.v1.serializers import (
     BodyCameraParamSerializer,
     BodyCameraShortSerializer,
 )
+from apps.device.api.v1.filters.device_filter import BodyCameraFilter
 from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
@@ -132,6 +133,10 @@ class BodyCameraListController(BaseCRUDController):
             body_cameras = BodyCamera.objects.filter(
                 inspector__region=user.region
             ).select_related("inspector")
+
+        body_cameras = BodyCameraFilter(
+            self.request.query_params, queryset=body_cameras
+        ).qs
 
         device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
         device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}
