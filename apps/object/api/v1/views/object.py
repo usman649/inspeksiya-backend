@@ -454,6 +454,12 @@ class ApplicationListAPIView(APIView):
         operation_description="Applications List",
         manual_parameters=[
             openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Application filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="application_type",
                 in_=openapi.IN_QUERY,
                 description="Application type",
