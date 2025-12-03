@@ -203,6 +203,12 @@ class FacilityListAPIView(APIView):
                 description="Filter by facility status",
                 type=openapi.TYPE_STRING,
             ),
+            openapi.Parameter(
+                name="is_camera",
+                in_=openapi.IN_QUERY,
+                description="Filter by facility is_camera",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
