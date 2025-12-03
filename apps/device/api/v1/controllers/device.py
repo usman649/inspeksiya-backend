@@ -1,7 +1,7 @@
 from apps.device.api.v1.serializers import (
-BodyCameraSerializer,
-BodyCameraCreateUpdateSerializer,
-BodyCameraStreamSerializer,
+    BodyCameraSerializer,
+    BodyCameraCreateUpdateSerializer,
+    BodyCameraStreamSerializer,
     BodyCameraTrackingSerializer,
     BodyCameraTrackingParamsSerializer,
     BodyCameraQuantitySerializer,
