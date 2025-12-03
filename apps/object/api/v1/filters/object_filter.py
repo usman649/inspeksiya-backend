@@ -6,7 +6,7 @@ from apps.object.models import (
     FacilityApplicationStatus,
 )
 from datetime import datetime, time
-from django.db.models import Q
+from django.db.models import Q, Count
 from django.utils import timezone
 from datetime import timedelta
 
@@ -21,10 +21,11 @@ class FacilityFilter(django_filters.FilterSet):
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
+    is_camera = django_filters.BooleanFilter(method="filter_is_camera")
 
     class Meta:
         model = Facility
-        fields = ["inspector", "region", "city"]
+        fields = ["inspector", "region", "city", "is_camera"]
 
     def get_facility_type(self, queryset, name, value):
         return queryset.filter(facility_status__status=value).prefetch_related(
@@ -35,6 +36,11 @@ class FacilityFilter(django_filters.FilterSet):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
         return queryset.filter(filters)
 
+    def filter_is_camera(self, queryset, name, value):
+        queryset = queryset.annotate(camera_count=Count("cameras"))
+        if value:
+            return queryset.filter(camera_count__gte=1)
+        return queryset.filter(camera_count=0)
 
 class FacilityMapFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="city__region__id")

@@ -106,12 +106,3 @@ class BodyCameraListSerializer(serializers.ModelSerializer):
             "given_at",
             "body_camera_type",
         )
-
-class BodyCameraInspectorSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = BodyCamera
-        fields = (
-            "id",
-            "device_no",
-            "inspector",
-        )

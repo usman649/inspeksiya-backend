@@ -6,7 +6,7 @@ BodyCameraStreamSerializer,
     BodyCameraTrackingParamsSerializer,
     BodyCameraQuantitySerializer,
     BodyCameraParamSerializer,
-    BodyCameraShortSerializer, BodyCameraInspectorSerializer,
+    BodyCameraShortSerializer,
 )
 from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
@@ -225,41 +225,3 @@ class BodyCameraTrackingController(BaseCRUDController):
             if float(device.get("mlat")) != 0 or float(device.get("mlng")) != 0
         ]
         return self.get_response(data, many=True, context={"request": self.request})
-
-class BodyCameraInspectorController(BaseCRUDController):
-    queryset = BodyCamera.objects.all()
-    serializer_class = BodyCameraInspectorSerializer
-    lookup_field = "id"
-
-    def patch(self, request, *args, **kwargs):
-        cam_id = kwargs.get(self.lookup_field)
-        bodycamera = self.queryset.filter(id=cam_id).first()
-
-        if not bodycamera:
-            return Response({"detail": "Bodycamera topilmadi"}, status=404)
-
-        inspector_id = request.data.get("inspector_id")
-        if not inspector_id:
-            return Response({"detail": "inspector_id kerak"}, status=400)
-
-        inspector = User.objects.filter(id=inspector_id).first()
-        if not inspector:
-            return Response({"detail": "inspector not found"}, status=404)
-
-        bodycamera.inspector = inspector
-        bodycamera.save(update_fields=["inspector"])
-
-        data = self.serializer_class(bodycamera, context={"request": request}).data
-        return Response(data, 200)
-
-    def delete(self, request, *args, **kwargs):
-        cam_id = kwargs.get(self.lookup_field)
-        bodycamera = self.queryset.filter(id=cam_id).first()
-
-        if not bodycamera:
-            return Response({"detail": "BodyCamera not found"}, status=404)
-
-        bodycamera.inspector = None
-        bodycamera.save(update_fields=["inspector"])
-
-        return Response(status=204)
