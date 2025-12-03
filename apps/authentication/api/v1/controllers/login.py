@@ -24,15 +24,15 @@ class InspektorStatisticsController(BaseController):
         if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
 
             inspector_count = (
-                User.objects.filter(
-                    role="inspector",
-                )
+                User.objects.filter(role="inspector", is_active=True)
                 .select_related("region", "city")
                 .count()
             )
         else:
             inspector_count = (
-                User.objects.filter(role="inspector", region=user.region)
+                User.objects.filter(
+                    role="inspector", region=user.region, is_active=True
+                )
                 .select_related("region", "city")
                 .count()
             )
