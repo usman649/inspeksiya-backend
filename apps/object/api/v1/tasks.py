@@ -103,7 +103,6 @@ def process_facility_sync_task(self, type_value, task_id):
             f"ZeroDev status: ERROR - {error_msg}"
         )
 
-        print("retrying-1...")
         # send_telegram_notification(telegram_msg)
 
         raise self.retry(exc=e, countdown=10 * self.request.retries)
@@ -213,7 +212,7 @@ def _create_facility_status(shaffof_status, facility_id):
 
     facility_status = status_mapping.get(shaffof_status.get("name"))
     shaffof_status["facility"] = facility_id
-    shaffof_status["name"] = facility_status
+    shaffof_status["status"] = facility_status
 
     serializer = FacilityStatusCreateUpdateSerializer(data=shaffof_status)
     serializer.is_valid(raise_exception=True)

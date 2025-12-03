@@ -203,6 +203,12 @@ class FacilityListAPIView(APIView):
                 description="Filter by facility status",
                 type=openapi.TYPE_STRING,
             ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived facilities",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -472,7 +478,7 @@ class ApplicationListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
-                name="is_archive",
+                name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archive applications",
                 type=openapi.TYPE_BOOLEAN,

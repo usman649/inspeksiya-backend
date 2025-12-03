@@ -10,7 +10,6 @@ from apps.device.api.v1.serializers import (
 )
 from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
-from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
@@ -18,6 +17,7 @@ from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
 from django.db.models import Count
+from rest_framework import status
 
 
 class BodyCameraDetailController(BaseController):
@@ -103,7 +103,7 @@ class BodyCameraStatisticsController(BaseController):
         device_nos = ",".join(map(str, device_nos_list))
 
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
-        body_camera_quantity = len(device_nos_list)
+        body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol", 0) == 1)
 
         return self.get_response_object(

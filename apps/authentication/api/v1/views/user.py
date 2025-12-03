@@ -13,7 +13,7 @@ from apps.authentication.api.v1.controllers.login import (
     InspektorStatisticsController,
 )
 from apps.core.exceptions import ObjectNotFoundException
-from apps.core.permissions import IsHrPermission
+from apps.core.permissions import IsHrPermission, IsOperatorPermission
 from apps.core.swagger import auto_schema
 
 
@@ -30,7 +30,7 @@ class InspektorStatisticsAPIView(APIView):
 
 
 class UserCreateListAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
 
     @auto_schema(
         controller_map={201: UserCreateListController},
@@ -69,6 +69,12 @@ class UserCreateListAPIView(APIView):
                 description="Filter city",
                 type=openapi.TYPE_INTEGER,
             ),
+            openapi.Parameter(
+                name="is_active",
+                in_=openapi.IN_QUERY,
+                description="Filter is_active",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -86,14 +92,18 @@ class UserLoginAPIView(APIView):
 
 
 class UserByIDDetailUpdateAPIView(APIViewObject):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
     model = User
     lookup_field = "id"
 
     def get_object(self):
         user = self.request.user
         obj = super().get_object()
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             return obj
         if obj.region != user.region:
             raise ObjectNotFoundException(
