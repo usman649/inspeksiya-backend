@@ -57,9 +57,6 @@ class BodyCameraSerializer(serializers.ModelSerializer):
     longitude = serializers.CharField(source="mlng")
     owner_name = serializers.CharField(source="abbr")
     inspector = InspectorSerializer(read_only=True)
-    inspector_fullname = serializers.CharField(
-        source="inspector.full_name", read_only=True
-    )
     speed = serializers.SerializerMethodField()
     is_online = serializers.BooleanField(source="ol")
 
@@ -68,7 +65,6 @@ class BodyCameraSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "inspector",
-            "inspector_fullname",
             "device_no",
             "latitude",
             "longitude",
