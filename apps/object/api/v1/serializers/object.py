@@ -232,6 +232,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "city",
             "location_building",
             "facility_status",
+            "funding_source",
             "is_camera"
         )
 

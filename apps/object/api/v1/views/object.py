@@ -204,6 +204,12 @@ class FacilityListAPIView(APIView):
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
+                name="funding_source",
+                in_=openapi.IN_QUERY,
+                description="Filter by funding source",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="is_camera",
                 in_=openapi.IN_QUERY,
                 description="Filter by facility is_camera",
