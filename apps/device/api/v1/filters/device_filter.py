@@ -1,11 +1,11 @@
 import django_filters
 from django.db.models import Q
 
-from apps.device.models import Camera
+from apps.device.models import Camera, BodyCamera
 
 
 class CameraMapFilter(django_filters.FilterSet):
-    region = django_filters.NumberFilter(field_name="facility__city__region__id")
+    region = django_filters.NumberFilter(field_name="facility__region__id")
 
     class Meta:
         model = Camera
@@ -36,3 +36,11 @@ class CameraFilter(django_filters.FilterSet):
             filters |= Q(facility__task_id=value)
 
         return queryset.filter(filters)
+
+
+class BodyCameraFilter(django_filters.FilterSet):
+    region = django_filters.NumberFilter(field_name="inspector__region__id")
+
+    class Meta:
+        model = BodyCamera
+        fields = ["region"]
