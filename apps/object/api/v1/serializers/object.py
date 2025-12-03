@@ -207,6 +207,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
     facility_status = FacilityStatusSerializer(many=True, read_only=True)
     name = serializers.SerializerMethodField()
+    is_camera = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -224,10 +225,15 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "city",
             "location_building",
             "facility_status",
+            "funding_source",
+            "is_camera"
         )
 
     def get_name(self, obj):
         return obj.name or obj.object_name
+
+    def get_is_camera(self, obj):
+        return obj.cameras.count() >= 1
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
