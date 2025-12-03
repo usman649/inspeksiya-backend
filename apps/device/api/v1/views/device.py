@@ -6,7 +6,7 @@ from apps.device.api.v1.controllers.device import (
     BodyCameraStatisticsController,
     CameraStatisticsController,
     BodyCameraDetailController,
-    BodyCameraUpdateCreateController,
+    BodyCameraUpdateCreateController, BodyCameraInspectorController,
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
@@ -133,3 +133,23 @@ class BodyCameraTrackingAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return BodyCameraTrackingController(request=request).execute()
+
+
+class BodyCameraInspectorAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: BodyCameraInspectorController},
+        tags=["BodyCamera"],
+        operation_description="BodyCamera Inspector",
+        manual_parameters=[
+            openapi.Parameter(
+                name="inspector_id",
+                in_=openapi.IN_QUERY,
+                description="Body camera inspector id",
+                type=openapi.TYPE_INTEGER,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return BodyCameraInspectorController(request=request).execute()

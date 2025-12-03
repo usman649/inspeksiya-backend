@@ -41,4 +41,9 @@ urlpatterns = [
         views.TabletCreateUpdateAPIView.as_view(),
         name="tablet-create",
     ),
+    path(
+        "body-camera/<int:id>/inspector/",
+        views.BodyCameraInspectorAPIView.as_view(),
+        name="body-camera-inspector",
+    )
 ]
