@@ -7,7 +7,7 @@ load_dotenv()
 
 class ShaffofFacilityApplicationBusinessLogic:
     @staticmethod
-    def get_applications_facilities(type_, task_id):
+    def get_applications_facilities(type_, task_id, self):
         base_url = os.getenv("SHAFFOF_BASE_URL", "")
         url = (
             f"{base_url}api/v1/request/gasn-get-operator-data"
@@ -17,5 +17,7 @@ class ShaffofFacilityApplicationBusinessLogic:
         password = os.getenv("SHAFFOF_API_PASSWORD")
         auth = (username, password)
         response = requests.post(url, auth=auth)
+
         data = response.json()
+
         return response.status_code, data

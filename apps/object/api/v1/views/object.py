@@ -215,6 +215,12 @@ class FacilityListAPIView(APIView):
                 description="Filter by facility is_camera",
                 type=openapi.TYPE_BOOLEAN,
             ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived facilities",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):

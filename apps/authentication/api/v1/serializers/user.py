@@ -1,4 +1,5 @@
 from rest_framework import serializers
+
 from apps.core.exceptions import ValidationError
 from apps.authentication.models import User, UserAdditionalInformation
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
@@ -196,6 +197,11 @@ class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
     class Meta(UserSerializerCreateUpdate.Meta):
         read_only_fields = ("role",)
 
+    def update(self, instance, validated_data):
+        if "username" in validated_data:
+            validated_data["username"] = validated_data["username"].lower().strip()
+        return super().update(instance, validated_data)
+
 
 class UserLoginSerializer(serializers.Serializer):
     username = serializers.CharField()
@@ -252,8 +258,8 @@ class InspectorSyncSerializer(serializers.Serializer):
     name = serializers.CharField(required=False, allow_blank=True)
     surname = serializers.CharField(required=False, allow_blank=True)
     middle_name = serializers.CharField(required=False, allow_blank=True)
-    login = serializers.CharField()
-    pinfl = serializers.CharField(max_length=14)
+    login = serializers.CharField(required=False, allow_blank=True)
+    pinfl = serializers.CharField(max_length=14, required=False, allow_blank=True)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=14)
     organization_name = serializers.CharField(required=False, allow_blank=True)
     region = serializers.DictField(required=False)
@@ -286,21 +292,22 @@ class InspectorSyncSerializer(serializers.Serializer):
         ).strip()
 
         user = User.objects.create(
-            username=f"{validated_data['login']}_{validated_data['pinfl']}",
+            username=f"{validated_data.get('login', full_name)}_"
+            f"{validated_data.get('pinfl', '')}",
             full_name=full_name,
             phone_number=validated_data.get("phone", ""),
-            region=validated_data["region"],
+            region=validated_data.get("region", None),
             role=User.UserRoles.INSPECTOR,
             is_active=True,
         )
-        user.set_password(validated_data["pinfl"])
+        user.set_password(validated_data.get("pinfl", full_name))
         user.save()
 
         return UserAdditionalInformation.objects.create(
             user=user,
-            shaffof_id=validated_data["id"],
-            organization_name=validated_data.get("organization_name", ""),
-            pinfl=validated_data["pinfl"],
+            shaffof_id=validated_data.get("id", 1),
+            organization_name=validated_data.get("organization_name", "Kiritilmagan"),
+            pinfl=validated_data.get("pinfl", ""),
         )
 
     def update(self, instance, validated_data):

@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django import forms
 from django.utils import timezone
-from apps.authentication.models import User, UserAdditionalInformation, Attendance
+from apps.authentication.models import User, UserAdditionalInformation, Attendance, EmploymentContract
 from django.core.exceptions import ValidationError
 from apps.object.models import (
     City,
@@ -25,6 +25,10 @@ class ConclutionsAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
     autocomplete_fields = ["inspector", "facility", "compliance"]
     search_fields = ["inspector__name", "facility__name"]
+
+@admin.register(EmploymentContract)
+class EmploymentContractAdmin(admin.ModelAdmin):
+    list_display = ["id", "user", "created_at"]
 
 
 @admin.register(Violation)
