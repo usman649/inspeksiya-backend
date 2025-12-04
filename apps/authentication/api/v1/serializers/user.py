@@ -166,6 +166,7 @@ class UserGetSerializer(serializers.ModelSerializer):
         source="region.region_choices", read_only=True, allow_null=True
     )
     is_contracted = serializers.SerializerMethodField()
+    contracts_list = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -184,7 +185,8 @@ class UserGetSerializer(serializers.ModelSerializer):
             "is_active",
             "additional_info",
             "inspector_tablet",
-            "is_contracted"
+            "is_contracted",
+            "contracts_list"
         )
 
     def get_region_name(self, obj):
@@ -195,6 +197,10 @@ class UserGetSerializer(serializers.ModelSerializer):
 
     def get_is_contracted(self, obj):
         return obj.user_contracts.exists()
+
+    def get_contracts_list(self, obj):
+        contracts = obj.user_contracts.all()
+        return list(contracts.values("id", "contract_type", "created_at", "end_date", "order_number", "rate"))
 
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
