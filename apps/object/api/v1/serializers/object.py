@@ -226,7 +226,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "location_building",
             "facility_status",
             "funding_source",
-            "is_camera"
+            "is_camera",
         )
 
     def get_name(self, obj):
@@ -301,6 +301,10 @@ class FacilityMapSerializer(serializers.Serializer):
     name = serializers.CharField()
     lat = serializers.CharField()
     long = serializers.CharField()
+    has_camera = serializers.SerializerMethodField()
+
+    def get_has_camera(self, obj):
+        return obj.cameras.exists()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
