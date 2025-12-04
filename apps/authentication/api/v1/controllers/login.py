@@ -133,12 +133,16 @@ class UserCreateListController(BaseCRUDController):
 
     def _get_user_queryset(self):
         user = self.request.user
-
-        queryset = (
-                User.objects.select_related("region", "city")
-                .prefetch_related("user_additional_informations")
-                .filter(region=user.region)
+        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+            queryset = User.objects.select_related("region", "city").prefetch_related(
+                "user_additional_informations"
             )
+        else:
+            queryset = (
+                    User.objects.select_related("region", "city")
+                    .prefetch_related("user_additional_informations")
+                    .filter(region=user.region)
+                )
 
         filterset = UserFilter(self.request.query_params, queryset=queryset)
         return filterset.qs
