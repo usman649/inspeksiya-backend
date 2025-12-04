@@ -60,7 +60,7 @@ class AttendanceService:
     def get_inspectors(
         request_user: User, name_filter: Optional[str]
     ) -> QuerySet[User]:
-        base = User.objects.filter(role=User.UserRoles.INSPECTOR)
+        base = User.objects.all()
         if request_user.get_role() == User.UserRoles.HR:
             base = base.filter(region=request_user.region)
         if name_filter:

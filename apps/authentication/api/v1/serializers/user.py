@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from apps.core.exceptions import ValidationError
-from apps.authentication.models import User, UserAdditionalInformation
+from apps.authentication.models import User, UserAdditionalInformation, EmploymentContract
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
@@ -165,6 +165,7 @@ class UserGetSerializer(serializers.ModelSerializer):
     region_choices = serializers.CharField(
         source="region.region_choices", read_only=True, allow_null=True
     )
+    is_contracted = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -183,6 +184,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "is_active",
             "additional_info",
             "inspector_tablet",
+            "is_contracted",
         )
 
     def get_region_name(self, obj):
@@ -190,6 +192,9 @@ class UserGetSerializer(serializers.ModelSerializer):
 
     def get_city_name(self, obj):
         return getattr(obj.city, "name", "")
+
+    def get_is_contracted(self, obj):
+        return obj.user_contracts.exists()
 
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
