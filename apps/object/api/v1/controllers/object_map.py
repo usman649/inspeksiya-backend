@@ -1,5 +1,4 @@
 from rest_framework.response import Response
-from django.db.models import Sum
 
 from apps.core.controllers import BaseController
 from apps.device.models import Camera
@@ -42,7 +41,7 @@ class FacilityMapController(BaseController):
             self.request.query_params, queryset=camera_objects
         ).qs
 
-        total_channels = filterset_camera.aggregate(Sum("channel"))["channel__sum"] or 0
+        total_channels = sum(camera.channel or 0 for camera in filterset_camera)
 
         return Response(
             data={
