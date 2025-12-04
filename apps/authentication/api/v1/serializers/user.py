@@ -174,49 +174,6 @@ class GetContractsSerializer(serializers.ModelSerializer):
         )
 
 
-class UserGetDetailSerializer(serializers.ModelSerializer):
-    inspector_body_cam = BodyCameraListSerializer(read_only=True)
-    inspector_tablet = TabletListSerializer(read_only=True)
-    additional_info = UserAdditionalInformationSerializer(read_only=True)
-    region_name = serializers.SerializerMethodField()
-    city_name = serializers.SerializerMethodField()
-    region_choices = serializers.CharField(
-        source="region.region_choices", read_only=True, allow_null=True
-    )
-    is_contracted = serializers.SerializerMethodField()
-    user_contracts = GetContractsSerializer(many=True, read_only=True)
-
-    class Meta:
-        model = User
-        fields = (
-            "id",
-            "username",
-            "full_name",
-            "role",
-            "phone_number",
-            "inspector_body_cam",
-            "region_name",
-            "city_name",
-            "region",
-            "region_choices",
-            "city",
-            "is_active",
-            "additional_info",
-            "inspector_tablet",
-            "is_contracted",
-            "user_contracts"
-        )
-
-    def get_region_name(self, obj):
-        return getattr(obj.region, "name", "")
-
-    def get_city_name(self, obj):
-        return getattr(obj.city, "name", "")
-
-    def get_is_contracted(self, obj):
-        return obj.user_contracts.exists()
-
-
 class UserGetSerializer(serializers.ModelSerializer):
     inspector_body_cam = BodyCameraListSerializer(read_only=True)
     inspector_tablet = TabletListSerializer(read_only=True)

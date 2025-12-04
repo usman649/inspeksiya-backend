@@ -10,7 +10,7 @@ from apps.authentication.api.v1.serializers.user import (
     UserSelfUpdateSerializer,
     InspectorQuantitySerializer,
     UserAdditionalInformationSerializer,
-    UserSerializerCreateUpdateWithoutShaffof, UserGetDetailSerializer,
+    UserSerializerCreateUpdateWithoutShaffof,
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
@@ -63,7 +63,7 @@ class UserLoginController(BaseController):
 
 
 class UserByIDADetailUpdateController(BaseCRUDController):
-    response_serializer_class = UserGetDetailSerializer
+    response_serializer_class = UserGetSerializer
     serializer_class = UserSerializerCreateUpdateWithoutShaffof
 
     def __init__(self, request, user_obj: User):

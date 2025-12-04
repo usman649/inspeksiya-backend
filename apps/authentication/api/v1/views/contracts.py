@@ -67,6 +67,12 @@ class EmploymentContractListAPIView(APIView):
                 description="Filter by contract contract type (main, substitute)",
                 type=openapi.TYPE_STRING,
             ),
+            openapi.Parameter(
+                "user",
+                openapi.IN_QUERY,
+                description="Filter by user id",
+                type=openapi.TYPE_INTEGER,
+            )
         ],
     )
     def get(self, request, *args, **kwargs):
