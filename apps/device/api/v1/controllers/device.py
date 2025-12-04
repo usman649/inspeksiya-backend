@@ -78,9 +78,8 @@ class CameraStatisticsController(BaseController):
                 .values_list("camera_type", "total")
             )
 
-        total_channels = cameras.aggregate(Sum("channel"))["channel__sum"] or 0
         cameras_stats = dict(cameras)
-
+        total_channels = sum(cameras_stats.values())
         return Response(
             data={
                 "camera_quantity": total_channels,
