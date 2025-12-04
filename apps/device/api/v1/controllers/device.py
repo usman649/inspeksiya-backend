@@ -17,7 +17,7 @@ from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
-from django.db.models import Count
+from django.db.models import Sum
 from rest_framework import status
 
 
@@ -67,22 +67,23 @@ class CameraStatisticsController(BaseController):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             cameras = (
                 Camera.objects.values("camera_type")
-                .annotate(total=Count("id"))
+                .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
         else:
             cameras = (
                 Camera.objects.filter(facility__region=user.region)
                 .values("camera_type")
-                .annotate(total=Count("id"))
+                .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
 
+        total_channels = cameras.aggregate(Sum("channel"))["channel__sum"] or 0
         cameras_stats = dict(cameras)
 
         return Response(
             data={
-                "camera_quantity": Camera.objects.count(),
+                "camera_quantity": total_channels,
                 "ip_quantity": cameras_stats.get("ip", 0),
                 "ptz_quantity": cameras_stats.get("ptz", 0),
             }
