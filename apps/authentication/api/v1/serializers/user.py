@@ -156,24 +156,6 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
         return attrs
 
 
-class GetContractsSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = EmploymentContract
-        fields = (
-            "id",
-            "user",
-            "start_date",
-            "end_date",
-            "start_date_work",
-            "order_number",
-            "order_date",
-            "is_end_time",
-            "contract_type",
-            "rate",
-            "file",
-        )
-
-
 class UserGetSerializer(serializers.ModelSerializer):
     inspector_body_cam = BodyCameraListSerializer(read_only=True)
     inspector_tablet = TabletListSerializer(read_only=True)
