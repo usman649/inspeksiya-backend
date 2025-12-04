@@ -69,6 +69,12 @@ class UserCreateListAPIView(APIView):
                 description="Filter city",
                 type=openapi.TYPE_INTEGER,
             ),
+            openapi.Parameter(
+                name="is_contracted",
+                in_=openapi.IN_QUERY,
+                description="Is contracted",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
