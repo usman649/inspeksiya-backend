@@ -48,8 +48,33 @@ class BodyCameraUpdateCreateController(BaseController):
 
         device_no = serializer.validated_data.get("device_no")
 
-        if BodyCamera.objects.filter(device_no=device_no).exists():
-            raise ValidationError({"device_no": "This device_no already exists."})
+        existing_camera = BodyCamera.objects.filter(device_no=device_no).first()
+        if existing_camera:
+            assigned_user = existing_camera.inspector
+            if assigned_user:
+                raise ValidationError(
+                    {
+                        "errors": {"device_no": "This device_no already exists"},
+                        "response": {
+                            "full_name": assigned_user.full_name,
+                            "region": (
+                                assigned_user.region.region_choices
+                                if assigned_user.region
+                                else None
+                            ),
+                        },
+                    }
+                )
+            else:
+                raise ValidationError(
+                    {
+                        "errors": {
+                            "device_no": "This device_no already exists "
+                            "but is not assigned to any user."
+                        },
+                        "response": None,
+                    }
+                )
 
         instance, _ = BodyCamera.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
