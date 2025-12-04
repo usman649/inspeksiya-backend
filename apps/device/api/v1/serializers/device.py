@@ -72,7 +72,6 @@ class BodyCameraSerializer(serializers.ModelSerializer):
             "speed",
             "is_online",
             "given_at",
-            "body_camera_type",
         )
 
     def get_speed(self, obj):
@@ -102,3 +101,12 @@ class BodyCameraListSerializer(serializers.ModelSerializer):
             "given_at",
             "body_camera_type",
         )
+
+
+class BodyCameraAttachSerializer(serializers.Serializer):
+    body_camera = serializers.IntegerField()
+    inspector = serializers.IntegerField()
+
+
+class BodyCameraDetachSerializer(serializers.Serializer):
+    body_camera = serializers.IntegerField()
