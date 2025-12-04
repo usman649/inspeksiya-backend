@@ -31,6 +31,7 @@ class AttendanceController(BaseController):
             return Response({"detail": str(e)}, status=status.HTTP_400_BAD_REQUEST)
 
         users_qs = AttendanceService.get_inspectors(request_user, name_param)
+        users_qs = users_qs.filter(is_active=True)
 
 
         if not working_days:

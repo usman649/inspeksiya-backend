@@ -1,4 +1,5 @@
 import django_filters
+
 from apps.object.models import (
     Facility,
     Conclution,
@@ -21,6 +22,7 @@ class FacilityFilter(django_filters.FilterSet):
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
+    funding_source= django_filters.NumberFilter(method="filter_funding_source")
     is_camera = django_filters.BooleanFilter(method="filter_is_camera")
 
     class Meta:
@@ -35,6 +37,9 @@ class FacilityFilter(django_filters.FilterSet):
     def search_filter(self, queryset, name, value):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
         return queryset.filter(filters)
+
+    def filter_funding_source(self, queryset, name, value):
+        return queryset.filter(funding_source__id=int(value))
 
     def filter_is_camera(self, queryset, name, value):
         queryset = queryset.annotate(camera_count=Count("cameras"))
