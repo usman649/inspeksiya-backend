@@ -301,10 +301,6 @@ class FacilityMapSerializer(serializers.Serializer):
     name = serializers.CharField()
     lat = serializers.CharField()
     long = serializers.CharField()
-    has_camera = serializers.SerializerMethodField()
-
-    def get_has_camera(self, obj):
-        return obj.cameras.exists()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
