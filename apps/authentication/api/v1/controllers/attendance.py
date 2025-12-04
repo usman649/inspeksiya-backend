@@ -32,6 +32,7 @@ class AttendanceController(BaseController):
 
         users_qs = AttendanceService.get_inspectors(request_user, name_param)
 
+
         if not working_days:
             data = [
                 {"id": u.id, "full_name": u.full_name, "attendances": []}
