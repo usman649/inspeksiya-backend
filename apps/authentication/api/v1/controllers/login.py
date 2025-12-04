@@ -139,10 +139,10 @@ class UserCreateListController(BaseCRUDController):
             )
         else:
             queryset = (
-                    User.objects.select_related("region", "city")
-                    .prefetch_related("user_additional_informations")
-                    .filter(region=user.region)
-                )
+                User.objects.select_related("region", "city")
+                .prefetch_related("user_additional_informations")
+                .filter(region=user.region)
+            )
 
         filterset = UserFilter(self.request.query_params, queryset=queryset)
         return filterset.qs

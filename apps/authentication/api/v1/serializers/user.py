@@ -1,6 +1,6 @@
 from rest_framework import serializers
 from apps.core.exceptions import ValidationError
-from apps.authentication.models import User, UserAdditionalInformation
+from apps.authentication.models import User, UserAdditionalInformation, EmploymentContract
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
@@ -156,6 +156,23 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
         return attrs
 
 
+class GetContractsSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EmploymentContract
+        fields = (
+            "id",
+            "user",
+            "start_date",
+            "end_date",
+            "start_date_work",
+            "order_number",
+            "order_date",
+            "is_end_time",
+            "contract_type",
+            "rate",
+            "file",
+        )
+
 class UserGetSerializer(serializers.ModelSerializer):
     inspector_body_cam = BodyCameraListSerializer(read_only=True)
     inspector_tablet = TabletListSerializer(read_only=True)
@@ -166,7 +183,7 @@ class UserGetSerializer(serializers.ModelSerializer):
         source="region.region_choices", read_only=True, allow_null=True
     )
     is_contracted = serializers.SerializerMethodField()
-    contracts_list = serializers.SerializerMethodField()
+    contracts_list = GetContractsSerializer(many=True, read_only=True, source="user_contracts")
 
     class Meta:
         model = User
@@ -197,10 +214,6 @@ class UserGetSerializer(serializers.ModelSerializer):
 
     def get_is_contracted(self, obj):
         return obj.user_contracts.exists()
-
-    def get_contracts_list(self, obj):
-        contracts = obj.user_contracts.all()
-        return list(contracts.values("id", "contract_type", "created_at", "end_date", "order_number", "rate"))
 
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
