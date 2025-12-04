@@ -19,6 +19,7 @@ from urllib.request import Request
 from apps.authentication.models import User
 from django.db.models import Sum
 from rest_framework import status
+from rest_framework.exceptions import ValidationError
 
 
 class BodyCameraDetailController(BaseController):
@@ -44,6 +45,11 @@ class BodyCameraUpdateCreateController(BaseController):
             data=self.request.data, context={"request": self.request}
         )
         serializer.is_valid(raise_exception=True)
+
+        device_no = serializer.validated_data.get("device_no")
+
+        if BodyCamera.objects.filter(device_no=device_no).exists():
+            raise ValidationError({"device_no": "This device_no already exists."})
 
         instance, _ = BodyCamera.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
