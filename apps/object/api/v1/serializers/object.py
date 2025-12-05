@@ -301,6 +301,7 @@ class FacilityMapSerializer(serializers.Serializer):
     name = serializers.CharField()
     lat = serializers.CharField()
     long = serializers.CharField()
+    has_camera = serializers.BooleanField()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
