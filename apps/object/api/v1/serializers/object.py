@@ -233,7 +233,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
         return obj.name or obj.object_name
 
     def get_is_camera(self, obj):
-        return obj.cameras.count() >= 1
+        return obj.cameras.filter(is_active=True).count() >= 1
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
