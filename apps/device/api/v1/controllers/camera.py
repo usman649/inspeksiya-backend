@@ -32,8 +32,10 @@ class CameraCreateListController(BaseCRUDController):
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_OPERATOR,
         ]:
-            return Camera.objects.all()
-        return Camera.objects.filter(facility__region=self.request.user.region)
+            return Camera.objects.filter(is_active=True)
+        return Camera.objects.filter(
+            facility__region=self.request.user.region, is_active=True
+        )
 
     def get(self, *args, **kwargs) -> Response:
         cameras = CameraFilter(

@@ -98,12 +98,13 @@ class CameraStatisticsController(BaseController):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             cameras = (
                 Camera.objects.values("camera_type")
+                .filter(is_active=True)
                 .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
         else:
             cameras = (
-                Camera.objects.filter(facility__region=user.region)
+                Camera.objects.filter(facility__region=user.region, is_active=True)
                 .values("camera_type")
                 .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
