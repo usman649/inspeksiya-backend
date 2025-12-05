@@ -61,6 +61,7 @@ class FacilityFilter(django_filters.FilterSet):
         return queryset.filter(funding_source__id=int(value))
 
     def filter_is_camera(self, queryset, name, value):
+        queryset = queryset.filter(is_active=True)
         queryset = queryset.annotate(camera_count=Count("cameras"))
         if value:
             return queryset.filter(camera_count__gte=1)
