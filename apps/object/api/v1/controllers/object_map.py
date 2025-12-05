@@ -24,12 +24,12 @@ class FacilityMapController(BaseController):
                 Facility.objects.filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
                 ),
-                Camera.objects.all(),
+                Camera.objects.filter(is_active=True),
             )
         return Facility.objects.filter(
             facility_application_type=Facility.FacilityApplicationType.FACILITY
         ).filter(region=user.region), Camera.objects.filter(
-            facility__region=user.region
+            facility__region=user.region, is_active=True
         )
 
     def _execute(self, *args, **kwargs) -> Response:
