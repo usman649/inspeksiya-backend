@@ -9,7 +9,7 @@ from apps.object.models import Facility
 from apps.authentication.models import User
 from apps.object.api.v1.filters.object_filter import FacilityMapFilter
 from apps.device.api.v1.filters.device_filter import CameraMapFilter
-from django.db.models import Exists, OuterRef
+from django.db.models import Case, When, Count
 
 
 class FacilityMapController(BaseController):
@@ -17,7 +17,6 @@ class FacilityMapController(BaseController):
 
     def get_queryset(self):
         user = self.request.user
-        camera_exists = Camera.objects.filter(facility=OuterRef("id"))
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -25,15 +24,28 @@ class FacilityMapController(BaseController):
             return (
                 Facility.objects.filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
-                ).annotate(has_camera=Exists(camera_exists)),
+                ).annotate(
+                    camera_count=Count("cameras"),
+                    has_camera=Case(
+                        When(camera_count__gt=0, then=True),
+                        default=False,
+                    ),
+                ),
                 Camera.objects.all(),
             )
-        return Facility.objects.filter(
-            facility_application_type=Facility.FacilityApplicationType.FACILITY
-        ).filter(region=user.region).annotate(
-            has_camera=Exists(camera_exists)
-        ), Camera.objects.filter(
-            facility__region=user.region
+        return (
+            Facility.objects.filter(
+                facility_application_type=Facility.FacilityApplicationType.FACILITY
+            )
+            .filter(region=user.region)
+            .annotate(
+                camera_count=Count("cameras"),
+                has_camera=Case(
+                    When(camera_count__gt=0, then=True),
+                    default=False,
+                ),
+            ),
+            Camera.objects.filter(facility__region=user.region),
         )
 
     def _execute(self, *args, **kwargs) -> Response:
