@@ -7,12 +7,10 @@ from apps.object.models import (
     Region,
     City,
     FacilityFile,
-    FacilityStatus,
     Organization,
     Conclution,
     FacilitySupervisors,
     FacilityBlocks,
-    FacilityApplicationStatus,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -68,11 +66,6 @@ class CityCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("region",)
 
 
-class FacilityApplicationStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityApplicationStatus
-        fields = ("id", "facility", "status")
-
 
 class FacilitySupervisorSerializer(serializers.ModelSerializer):
     class Meta:
@@ -85,6 +78,7 @@ class FacilitySupervisorSerializer(serializers.ModelSerializer):
             "organization_name",
             "identification_number",
             "role",
+            "shaffof_id"
         )
 
 
@@ -135,6 +129,8 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "funding_source",
             "sphere",
             "statistics",
+            "application_status",
+            "status"
         )
 
 
@@ -195,17 +191,12 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         )
 
 
-class FacilityStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityStatus
-        fields = ("id", "status")
-
 
 class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    facility_status = FacilityStatusSerializer(many=True, read_only=True)
+    facility_status = serializers.CharField(read_only=True)
     name = serializers.SerializerMethodField()
     is_camera = serializers.SerializerMethodField()
 
@@ -323,11 +314,6 @@ class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
     class Meta(FacilityFileSerializer.Meta):
         fields = FacilityFileSerializer.Meta.fields + ("facility",)
         read_only_fields = ("facility",)
-
-
-class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
-    class Meta(FacilityStatusSerializer.Meta):
-        fields = FacilityStatusSerializer.Meta.fields + ("facility",)
 
 
 class OrganizationSerializer(serializers.ModelSerializer):
