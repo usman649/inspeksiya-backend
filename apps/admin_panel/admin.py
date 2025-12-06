@@ -160,10 +160,8 @@ class FacilityAdmin(admin.ModelAdmin):
     inlines = [
         FacilityFileTabularInline,
         OrganizationTabularInline,
-        FacilityApplicationStatusInline,
         FacilityBlockInline,
         FacilitySupervisorsInline,
-        FacilityStatusTabularInline,
     ]
 
 
