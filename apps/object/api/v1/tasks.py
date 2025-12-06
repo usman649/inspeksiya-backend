@@ -70,7 +70,7 @@ def process_facility_sync_task(self, type_value, task_id):
 
         facility = Facility.objects.filter(
             shaffof_id=task_id, facility_application_type=facility_type
-        ).first()
+        ).prefetch_related("blocks", "supervisors").first()
 
         if facility:
             result = _update_facility(facility, shaffof_data)
