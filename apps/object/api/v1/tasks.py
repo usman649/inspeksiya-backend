@@ -6,7 +6,7 @@ from celery import shared_task
 from django.conf import settings
 
 from apps.authentication.models import UserAdditionalInformation
-from apps.object.models import Facility
+from apps.object.models import Facility, FacilityBlocks
 from apps.object.api.v1.serializers import (
     FacilityShaffofUpdateSerializer,
     FacilityShaffofCreateSerializer,
@@ -70,7 +70,7 @@ def process_facility_sync_task(self, type_value, task_id):
 
         facility = Facility.objects.filter(
             shaffof_id=task_id, facility_application_type=facility_type
-        ).prefetch_related("blocks", "supervisors").first()
+        ).first()
 
         if facility:
             result = _update_facility(facility, shaffof_data)
@@ -136,7 +136,7 @@ def _update_facility(facility, shaffof_data):
             serializer_block = FacilityBlockSerializer(data=block)
             serializer_block.is_valid(raise_exception=True)
 
-            if facility.blocks.filter(shaffof_block_id=serializer_block.shaffof_block_id).exists():
+            if facility.blocks.filter(shaffof_block_id=serializer_block.validated_data.get("shaffof_block_id")).exists():
                 continue
 
             serializer_block.save()
@@ -148,7 +148,7 @@ def _update_facility(facility, shaffof_data):
             serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
             serializer_supervisor.is_valid(raise_exception=True)
 
-            if facility.supervisors.filter(shaffof_id=serializer_supervisor.shaffof_id).exists():
+            if facility.supervisors.filter(shaffof_id=serializer_supervisor.validated_data.get("shaffof_id")).exists():
                 continue
 
             serializer_supervisor.save()
