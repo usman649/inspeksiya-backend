@@ -196,7 +196,6 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    facility_status = serializers.CharField(read_only=True)
     name = serializers.SerializerMethodField()
     is_camera = serializers.SerializerMethodField()
 
@@ -215,7 +214,8 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "deadline",
             "city",
             "location_building",
-            "facility_status",
+            "status",
+            "application_status",
             "funding_source",
             "is_camera",
         )

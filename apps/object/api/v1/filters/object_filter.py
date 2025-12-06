@@ -16,7 +16,7 @@ class FacilityFilter(django_filters.FilterSet):
     city = django_filters.NumberFilter(field_name="city__id")
     facility_status = django_filters.ChoiceFilter(
         choices=Facility.FacilityStatusType.choices,
-        method="get_facility_type",
+        method="filter_facility_status",
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
@@ -28,10 +28,8 @@ class FacilityFilter(django_filters.FilterSet):
         model = Facility
         fields = ["inspector", "region", "city", "is_camera"]
 
-    def get_facility_type(self, queryset, name, value):
-        return queryset.filter(facility_status__status=value).prefetch_related(
-            "facility_status"
-        )
+    def filter_facility_status(self, queryset, name, value):
+        return queryset.filter(status=value)
 
     def search_filter(self, queryset, name, value):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
