@@ -220,7 +220,7 @@ class FacilityListController(BaseCRUDController):
                 Facility.objects.filter(facility_application_type="facility")
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
                 .prefetch_related(
-                    "files", "facility_status", "responsible_organizations"
+                    "files", "responsible_organizations"
                 )
             )
         else:
@@ -230,7 +230,7 @@ class FacilityListController(BaseCRUDController):
                 )
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
                 .prefetch_related(
-                    "files", "facility_status", "responsible_organizations"
+                    "files", "responsible_organizations"
                 )
             )
         return facility_objects
