@@ -343,7 +343,7 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 
 
 class FacilityDetailSerializer(FacilityShortSerializer):
-    cameras = CameraResponseSerializer(read_only=True, many=True)
+    cameras = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
 
     class Meta(FacilityShortSerializer.Meta):
@@ -372,6 +372,12 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "blocks",
             "cameras",
         )
+
+    def get_cameras(self, obj):
+        active_cameras = obj.cameras.filter(is_active=True)
+        return CameraResponseSerializer(
+            active_cameras, many=True, context=self.context
+        ).data
 
 
 class SyncCreateUpdateSerializer(serializers.Serializer):
