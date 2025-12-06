@@ -186,10 +186,10 @@ def _create_facility(shaffof_data, facility_type, task_id):
 
     data["shaffof_id"] = task_id
 
-    if facility_type == 'facility' and data["inspector"] is None:
+    if facility_type == 'facility' and data.get("inspector") is None:
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
 
-    if not UserAdditionalInformation.objects.filter(shaffof_id=data["inspector"]).exists():
+    if not UserAdditionalInformation.objects.filter(shaffof_id=data.get("inspector")).exists():
         data["inspector"] = None
 
 
