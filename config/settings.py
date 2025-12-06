@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.violation",
     "rest_framework.authtoken",
     "django_celery_results",
+    "django_celery_beat",
 ]
 
 MIDDLEWARE = [
@@ -197,9 +198,12 @@ CAMERA_BASE_URL = os.getenv("CAMERA_BASE_URL")
 CAMERA_APP_KEY = os.getenv("CAMERA_APP_KEY")
 CAMERA_SECRET_KEY = os.getenv("CAMERA_SECRET_KEY")
 CAMERA_STREAM_TOKEN = os.getenv("CAMERA_STREAM_TOKEN")
+HIKI_BASE_URL = os.getenv("HIKI_BASE_URL")
 
-CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL")
-CELERY_RESULT_BACKEND = os.getenv("CELERY_RESULT_BACKEND")
+CELERY_BROKER_URL = os.getenv("CELERY_BROKER_URL", "redis://127.0.0.1:6379/0")
+CELERY_RESULT_BACKEND = "django-db"
+CELERY_RESULT_EXTENDED = True
+CELERY_TASK_IGNORE_RESULT = False
 
 CELERY_ACCEPT_CONTENT = ["json"]
 CELERY_TASK_SERIALIZER = "json"
@@ -210,7 +214,7 @@ CELERY_ENABLE_UTC = True
 CELERY_BEAT_SCHEDULE = {
     "get-inspectors-1:00": {
         "task": "apps.authentication.tasks.get_inspectors",
-        "schedule": crontab(hour=1, minute=0),
+        "schedule": crontab(hour=0, minute=2),
     },
     "create-daily-camera-snapshots": {
         "task": "create_daily_camera_snapshots",

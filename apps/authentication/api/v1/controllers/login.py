@@ -24,15 +24,15 @@ class InspektorStatisticsController(BaseController):
         if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
 
             inspector_count = (
-                User.objects.filter(
-                    role="inspector",
-                )
+                User.objects.filter(role="inspector", is_active=True)
                 .select_related("region", "city")
                 .count()
             )
         else:
             inspector_count = (
-                User.objects.filter(role="inspector", region=user.region)
+                User.objects.filter(
+                    role="inspector", region=user.region, is_active=True
+                )
                 .select_related("region", "city")
                 .count()
             )
@@ -134,7 +134,11 @@ class UserCreateListController(BaseCRUDController):
     def _get_user_queryset(self):
         user = self.request.user
 
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             queryset = User.objects.select_related("region", "city").prefetch_related(
                 "user_additional_informations"
             )

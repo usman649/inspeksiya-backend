@@ -1,7 +1,7 @@
 from django.contrib import admin
 from django import forms
 from django.utils import timezone
-from apps.authentication.models import User, UserAdditionalInformation, Attendance
+from apps.authentication.models import User, UserAdditionalInformation, Attendance, EmploymentContract
 from django.core.exceptions import ValidationError
 from apps.object.models import (
     City,
@@ -9,9 +9,7 @@ from apps.object.models import (
     Organization,
     Facility,
     FacilityFile,
-    FacilityStatus,
     Conclution,
-    FacilityApplicationStatus,
     FacilityBlocks,
     FacilitySupervisors,
 )
@@ -25,6 +23,10 @@ class ConclutionsAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
     autocomplete_fields = ["inspector", "facility", "compliance"]
     search_fields = ["inspector__name", "facility__name"]
+
+@admin.register(EmploymentContract)
+class EmploymentContractAdmin(admin.ModelAdmin):
+    list_display = ["id", "user", "created_at"]
 
 
 @admin.register(Violation)
@@ -43,7 +45,7 @@ class BodyCameraAdmin(admin.ModelAdmin):
 
 @admin.register(Camera)
 class CameraAdmin(admin.ModelAdmin):
-    list_display = ["id", "facility", "device_no"]
+    list_display = ["id", "facility", "device_no", "is_active"]
     autocomplete_fields = ["facility"]
     search_fields = ["name", "facility__name"]
 
@@ -55,21 +57,11 @@ class ImageAdmin(admin.ModelAdmin):
     autocomplete_fields = ["camera"]
 
 
-@admin.register(FacilityApplicationStatus)
-class FacilityApplicationStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "facility", "status"]
-    autocomplete_fields = ["facility"]
-    list_filter = ["status"]
-
 
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
     extra = 0
 
-
-class FacilityApplicationStatusInline(admin.TabularInline):
-    model = FacilityApplicationStatus
-    extra = 0
 
 
 class FacilityBlockInline(admin.TabularInline):
@@ -147,18 +139,6 @@ class FacilityFileAdmin(admin.ModelAdmin):
     autocomplete_fields = ["facility"]
 
 
-@admin.register(FacilityStatus)
-class FacilityStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "status"]
-    list_filter = ["status"]
-    autocomplete_fields = ["facility"]
-
-
-class FacilityStatusTabularInline(admin.TabularInline):
-    model = FacilityStatus
-    extra = 0
-
-
 class FacilityFileTabularInline(admin.TabularInline):
     model = FacilityFile
     extra = 0
@@ -180,10 +160,8 @@ class FacilityAdmin(admin.ModelAdmin):
     inlines = [
         FacilityFileTabularInline,
         OrganizationTabularInline,
-        FacilityApplicationStatusInline,
         FacilityBlockInline,
         FacilitySupervisorsInline,
-        FacilityStatusTabularInline,
     ]
 
 

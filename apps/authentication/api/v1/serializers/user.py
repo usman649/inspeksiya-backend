@@ -1,6 +1,10 @@
 from rest_framework import serializers
+
 from apps.core.exceptions import ValidationError
-from apps.authentication.models import User, UserAdditionalInformation
+from apps.authentication.models import (
+    User,
+    UserAdditionalInformation,
+)
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
@@ -165,6 +169,7 @@ class UserGetSerializer(serializers.ModelSerializer):
     region_choices = serializers.CharField(
         source="region.region_choices", read_only=True, allow_null=True
     )
+    is_contracted = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -183,6 +188,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "is_active",
             "additional_info",
             "inspector_tablet",
+            "is_contracted",
         )
 
     def get_region_name(self, obj):
@@ -191,10 +197,18 @@ class UserGetSerializer(serializers.ModelSerializer):
     def get_city_name(self, obj):
         return getattr(obj.city, "name", "")
 
+    def get_is_contracted(self, obj):
+        return obj.user_contracts.exists()
+
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
     class Meta(UserSerializerCreateUpdate.Meta):
         read_only_fields = ("role",)
+
+    def update(self, instance, validated_data):
+        if "username" in validated_data:
+            validated_data["username"] = validated_data["username"].lower().strip()
+        return super().update(instance, validated_data)
 
 
 class UserLoginSerializer(serializers.Serializer):
@@ -245,3 +259,89 @@ class UserShortSerializer(serializers.ModelSerializer):
 class TokenSerializer(serializers.Serializer):
     access_token = serializers.CharField()
     refresh_token = serializers.CharField()
+
+
+class InspectorSyncSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    name = serializers.CharField(required=False, allow_blank=True)
+    surname = serializers.CharField(required=False, allow_blank=True)
+    middle_name = serializers.CharField(required=False, allow_blank=True)
+    login = serializers.CharField(required=False, allow_blank=True)
+    pinfl = serializers.CharField(max_length=14, required=False, allow_blank=True)
+    phone = serializers.CharField(required=False, allow_blank=True, max_length=14)
+    organization_name = serializers.CharField(required=False, allow_blank=True)
+    region = serializers.DictField(required=False)
+
+    def validate_pinfl(self, value):
+        return (value or "").strip()[:14]
+
+    def validate_phone(self, value):
+        return (value or "")[:14]
+
+    def validate_region(self, value):
+        if not value or not isinstance(value, dict) or not value.get("id"):
+            raise serializers.ValidationError("Region required")
+
+        region = Region.objects.filter(shaffof_region_id=value["id"]).first()
+        if not region:
+            raise serializers.ValidationError("Region not found")
+        return region
+
+    def create(self, validated_data):
+        full_name = " ".join(
+            filter(
+                None,
+                [
+                    validated_data.get("name", ""),
+                    validated_data.get("surname", ""),
+                    validated_data.get("middle_name", ""),
+                ],
+            )
+        ).strip()
+
+        user = User.objects.create(
+            username=f"{validated_data.get('login', full_name)}_"
+            f"{validated_data.get('pinfl', '')}",
+            full_name=full_name,
+            phone_number=validated_data.get("phone", ""),
+            region=validated_data.get("region", None),
+            role=User.UserRoles.INSPECTOR,
+            is_active=True,
+        )
+        user.set_password(validated_data.get("pinfl", full_name))
+        user.save()
+
+        return UserAdditionalInformation.objects.create(
+            user=user,
+            shaffof_id=validated_data.get("id", 1),
+            organization_name=validated_data.get("organization_name", "Kiritilmagan"),
+            pinfl=validated_data.get("pinfl", ""),
+        )
+
+    def update(self, instance, validated_data):
+        full_name = " ".join(
+            filter(
+                None,
+                [
+                    validated_data.get("name", ""),
+                    validated_data.get("surname", ""),
+                    validated_data.get("middle_name", ""),
+                ],
+            )
+        ).strip()
+
+        user = instance.user
+        user.full_name = full_name
+        user.phone_number = validated_data.get("phone", "")
+        user.region = validated_data["region"]
+        user.role = User.UserRoles.INSPECTOR
+
+        if not user.password or len(user.password) < 50:
+            user.set_password(validated_data["pinfl"])
+        user.save()
+
+        instance.shaffof_id = validated_data["id"]
+        instance.organization_name = validated_data.get("organization_name", "")
+        instance.save()
+
+        return instance

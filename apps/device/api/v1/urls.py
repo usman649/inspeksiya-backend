@@ -41,4 +41,15 @@ urlpatterns = [
         views.TabletCreateUpdateAPIView.as_view(),
         name="tablet-create",
     ),
+    path(
+        "body-camera-attach/",
+        views.BodyCameraAttachAPIView.as_view(),
+        name="body-camera-attach",
+    ),
+    path(
+        "body-camera-detach/",
+        views.BodyCameraDetachAPIView.as_view(),
+        name="body-camera-detach",
+    ),
+    path("body-camera/list/", views.BodyCameraAPIView.as_view(), name="body-camera"),
 ]

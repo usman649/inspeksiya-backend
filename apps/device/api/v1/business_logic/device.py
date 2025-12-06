@@ -1,6 +1,11 @@
 import requests
 import os
 from dotenv import load_dotenv
+from apps.core.exceptions import (
+    BodyCameraServiceLoginException,
+    BodyCameraServiceLocationException,
+    BodyCameraTrackingException,
+)
 
 load_dotenv()
 
@@ -10,39 +15,49 @@ class DeviceBusinessLogic:
     def login_service():
         account = os.getenv("USERNAME")
         password = os.getenv("PASSWORD")
+        base_url = os.getenv("BASE_URL", "")
+
         url = (
-            f"{os.getenv("BASE_URL", "")}StandardApiAction_login.action"
-            "?account={}&password={}"
-        ).format(account, password)
-        response = requests.get(url, timeout=30)
-        data = response.json()
-        jsession = data.get("jsession")
-        return jsession
+            f"{base_url}StandardApiAction_login.action"
+            f"?account={account}&password={password}"
+        )
+
+        try:
+            response = requests.get(url, timeout=1)
+            data = response.json()
+            return data.get("jsession")
+
+        except Exception:
+            raise BodyCameraServiceLoginException()
 
     @staticmethod
     def locations_service(jsession, device_nos):
         if not device_nos:
             return []
-        return_data = (
-            "{}StandardApiAction_vehicleStatus.action" "?jsession={}" "&vehiIdno={}"
-        ).format(os.getenv("BASE_URL", ""), jsession, device_nos)
-        response = requests.get(url=return_data).json()
-        response_data = response.get("infos", [])
-        return response_data
+
+        url = (
+            f"{os.getenv('BASE_URL', '')}StandardApiAction_vehicleStatus.action"
+            f"?jsession={jsession}&vehiIdno={device_nos}"
+        )
+
+        try:
+            response = requests.get(url, timeout=3)
+            data = response.json()
+            return data.get("infos", [])
+
+        except Exception:
+            raise BodyCameraServiceLocationException()
 
     @staticmethod
     def tracking_service(device_no, start_time, end_time):
+        return_data = (
+            "{}StandardApiAction_queryTrackDetail.action?devIdno={}"
+            "&begintime={}&endtime={}"
+        ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
+
         try:
-            return_data = (
-                "{}StandardApiAction_queryTrackDetail.action?devIdno={}"
-                "&begintime={}&endtime={}"
-            ).format(os.getenv("BASE_URL", ""), device_no, start_time, end_time)
-            response = requests.get(url=return_data)
-        except requests.Timeout:
-            return []
-
-        if not response.json().get("tracks"):
-            return []
-
-        response_data = response.json().get("tracks")
-        return response_data
+            response = requests.get(url=return_data, timeout=15)
+            response_data = response.json().get("tracks", [])
+            return response_data
+        except Exception:
+            raise BodyCameraTrackingException()

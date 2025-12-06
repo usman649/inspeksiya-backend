@@ -7,17 +7,22 @@ from apps.device.api.v1.serializers import (
     BodyCameraQuantitySerializer,
     BodyCameraParamSerializer,
     BodyCameraShortSerializer,
+    BodyCameraAttachSerializer,
+    BodyCameraListSerializer,
+    BodyCameraDetachSerializer,
 )
+from apps.device.api.v1.filters.device_filter import BodyCameraFilter
 from rest_framework.response import Response
 from apps.core.controllers import BaseCRUDController, BaseController
-from rest_framework import status
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from config.settings import SERVER_IP_ADDRESS
 from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
-from django.db.models import Count
+from rest_framework import status, exceptions
+from django.db.models import Sum
+from rest_framework.exceptions import ValidationError
 
 
 class BodyCameraDetailController(BaseController):
@@ -44,6 +49,36 @@ class BodyCameraUpdateCreateController(BaseController):
         )
         serializer.is_valid(raise_exception=True)
 
+        device_no = serializer.validated_data.get("device_no")
+
+        existing_camera = BodyCamera.objects.filter(device_no=device_no).first()
+        if existing_camera:
+            assigned_user = existing_camera.inspector
+            if assigned_user:
+                raise ValidationError(
+                    {
+                        "errors": {"device_no": "This device_no already exists"},
+                        "response": {
+                            "full_name": assigned_user.full_name,
+                            "region": (
+                                assigned_user.region.region_choices
+                                if assigned_user.region
+                                else None
+                            ),
+                        },
+                    }
+                )
+            else:
+                raise ValidationError(
+                    {
+                        "errors": {
+                            "device_no": "This device_no already exists "
+                            "but is not assigned to any user."
+                        },
+                        "response": None,
+                    }
+                )
+
         instance, _ = BodyCamera.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
             defaults={
@@ -66,22 +101,23 @@ class CameraStatisticsController(BaseController):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             cameras = (
                 Camera.objects.values("camera_type")
-                .annotate(total=Count("id"))
+                .filter(is_active=True)
+                .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
         else:
             cameras = (
-                Camera.objects.filter(facility__region=user.region)
+                Camera.objects.filter(facility__region=user.region, is_active=True)
                 .values("camera_type")
-                .annotate(total=Count("id"))
+                .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
 
         cameras_stats = dict(cameras)
-
+        total_channels = sum(cameras_stats.values())
         return Response(
             data={
-                "camera_quantity": Camera.objects.count(),
+                "camera_quantity": total_channels,
                 "ip_quantity": cameras_stats.get("ip", 0),
                 "ptz_quantity": cameras_stats.get("ptz", 0),
             }
@@ -98,12 +134,12 @@ class BodyCameraStatisticsController(BaseController):
             device_nos_list = BodyCamera.objects.values_list("device_no", flat=True)
         else:
             device_nos_list = BodyCamera.objects.filter(
-                inspector__city__region=user.region
+                inspector__region=user.region
             ).values_list("device_no", flat=True)
         device_nos = ",".join(map(str, device_nos_list))
 
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
-        body_camera_quantity = len(device_nos_list)
+        body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol", 0) == 1)
 
         return self.get_response_object(
@@ -127,44 +163,36 @@ class BodyCameraListController(BaseCRUDController):
         jsession = DeviceBusinessLogic.login_service()
 
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
-            body_camera_data = BodyCamera.objects.values_list("inspector", "device_no")
+            body_cameras = BodyCamera.objects.select_related("inspector")
         else:
-            body_camera_data = BodyCamera.objects.filter(
-                inspector__city__region=user.region
-            ).values_list("inspector", "device_no")
+            body_cameras = BodyCamera.objects.filter(
+                inspector__region=user.region
+            ).select_related("inspector")
 
-        inspector_ids = []
-        device_nos_list = []
-        for item in body_camera_data:
-            inspector_ids.append(item[0])
-            device_nos_list.append(str(item[1]))
+        body_cameras = BodyCameraFilter(
+            self.request.query_params, queryset=body_cameras
+        ).qs
 
-        device_nos = ",".join(device_nos_list)
+        device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
+        device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}
+
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
+
         body_camera_quantity = len(response_data)
-        online_count = sum(1 for device in response_data if device.get("ol") == 1)
+        online_count = len(
+            [device for device in response_data if device.get("ol") == 1]
+        )
 
-        inspectors = User.objects.in_bulk(inspector_ids)
-        for index, device in enumerate(response_data):
-            device["inspector"] = inspectors.get(inspector_ids[index])
+        for device in response_data:
+            di = int(device.get("di"))
+            device["inspector"] = device_to_inspector.get(di)
 
-        if serializer.validated_data.get("status") in (0, 1):
-            filtered_data = [
-                device
-                for device in response_data
-                if device.get("ol") == int(params.get("status"))
+        status = serializer.validated_data.get("status")
+        if status in (0, 1):
+            response_data = [
+                device for device in response_data if device.get("ol") == status
             ]
-            return Response(
-                {
-                    "data": self.response_serializer_class(
-                        filtered_data, many=True, context={"request": self.request}
-                    ).data,
-                    "statistics": {
-                        "body_camera_quantity": body_camera_quantity,
-                        "online_quantity": online_count,
-                    },
-                }
-            )
+
         return Response(
             {
                 "data": self.response_serializer_class(
@@ -225,3 +253,90 @@ class BodyCameraTrackingController(BaseCRUDController):
             if float(device.get("mlat")) != 0 or float(device.get("mlng")) != 0
         ]
         return self.get_response(data, many=True, context={"request": self.request})
+
+
+class BodyCameraAttachController(BaseController):
+    response_serializer_class = BodyCameraListSerializer
+    serializer_class = BodyCameraAttachSerializer
+
+    def _execute(self, *args, **kwargs):
+        body_camera_id = self.request.data.get("body_camera")
+        inspector_id = self.request.data.get("inspector")
+
+        if not body_camera_id or not inspector_id:
+            raise exceptions.ValidationError("body_camera and inspector are required")
+
+        body_camera = BodyCamera.objects.filter(id=body_camera_id).first()
+        if not body_camera:
+            raise exceptions.NotFound("Body camera not found")
+
+        inspector = User.objects.filter(id=inspector_id).first()
+        if not inspector:
+            raise exceptions.NotFound("Inspector not found")
+
+        if body_camera.inspector:
+            body_camera.inspector = None
+            body_camera.save()
+
+        if hasattr(inspector, "inspector_body_cam") and inspector.inspector_body_cam:
+            old_body_cam = inspector.inspector_body_cam
+            old_body_cam.inspector = None
+            old_body_cam.save()
+
+        body_camera.inspector = inspector
+        body_camera.save()
+
+        return self.get_response_object(body_camera, context={"request": self.request})
+
+
+class BodyCameraDetachController(BaseController):
+    serializer_class = BodyCameraDetachSerializer
+
+    def _execute(self, *args, **kwargs):
+        body_camera_id = self.request.data.get("body_camera")
+
+        body_camera = BodyCamera.objects.filter(id=body_camera_id).first()
+        if not body_camera:
+            raise exceptions.NotFound("Body camera not found")
+
+        body_camera.inspector = None
+        body_camera.save()
+
+        return self.get_response_object(context={"request": self.request})
+
+
+class BodyCameraController(BaseController):
+    response_serializer_class = BodyCameraSerializer
+
+    def _execute(self, *args, **kwargs):
+
+        params = self.request.query_params
+        serializer = BodyCameraParamSerializer(data=params)
+        serializer.is_valid(raise_exception=True)
+
+        user = self.request.user
+        jsession = DeviceBusinessLogic.login_service()
+
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            body_cameras = BodyCamera.objects.select_related("inspector")
+        else:
+            body_cameras = BodyCamera.objects.filter(
+                inspector__region=user.region
+            ).select_related("inspector")
+
+        body_cameras = BodyCameraFilter(
+            self.request.query_params, queryset=body_cameras
+        ).qs
+
+        device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
+        device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}
+
+        response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
+
+        for device in response_data:
+            di = int(device.get("di"))
+            device["inspector"] = device_to_inspector.get(di)
+
+        return self.get_paginated_response(
+            response_data, context={"request": self.request}
+        )

@@ -7,12 +7,10 @@ from apps.object.models import (
     Region,
     City,
     FacilityFile,
-    FacilityStatus,
     Organization,
     Conclution,
     FacilitySupervisors,
     FacilityBlocks,
-    FacilityApplicationStatus,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -33,7 +31,7 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
         queryset=User.objects.all(),
     )
     facility = serializers.SlugRelatedField(
-        slug_field="shaffof_id", queryset=Facility.objects.all()
+        slug_field="task_id", queryset=Facility.objects.all()
     )
 
     class Meta:
@@ -68,11 +66,6 @@ class CityCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("region",)
 
 
-class FacilityApplicationStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityApplicationStatus
-        fields = ("id", "facility", "status")
-
 
 class FacilitySupervisorSerializer(serializers.ModelSerializer):
     class Meta:
@@ -85,6 +78,7 @@ class FacilitySupervisorSerializer(serializers.ModelSerializer):
             "organization_name",
             "identification_number",
             "role",
+            "shaffof_id"
         )
 
 
@@ -135,11 +129,12 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "funding_source",
             "sphere",
             "statistics",
+            "application_status",
+            "status"
         )
 
 
 class FacilityBlockSerializer(serializers.ModelSerializer):
-    end_date = serializers.CharField(required=False, allow_blank=True)
 
     class Meta:
         model = FacilityBlocks
@@ -155,12 +150,6 @@ class FacilityBlockSerializer(serializers.ModelSerializer):
             "length",
             "end_date",
         )
-
-    def validate(self, attrs):
-        raw = self.initial_data.get("end_date")
-        if raw is None or raw.strip() == "-":
-            attrs.pop("end_date", None)
-        return attrs
 
 
 class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
@@ -202,18 +191,14 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         )
 
 
-class FacilityStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityStatus
-        fields = ("id", "status")
-
 
 class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    facility_status = FacilityStatusSerializer(many=True, read_only=True)
+    facility_status = serializers.CharField(read_only=True)
     name = serializers.SerializerMethodField()
+    is_camera = serializers.SerializerMethodField()
 
     class Meta:
         model = Facility
@@ -231,10 +216,15 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "city",
             "location_building",
             "facility_status",
+            "funding_source",
+            "is_camera",
         )
 
     def get_name(self, obj):
         return obj.name or obj.object_name
+
+    def get_is_camera(self, obj):
+        return obj.cameras.filter(is_active=True).count() >= 1
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
@@ -300,8 +290,9 @@ class ConclutionShaffofFinishedSerializer(serializers.ModelSerializer):
 class FacilityMapSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
-    lat = serializers.FloatField()
-    long = serializers.FloatField()
+    lat = serializers.CharField()
+    long = serializers.CharField()
+    has_camera = serializers.BooleanField()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
@@ -326,11 +317,6 @@ class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
         read_only_fields = ("facility",)
 
 
-class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
-    class Meta(FacilityStatusSerializer.Meta):
-        fields = FacilityStatusSerializer.Meta.fields + ("facility",)
-
-
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
@@ -344,7 +330,7 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 
 
 class FacilityDetailSerializer(FacilityShortSerializer):
-    cameras = CameraResponseSerializer(read_only=True, many=True)
+    cameras = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
 
     class Meta(FacilityShortSerializer.Meta):
@@ -373,6 +359,12 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "blocks",
             "cameras",
         )
+
+    def get_cameras(self, obj):
+        active_cameras = obj.cameras.filter(is_active=True)
+        return CameraResponseSerializer(
+            active_cameras, many=True, context=self.context
+        ).data
 
 
 class SyncCreateUpdateSerializer(serializers.Serializer):

@@ -26,7 +26,11 @@ class EmploymentContractListController(BaseCRUDController):
 
     def get_queryset(self):
         user = self.request.user
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             qs = EmploymentContract.objects.select_related(
                 "user", "user__region", "user__city"
             ).order_by("-start_date")
@@ -94,7 +98,11 @@ class UniversalDocumentCreateListController(BaseCRUDController):
 
     def get_queryset(self):
         user = self.request.user
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             qs = UniversalDocument.objects.select_related(
                 "user", "user__region", "user__city"
             )

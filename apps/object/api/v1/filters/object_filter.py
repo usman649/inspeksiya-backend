@@ -1,12 +1,13 @@
 import django_filters
+
 from apps.object.models import (
     Facility,
     Conclution,
-    FacilityStatus,
-    FacilityApplicationStatus,
 )
 from datetime import datetime, time
-from django.db.models import Q
+from django.db.models import Q, Count
+from django.utils import timezone
+from datetime import timedelta
 
 
 class FacilityFilter(django_filters.FilterSet):
@@ -14,15 +15,18 @@ class FacilityFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
     facility_status = django_filters.ChoiceFilter(
-        choices=FacilityStatus.FacilityStatusType.choices,
+        choices=Facility.FacilityStatusType.choices,
         method="get_facility_type",
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
+    funding_source= django_filters.NumberFilter(method="filter_funding_source")
+    is_camera = django_filters.BooleanFilter(method="filter_is_camera")
 
     class Meta:
         model = Facility
-        fields = ["inspector", "region", "city"]
+        fields = ["inspector", "region", "city", "is_camera"]
 
     def get_facility_type(self, queryset, name, value):
         return queryset.filter(facility_status__status=value).prefetch_related(
@@ -33,22 +37,49 @@ class FacilityFilter(django_filters.FilterSet):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
         return queryset.filter(filters)
 
+    def filter_archived(self, queryset, name, value):
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(
+                facility_status__status__in=[
+                    Facility.FacilityStatusType.FINISHED,
+                    Facility.FacilityStatusType.CANCELLED,
+                ]
+            )
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.filter(
+                facility_status__status__in=[
+                    Facility.FacilityStatusType.IN_PROCESS,
+                    Facility.FacilityStatusType.FREEZED,
+                    Facility.FacilityStatusType.STOPPED,
+                ]
+            )
+        return queryset
+
+    def filter_funding_source(self, queryset, name, value):
+        return queryset.filter(funding_source__id=int(value))
+
+    def filter_is_camera(self, queryset, name, value):
+        queryset = queryset.annotate(camera_count=Count("cameras"))
+        if value:
+            return queryset.filter(camera_count__gte=1, cameras__is_active=True)
+        return queryset.filter(camera_count=0)
 
 class FacilityMapFilter(django_filters.FilterSet):
-    region = django_filters.NumberFilter(field_name="city__region__id")
+    region = django_filters.NumberFilter(field_name="region__id")
 
     class Meta:
         model = Facility
-        fields = ["city"]
+        fields = ["region"]
 
 
 class ApplicationTypeFilter(django_filters.FilterSet):
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
     application_type = django_filters.ChoiceFilter(
         field_name="facility_application_type",
         choices=Facility.FacilityApplicationType.choices,
     )
     application_status = django_filters.ChoiceFilter(
-        choices=FacilityApplicationStatus.FacilityApplicationStatusType.choices,
+        choices=Facility.FacilityApplicationStatusType.choices,
         method="get_application_status",
         label="Facility application status",
     )
@@ -58,7 +89,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Facility
-        fields = ["region", "city", "facility_application_type"]
+        fields = ["region", "city", "facility_application_type", "inspector"]
 
     def get_application_status(self, queryset, name, value):
         return queryset.filter(
@@ -150,6 +181,7 @@ class ConclutionFilter(django_filters.FilterSet):
     end_date = django_filters.DateTimeFilter(
         field_name="created_at", method="filter_end_date", label="End date"
     )
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
 
     class Meta:
         model = Conclution
@@ -179,4 +211,17 @@ class ConclutionFilter(django_filters.FilterSet):
         if isinstance(value, datetime):
             end_of_day = datetime.combine(value.date(), time.max)
             return queryset.filter(created_at__lte=end_of_day)
+        return queryset
+
+    def filter_archived(self, queryset, name, value):
+        now = timezone.now()
+
+        archived_condition = Q(ended_at__lt=now - timedelta(minutes=30)) | Q(
+            is_viewed=True
+        )
+
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(archived_condition)
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.exclude(archived_condition)
         return queryset

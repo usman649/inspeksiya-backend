@@ -10,8 +10,6 @@ from apps.object.api.v1.controllers.object import (
     OrganizationUpdateDeleteController,
     FacilityFileCreateController,
     FacilityFileUpdateDeleteController,
-    FacilityStatusCreateController,
-    FacilityStatusUpdateDeleteController,
     ObjectsQuantityController,
     FacilitySyncCreateUpdateController,
     ApplicationSyncCreateUpdateController,
@@ -32,7 +30,6 @@ from apps.object.models import (
     Facility,
     Organization,
     FacilityFile,
-    FacilityStatus,
 )
 from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
@@ -112,6 +109,12 @@ class ConclutionListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Conclution filter by end date",
                 type=openapi.FORMAT_DATETIME,
+            ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived conclutions",
+                type=openapi.TYPE_BOOLEAN,
             ),
         ],
     )
@@ -196,6 +199,24 @@ class FacilityListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Filter by facility status",
                 type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="funding_source",
+                in_=openapi.IN_QUERY,
+                description="Filter by funding source",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="is_camera",
+                in_=openapi.IN_QUERY,
+                description="Filter by facility is_camera",
+                type=openapi.TYPE_BOOLEAN,
+            ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived facilities",
+                type=openapi.TYPE_BOOLEAN,
             ),
         ],
     )
@@ -339,48 +360,6 @@ class FacilityFileUpdateDeleteAPIView(APIViewObject):
         ).execute()
 
 
-class FacilityStatusCreateAPIView(APIViewObject):
-    permission_classes = [IsOperatorPermission]
-    model = Facility
-    lookup_field = "id"
-
-    @auto_schema(
-        controller_map={201: FacilityStatusCreateController},
-        tags=["Facility Create"],
-        operation_description="Facility Status Create.(ID - facility identifier)",
-    )
-    def post(self, request, *args, **kwargs):
-        return FacilityStatusCreateController(
-            request=request, facility_obj=self.get_object()
-        ).execute()
-
-
-class FacilityStatusUpdateDeleteAPIView(APIViewObject):
-    permission_classes = [IsOperatorPermission]
-    model = FacilityStatus
-    lookup_field = "id"
-
-    @auto_schema(
-        controller_map={200: FacilityStatusUpdateDeleteController},
-        tags=["Facility Status"],
-        operation_description="Facility Status Update.(ID - facility satus identifier)",
-    )
-    def patch(self, request, *args, **kwargs):
-        return FacilityStatusUpdateDeleteController(
-            request, facility_status_obj=self.get_object()
-        ).execute()
-
-    @auto_schema(
-        {204: FacilityStatusUpdateDeleteController},
-        tags=["Facility Status"],
-        operation_description="Facility Status Delete."
-        "(ID - facility status identifier)",
-    )
-    def delete(self, request, *args, **kwargs):
-        return FacilityStatusUpdateDeleteController(
-            request, facility_status_obj=self.get_object()
-        ).execute()
-
 
 class FacilitySyncCreateUpdateAPIView(APIView):
     authentication_classes = [TokenAuthentication]
@@ -430,6 +409,12 @@ class ApplicationListAPIView(APIView):
         operation_description="Applications List",
         manual_parameters=[
             openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Application filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="application_type",
                 in_=openapi.IN_QUERY,
                 description="Application type",
@@ -460,7 +445,7 @@ class ApplicationListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
-                name="is_archive",
+                name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archive applications",
                 type=openapi.TYPE_BOOLEAN,

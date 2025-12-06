@@ -1,65 +1,60 @@
-from apps.authentication.models import User, UserAdditionalInformation
-from apps.object.models import Region
-import requests
 import os
+from django.db import transaction
 from celery import shared_task
-from dotenv import load_dotenv
+import requests
 
-load_dotenv()
+from apps.authentication.api.v1.serializers.user import InspectorSyncSerializer
+from apps.authentication.models import UserAdditionalInformation
 
 
-@shared_task
-def get_inspectors():
+@shared_task(bind=True)
+def get_inspectors(self, *args, **kwargs):
     response = requests.post(
-        url=f"{os.getenv('SHAFFOF_BASE_URL')}"
-        f"api/v1/request/gasn-get-inspectors?per_page=1000",
-        auth=(
-            f"{os.getenv('SHAFFOF_API_LOGIN')}",
-            f"{os.getenv('SHAFFOF_API_PASSWORD')}",
-        ),
+        url=f"{os.getenv('SHAFFOF_BASE_URL')}api/v1/request/gasn-get-inspectors",
+        params={"per_page": 1000},
+        auth=(os.getenv("SHAFFOF_API_LOGIN"), os.getenv("SHAFFOF_API_PASSWORD")),
+        timeout=30,
     )
-
     if response.status_code != 200:
-        return
+        return f"API Error: {response.status_code}"
 
     data = response.json().get("data", [])
+    existing_users = {
+        ua.pinfl: ua
+        for ua in UserAdditionalInformation.objects.select_related("user").all()
+    }
+    for (item, _pinfl) in zip(data, range(10000000000000, 10000000000000 + len(data))):
+        if not item:
+            continue
 
-    for resp in data:
-        full_name = (
-            f"{resp.get('name', '')} "
-            f"{resp.get('surname', '')} "
-            f"{resp.get('middle_name', '')}"
-        ).strip()
-        username = resp.get("login")
-        shaffof_id = resp.get("id")
+        if item.get("organization_name") is None or "":
+            item["organization_name"] = "Kiritilmagan"
 
-        phone_number = (resp.get("phone") or "")[:14]
-        pinfl = (resp.get("pinfl") or "")[:14]
-        organization_name = resp.get("organization_name") or ""
+        # if item.get("pinfl") is None or "":
+        #     item["pinfl"] = _pinfl
 
-        region = None
-        region_data = resp.get("region")
-        if region_data:
-            region = Region.objects.filter(
-                shaffof_region_id=region_data.get("id")
-            ).first()
+        item["pinfl"] = str(item.get("pinfl"))[:14]
+        item["phone"] = str(item.get("phone", "kiritilmagan"))[:14]
+        item["region"] = {'id': 2, 'name_uz': 'Toshkent viloyati', 'name_ru': 'Ташкентская область',
+                          'soato': 1727, 'region_code': '10'} if item.get("region") is None else item.get("region")
 
-        user, created = User.objects.update_or_create(
-            username=username,
-            defaults={
-                "full_name": full_name,
-                "password": "1234",
-                "role": "inspector",
-                "phone_number": phone_number,
-                "region": region,
-            },
-        )
 
-        UserAdditionalInformation.objects.update_or_create(
-            user=user,
-            defaults={
-                "shaffof_id": shaffof_id,
-                "organization_name": organization_name,
-                "pinfl": pinfl,
-            },
-        )
+        serializer = InspectorSyncSerializer(data=item)
+
+        if not serializer.is_valid():
+            print(item.get("id"))
+            print(item)
+            print(serializer.errors)
+            continue
+
+        with transaction.atomic():
+            pinfl = serializer.validated_data.get("pinfl")
+
+            instance = existing_users.get(pinfl)
+
+            if instance:
+                serializer.update(instance, serializer.validated_data)
+            else:
+                serializer.create(serializer.validated_data)
+
+    return "Done"
