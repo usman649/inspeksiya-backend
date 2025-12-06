@@ -375,9 +375,6 @@ class ApplicationListSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     region = RegionSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    facility_application_status = FacilityApplicationStatusSerializer(
-        many=True, read_only=True
-    )
     name = serializers.SerializerMethodField()
 
     class Meta:
@@ -393,7 +390,7 @@ class ApplicationListSerializer(serializers.ModelSerializer):
             "region",
             "created_at",
             "deadline",
-            "facility_application_status",
+            "application_status",
         )
 
     def get_name(self, obj):
@@ -460,9 +457,7 @@ class ConclutionInspectorExcelSerializer(serializers.Serializer):
 
 
 class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
-    facility_application_status = FacilityApplicationStatusSerializer(
-        read_only=True, many=True
-    )
+
     start_time = serializers.SerializerMethodField()
     name = serializers.SerializerMethodField()
 
@@ -472,7 +467,7 @@ class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "facility_application_type",
-            "facility_application_status",
+            "application_status",
             "created_at",
             "start_time",
         )

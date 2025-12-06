@@ -25,16 +25,7 @@ urlpatterns = [
         views.FacilityFileUpdateDeleteAPIView.as_view(),
         name="facility-file-create",
     ),
-    path(
-        "<int:id>/facilitiy-status/",
-        views.FacilityStatusCreateAPIView.as_view(),
-        name="facility-status-create",
-    ),
-    path(
-        "facilitiy-status/<int:id>/",
-        views.FacilityStatusUpdateDeleteAPIView.as_view(),
-        name="facility-status-create",
-    ),
+
     path("map/", views.FacilityMapListAPIView.as_view(), name="facility-map-list"),
     path(
         "statistics/", views.ObjectStatisticsAPIView.as_view(), name="object-statistics"
