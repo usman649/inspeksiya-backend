@@ -63,7 +63,7 @@ class FacilityFilter(django_filters.FilterSet):
     def filter_is_camera(self, queryset, name, value):
         queryset = queryset.annotate(camera_count=Count("cameras"))
         if value:
-            return queryset.filter(camera_count__gte=1)
+            return queryset.filter(camera_count__gte=1, cameras__is_active=True)
         return queryset.filter(camera_count=0)
 
 class FacilityMapFilter(django_filters.FilterSet):

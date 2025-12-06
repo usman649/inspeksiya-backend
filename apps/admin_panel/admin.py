@@ -47,7 +47,7 @@ class BodyCameraAdmin(admin.ModelAdmin):
 
 @admin.register(Camera)
 class CameraAdmin(admin.ModelAdmin):
-    list_display = ["id", "facility", "device_no"]
+    list_display = ["id", "facility", "device_no", "is_active"]
     autocomplete_fields = ["facility"]
     search_fields = ["name", "facility__name"]
 

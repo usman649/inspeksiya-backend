@@ -166,7 +166,7 @@ class ObjectsQuantityController(BaseController):
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
-                Facility.objects.filter(cameras__isnull=False)
+                Facility.objects.filter(cameras__isnull=False, cameras__is_active=True)
                 .filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
                 )
@@ -186,7 +186,9 @@ class ObjectsQuantityController(BaseController):
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
-                Facility.objects.filter(region=user.region, cameras__isnull=False)
+                Facility.objects.filter(
+                    region=user.region, cameras__isnull=False, cameras__is_active=True
+                )
                 .filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
                 )

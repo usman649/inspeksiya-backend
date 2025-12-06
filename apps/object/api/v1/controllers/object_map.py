@@ -9,7 +9,7 @@ from apps.object.models import Facility
 from apps.authentication.models import User
 from apps.object.api.v1.filters.object_filter import FacilityMapFilter
 from apps.device.api.v1.filters.device_filter import CameraMapFilter
-from django.db.models import Case, When, Count
+from django.db.models import Case, When, Count, Q
 
 
 class FacilityMapController(BaseController):
@@ -25,13 +25,13 @@ class FacilityMapController(BaseController):
                 Facility.objects.filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
                 ).annotate(
-                    camera_count=Count("cameras"),
+                    camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
                     has_camera=Case(
                         When(camera_count__gt=0, then=True),
                         default=False,
                     ),
                 ),
-                Camera.objects.all(),
+                Camera.objects.filter(is_active=True),
             )
         return (
             Facility.objects.filter(
@@ -39,13 +39,13 @@ class FacilityMapController(BaseController):
             )
             .filter(region=user.region)
             .annotate(
-                camera_count=Count("cameras"),
+                camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
                 has_camera=Case(
                     When(camera_count__gt=0, then=True),
                     default=False,
                 ),
             ),
-            Camera.objects.filter(facility__region=user.region),
+            Camera.objects.filter(facility__region=user.region, is_active=True),
         )
 
     def _execute(self, *args, **kwargs) -> Response:
