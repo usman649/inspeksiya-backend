@@ -91,8 +91,8 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
     def get_application_status(self, queryset, name, value):
         return queryset.filter(
-            facility_application_status__status=value
-        ).prefetch_related("facility_application_status")
+            application_status=value
+        )
 
     def search_filter(self, queryset, name, value):
         filters = Q(object_name__icontains=value) | Q(task_id__icontains=value)

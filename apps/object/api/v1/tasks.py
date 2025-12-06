@@ -122,10 +122,10 @@ def _update_facility(facility, shaffof_data):
     shaffof_status = data.pop("status", {})
 
 
-    if facility.facility_application_type == 'facility' and data["inspector"] is None:
+    if facility.facility_application_type == 'facility' and data.get("inspector") is None:
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
 
-    if not UserAdditionalInformation.objects.filter(shaffof_id=data["inspector"]).exists():
+    if not UserAdditionalInformation.objects.filter(shaffof_id=data.get("inspector")).exists():
         data["inspector"] = None
 
     # supervisors, blocks,

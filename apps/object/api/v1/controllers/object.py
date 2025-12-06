@@ -453,7 +453,7 @@ class ApplicationListController(BaseController):
         ]:
             return (
                 Facility.objects.filter(
-                    facility_application_status__status__in=statuses
+                    application_status__in=statuses
                 )
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
@@ -462,7 +462,7 @@ class ApplicationListController(BaseController):
             return (
                 Facility.objects.filter(region=user.region)
                 .filter(
-                    facility_application_status__status__in=statuses,
+                    application_status__in=statuses,
                 )
                 .select_related("region", "city")
                 .exclude(
@@ -484,7 +484,7 @@ class ApplicationListController(BaseController):
         ]:
             return (
                 Facility.objects.filter(
-                    facility_application_status__status__in=archived_statuses
+                    application_status__in=archived_statuses
                 )
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
@@ -493,7 +493,7 @@ class ApplicationListController(BaseController):
             return (
                 Facility.objects.filter(region=user.region)
                 .filter(
-                    facility_application_status__status__in=archived_statuses,
+                    application_status__in=archived_statuses,
                 )
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
@@ -837,7 +837,7 @@ class ApplicationCalendarListController(BaseController):
             return Facility.objects.exclude(
                 facility_application_type="facility"
             ).filter(
-                facility_application_status__status=(
+                application_status=(
                     Facility.FacilityApplicationStatusType.NEW
                 )
             )
@@ -845,7 +845,7 @@ class ApplicationCalendarListController(BaseController):
             Facility.objects.filter(region=user.region)
             .exclude(facility_application_type="facility")
             .filter(
-                facility_application_status__status=(
+                application_status=(
                     Facility.FacilityApplicationStatusType.NEW
                 )
             )
