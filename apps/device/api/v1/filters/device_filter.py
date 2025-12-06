@@ -5,7 +5,7 @@ from apps.device.models import Camera, BodyCamera
 
 
 class CameraMapFilter(django_filters.FilterSet):
-    region = django_filters.NumberFilter(field_name="facility__city__region__id")
+    region = django_filters.NumberFilter(field_name="facility__region__id")
 
     class Meta:
         model = Camera
@@ -44,10 +44,11 @@ class BodyCameraFilter(django_filters.FilterSet):
     body_camera_type = django_filters.ChoiceFilter(
         field_name="body_camera_type", choices=BodyCamera.BodyCameraType.choices
     )
+    region = django_filters.NumberFilter(field_name="inspector__region__id")
 
     class Meta:
         model = BodyCamera
-        fields = ["inspector", "body_camera_type"]
+        fields = ["inspector", "body_camera_type", "region"]
 
     def search_filter(self, queryset, name, value):
         return queryset.filter(device_no=value)

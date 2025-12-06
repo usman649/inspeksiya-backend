@@ -15,7 +15,7 @@ class TabletCreateUpdateSerializer(serializers.Serializer):
         queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
     )
     name = serializers.CharField()
-    device_no = serializers.IntegerField()
+    device_no = serializers.CharField()
     tablet_type = serializers.ChoiceField(
         choices=Tablet.TabletType.choices, default=Tablet.TabletType.SAMSUNG
     )

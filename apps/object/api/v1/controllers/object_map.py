@@ -24,12 +24,12 @@ class FacilityMapController(BaseController):
                 Facility.objects.filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
                 ),
-                Camera.objects.all(),
+                Camera.objects.filter(is_active=True),
             )
         return Facility.objects.filter(
             facility_application_type=Facility.FacilityApplicationType.FACILITY
         ).filter(region=user.region), Camera.objects.filter(
-            facility__region=user.region
+            facility__region=user.region, is_active=True
         )
 
     def _execute(self, *args, **kwargs) -> Response:
@@ -40,6 +40,9 @@ class FacilityMapController(BaseController):
         filterset_camera = CameraMapFilter(
             self.request.query_params, queryset=camera_objects
         ).qs
+
+        total_channels = sum(camera.channel or 0 for camera in filterset_camera)
+
         return Response(
             data={
                 "data": self.response_serializer_class(
@@ -47,7 +50,7 @@ class FacilityMapController(BaseController):
                 ).data,
                 "statistics": {
                     "total": len(filterset_facility),
-                    "camera_quantity": len(filterset_camera),
+                    "camera_quantity": total_channels,
                 },
             }
         )

@@ -139,7 +139,6 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
 
 
 class FacilityBlockSerializer(serializers.ModelSerializer):
-    end_date = serializers.CharField(required=False, allow_blank=True)
 
     class Meta:
         model = FacilityBlocks
@@ -155,12 +154,6 @@ class FacilityBlockSerializer(serializers.ModelSerializer):
             "length",
             "end_date",
         )
-
-    def validate(self, attrs):
-        raw = self.initial_data.get("end_date")
-        if raw is None or raw.strip() == "-":
-            attrs.pop("end_date", None)
-        return attrs
 
 
 class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
@@ -233,14 +226,14 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "location_building",
             "facility_status",
             "funding_source",
-            "is_camera"
+            "is_camera",
         )
 
     def get_name(self, obj):
         return obj.name or obj.object_name
 
     def get_is_camera(self, obj):
-        return obj.cameras.count() >= 1
+        return obj.cameras.filter(is_active=True).count() >= 1
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
@@ -306,8 +299,8 @@ class ConclutionShaffofFinishedSerializer(serializers.ModelSerializer):
 class FacilityMapSerializer(serializers.Serializer):
     id = serializers.IntegerField()
     name = serializers.CharField()
-    lat = serializers.FloatField()
-    long = serializers.FloatField()
+    lat = serializers.CharField()
+    long = serializers.CharField()
 
 
 class FacilityCreateUpdateSerializer(FacilityShortSerializer):
@@ -350,7 +343,7 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 
 
 class FacilityDetailSerializer(FacilityShortSerializer):
-    cameras = CameraResponseSerializer(read_only=True, many=True)
+    cameras = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
 
     class Meta(FacilityShortSerializer.Meta):
@@ -379,6 +372,12 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "blocks",
             "cameras",
         )
+
+    def get_cameras(self, obj):
+        active_cameras = obj.cameras.filter(is_active=True)
+        return CameraResponseSerializer(
+            active_cameras, many=True, context=self.context
+        ).data
 
 
 class SyncCreateUpdateSerializer(serializers.Serializer):

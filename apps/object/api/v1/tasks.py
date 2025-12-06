@@ -1,4 +1,6 @@
 import logging
+import time
+
 import requests
 from celery import shared_task
 from django.conf import settings
@@ -41,9 +43,10 @@ def process_facility_sync_task(self, type_value, task_id):
     logger.info(f"Processing sync - task_id: {task_id}, type: {facility_type}")
 
     try:
+        time.sleep(0.5)
         status_code, shaffof_data = (
             ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
-                type_=type_value, task_id=task_id
+                type_=type_value, task_id=task_id, self=self
             )
         )
 
@@ -66,27 +69,27 @@ def process_facility_sync_task(self, type_value, task_id):
             }
 
         facility = Facility.objects.filter(
-            task_id=task_id, facility_application_type=facility_type
+            shaffof_id=task_id, facility_application_type=facility_type
         ).first()
 
         if facility:
             result = _update_facility(facility, shaffof_data)
-            telegram_msg = (
-                f"Shaffof task_id: {task_id}, type: {facility_type}, "
-                f"status: {status_code}\n"
-                f"ZeroDev status: Updated successfully"
-            )
+            # telegram_msg = (
+            #     f"Shaffof task_id: {task_id}, type: {facility_type}, "
+            #     f"status: {status_code}\n"
+            #     f"ZeroDev status: Updated successfully"
+            # )
             logger.info(f"Facility updated - task_id: {task_id}")
         else:
             result = _create_facility(shaffof_data, facility_type, task_id)
-            telegram_msg = (
-                f"Shaffof task_id: {task_id}, type: {facility_type}, "
-                f"status: {status_code}\n"
-                f"ZeroDev status: Created successfully"
-            )
+            # telegram_msg = (
+            #     f"Shaffof task_id: {task_id}, type: {facility_type}, "
+            #     f"status: {status_code}\n"
+            #     f"ZeroDev status: Created successfully"
+            # )
             logger.info(f"Facility created - task_id: {task_id}")
 
-        send_telegram_notification(telegram_msg)
+        # send_telegram_notification(telegram_msg)
 
         return {"success": True, "task_id": task_id}
 
@@ -99,9 +102,10 @@ def process_facility_sync_task(self, type_value, task_id):
             f"status: {status_code if 'status_code' in locals() else 'N/A'}\n"
             f"ZeroDev status: ERROR - {error_msg}"
         )
-        send_telegram_notification(telegram_msg)
 
-        raise self.retry(exc=e, countdown=60)
+        # send_telegram_notification(telegram_msg)
+
+        raise self.retry(exc=e, countdown=10 * self.request.retries)
 
 
 def _update_facility(facility, shaffof_data):
@@ -127,9 +131,9 @@ def _create_facility(shaffof_data, facility_type, task_id):
     data = shaffof_data.get("data", {})
 
     blocks = data.pop("blocks", None)
-    supervisors = data.pop("supervisors", None)
+    supervisors = data.pop("users", [])
     shaffof_status = data.pop("status", {})
-    data.pop("users", [])
+    # users = data.pop("users", [])
 
     if data.get("region"):
         data["region"] = data["region"].get("id")
@@ -138,6 +142,8 @@ def _create_facility(shaffof_data, facility_type, task_id):
         data["inspector"] = data["inspector"].get("id")
 
     data["facility_application_type"] = facility_type
+
+    data["shaffof_id"] = task_id
 
     create_serializer = FacilityShaffofCreateSerializer(data=data)
     create_serializer.is_valid(raise_exception=True)
@@ -206,7 +212,7 @@ def _create_facility_status(shaffof_status, facility_id):
 
     facility_status = status_mapping.get(shaffof_status.get("name"))
     shaffof_status["facility"] = facility_id
-    shaffof_status["name"] = facility_status
+    shaffof_status["status"] = facility_status
 
     serializer = FacilityStatusCreateUpdateSerializer(data=shaffof_status)
     serializer.is_valid(raise_exception=True)

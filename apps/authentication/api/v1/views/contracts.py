@@ -8,12 +8,12 @@ from apps.authentication.api.v1.controllers.contracts import (
 )
 from apps.authentication.models import UniversalDocument, EmploymentContract
 from apps.core.core import APIView, APIViewObject
-from apps.core.permissions import IsHrPermission
+from apps.core.permissions import IsHrPermission, IsOperatorPermission
 from apps.core.swagger import auto_schema
 
 
 class EmploymentContractListAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
 
     @auto_schema(
         controller_map={201: EmploymentContractListController},
@@ -72,7 +72,7 @@ class EmploymentContractListAPIView(APIView):
                 openapi.IN_QUERY,
                 description="Filter by user id",
                 type=openapi.TYPE_INTEGER,
-            )
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -80,7 +80,7 @@ class EmploymentContractListAPIView(APIView):
 
 
 class EmploymentContractUpdateDetailsAPIView(APIViewObject):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
     model = EmploymentContract
     lookup_field = "id"
 
@@ -106,7 +106,7 @@ class EmploymentContractUpdateDetailsAPIView(APIViewObject):
 
 
 class UniversalDocumentCreateListAPIView(APIView):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: UniversalDocumentCreateListController},
@@ -155,7 +155,7 @@ class UniversalDocumentCreateListAPIView(APIView):
 
 
 class UniversalDocumentUpdateDetailsAPIView(APIViewObject):
-    permission_classes = [IsHrPermission]
+    permission_classes = [IsHrPermission | IsOperatorPermission]
     model = UniversalDocument
     lookup_field = "id"
 

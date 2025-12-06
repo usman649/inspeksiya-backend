@@ -9,10 +9,8 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationRegionCountListSerializer,
     ViolationTypeCountListSerializer,
 )
-from apps.violation.models import Violation
-from django.utils import timezone
+from apps.violation.models import Violation, OperatorViolation
 from django.db.models import Count, F, Case, When, IntegerField
-from datetime import timedelta
 from urllib.request import Request
 from apps.violation.api.v1.filters.violation_filter import (
     ViolationFilter,
@@ -25,12 +23,25 @@ from apps.object.models import Region
 class ViolationStatisticsController(BaseController):
     response_serializer_class = ViolationStatisticsSerializer
 
+    def get_queryset(self):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Violation.objects.count(), OperatorViolation.objects.count()
+        return (
+            Violation.objects.filter(inspector__region=user.region).count(),
+            OperatorViolation.objects.filter(inspector__region=user.region).count(),
+        )
+
     def _execute(self, *args, **kwargs):
-        violations_quantity = Violation.objects.filter(
-            created_at__gte=timezone.now() - timedelta(days=30)
-        ).count()
+        violations_quantity, operator_violations_quantity = self.get_queryset()
         return self.get_response_object(
-            obj={"violations_quantity": violations_quantity},
+            obj={
+                "violations_quantity": violations_quantity
+                + operator_violations_quantity
+            },
             context={"request": self.request},
         )
 

@@ -215,6 +215,12 @@ class FacilityListAPIView(APIView):
                 description="Filter by facility is_camera",
                 type=openapi.TYPE_BOOLEAN,
             ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived facilities",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -448,6 +454,12 @@ class ApplicationListAPIView(APIView):
         operation_description="Applications List",
         manual_parameters=[
             openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Application filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
                 name="application_type",
                 in_=openapi.IN_QUERY,
                 description="Application type",
@@ -478,7 +490,7 @@ class ApplicationListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
-                name="is_archive",
+                name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archive applications",
                 type=openapi.TYPE_BOOLEAN,

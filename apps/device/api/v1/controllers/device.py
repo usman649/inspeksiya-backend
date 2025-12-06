@@ -20,8 +20,9 @@ from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
-from django.db.models import Count
 from rest_framework import status, exceptions
+from django.db.models import Sum
+from rest_framework.exceptions import ValidationError
 
 
 class BodyCameraDetailController(BaseController):
@@ -48,6 +49,36 @@ class BodyCameraUpdateCreateController(BaseController):
         )
         serializer.is_valid(raise_exception=True)
 
+        device_no = serializer.validated_data.get("device_no")
+
+        existing_camera = BodyCamera.objects.filter(device_no=device_no).first()
+        if existing_camera:
+            assigned_user = existing_camera.inspector
+            if assigned_user:
+                raise ValidationError(
+                    {
+                        "errors": {"device_no": "This device_no already exists"},
+                        "response": {
+                            "full_name": assigned_user.full_name,
+                            "region": (
+                                assigned_user.region.region_choices
+                                if assigned_user.region
+                                else None
+                            ),
+                        },
+                    }
+                )
+            else:
+                raise ValidationError(
+                    {
+                        "errors": {
+                            "device_no": "This device_no already exists "
+                            "but is not assigned to any user."
+                        },
+                        "response": None,
+                    }
+                )
+
         instance, _ = BodyCamera.objects.update_or_create(
             inspector=serializer.validated_data.get("inspector"),
             defaults={
@@ -70,22 +101,23 @@ class CameraStatisticsController(BaseController):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             cameras = (
                 Camera.objects.values("camera_type")
-                .annotate(total=Count("id"))
+                .filter(is_active=True)
+                .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
         else:
             cameras = (
-                Camera.objects.filter(facility__region=user.region)
+                Camera.objects.filter(facility__region=user.region, is_active=True)
                 .values("camera_type")
-                .annotate(total=Count("id"))
+                .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
 
         cameras_stats = dict(cameras)
-
+        total_channels = sum(cameras_stats.values())
         return Response(
             data={
-                "camera_quantity": Camera.objects.count(),
+                "camera_quantity": total_channels,
                 "ip_quantity": cameras_stats.get("ip", 0),
                 "ptz_quantity": cameras_stats.get("ptz", 0),
             }
@@ -102,12 +134,12 @@ class BodyCameraStatisticsController(BaseController):
             device_nos_list = BodyCamera.objects.values_list("device_no", flat=True)
         else:
             device_nos_list = BodyCamera.objects.filter(
-                inspector__city__region=user.region
+                inspector__region=user.region
             ).values_list("device_no", flat=True)
         device_nos = ",".join(map(str, device_nos_list))
 
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
-        body_camera_quantity = len(device_nos_list)
+        body_camera_quantity = len(response_data)
         online_count = sum(1 for device in response_data if device.get("ol", 0) == 1)
 
         return self.get_response_object(
@@ -136,6 +168,10 @@ class BodyCameraListController(BaseCRUDController):
             body_cameras = BodyCamera.objects.filter(
                 inspector__region=user.region
             ).select_related("inspector")
+
+        body_cameras = BodyCameraFilter(
+            self.request.query_params, queryset=body_cameras
+        ).qs
 
         device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
         device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}

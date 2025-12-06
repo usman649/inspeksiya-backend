@@ -22,6 +22,7 @@ class FacilityFilter(django_filters.FilterSet):
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
     funding_source= django_filters.NumberFilter(method="filter_funding_source")
     is_camera = django_filters.BooleanFilter(method="filter_is_camera")
 
@@ -38,24 +39,43 @@ class FacilityFilter(django_filters.FilterSet):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
         return queryset.filter(filters)
 
+    def filter_archived(self, queryset, name, value):
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(
+                facility_status__status__in=[
+                    FacilityStatus.FacilityStatusType.FINISHED,
+                    FacilityStatus.FacilityStatusType.CANCELLED,
+                ]
+            )
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.filter(
+                facility_status__status__in=[
+                    FacilityStatus.FacilityStatusType.IN_PROCESS,
+                    FacilityStatus.FacilityStatusType.FREEZED,
+                    FacilityStatus.FacilityStatusType.STOPPED,
+                ]
+            )
+        return queryset
+
     def filter_funding_source(self, queryset, name, value):
         return queryset.filter(funding_source__id=int(value))
 
     def filter_is_camera(self, queryset, name, value):
         queryset = queryset.annotate(camera_count=Count("cameras"))
         if value:
-            return queryset.filter(camera_count__gte=1)
+            return queryset.filter(camera_count__gte=1, cameras__is_active=True)
         return queryset.filter(camera_count=0)
 
 class FacilityMapFilter(django_filters.FilterSet):
-    region = django_filters.NumberFilter(field_name="city__region__id")
+    region = django_filters.NumberFilter(field_name="region__id")
 
     class Meta:
         model = Facility
-        fields = ["city"]
+        fields = ["region"]
 
 
 class ApplicationTypeFilter(django_filters.FilterSet):
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
     application_type = django_filters.ChoiceFilter(
         field_name="facility_application_type",
         choices=Facility.FacilityApplicationType.choices,
@@ -71,7 +91,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
 
     class Meta:
         model = Facility
-        fields = ["region", "city", "facility_application_type"]
+        fields = ["region", "city", "facility_application_type", "inspector"]
 
     def get_application_status(self, queryset, name, value):
         return queryset.filter(

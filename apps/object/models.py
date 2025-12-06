@@ -79,11 +79,11 @@ class Facility(CreatedUpdatedAbstractModel):
         null=True,
     )
     shaffof_id = models.IntegerField(blank=True, null=True)
-    task_id = models.IntegerField(blank=True, null=True)
-    name = models.CharField(max_length=255, blank=True, null=True)
+    task_id = models.CharField(max_length=255, blank=True, null=True)
+    name = models.TextField(blank=True, null=True)
     object_name = models.CharField(blank=True, null=True)
-    payment_deadline = models.DateTimeField(blank=True, null=True)
-    deadline = models.DateTimeField(blank=True, null=True)
+    payment_deadline = models.CharField(max_length=255, blank=True, null=True)
+    deadline = models.CharField(max_length=255, blank=True, null=True)
     cadastral_number = models.CharField(max_length=255, blank=True, null=True)
     construction_works = models.CharField(max_length=255, blank=True, null=True)
     location_building = models.CharField(max_length=255, blank=True, null=True)
@@ -154,7 +154,7 @@ class FacilityBlocks(CreatedUpdatedAbstractModel):
     construction_area = models.CharField(max_length=255, blank=True, null=True)
     height = models.CharField(max_length=255, blank=True, null=True)
     length = models.CharField(max_length=255, blank=True, null=True)
-    end_date = models.DateField(blank=True, null=True)
+    end_date = models.CharField(max_length=255, blank=True, null=True)
 
 
 class FacilityFile(CreatedUpdatedAbstractModel):
