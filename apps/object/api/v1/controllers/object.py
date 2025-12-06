@@ -20,8 +20,6 @@ from apps.object.api.v1.serializers.object import (
     OrganizationCreateUpdateSerializer,
     FacilityFileSerializer,
     FacilityFileSerializerCreateUpdateSerializer,
-    FacilityStatusSerializer,
-    FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
     ApplicationListSerializer,
     ApplicationDetailSerializer,
@@ -47,7 +45,6 @@ from apps.object.models import (
     FacilityFile,
     Region,
     Conclution,
-    FacilityApplicationStatus,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -386,51 +383,7 @@ class FacilityFileUpdateDeleteController(BaseCRUDController):
         return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
 
 
-class FacilityStatusCreateController(BaseController):
-    response_serializer_class = FacilityStatusSerializer
-    serializer_class = FacilityStatusCreateUpdateSerializer
 
-    def __init__(self, request: Request, facility_obj: Facility):
-        super().__init__(request)
-        self.facility_obj = facility_obj
-
-    def _execute(self, *args, **kwargs):
-        serializer = self.serializer_class(data=self.request.data)
-        serializer.is_valid(raise_exception=True)
-        facility_status = serializer.save(facility=self.facility_obj)
-        return self.get_response_object(
-            facility_status,
-            status_code=status.HTTP_201_CREATED,
-            context={"request": self.request},
-        )
-
-
-class FacilityStatusUpdateDeleteController(BaseCRUDController):
-    response_serializer_class = FacilityStatusSerializer
-    serializer_class = FacilityStatusCreateUpdateSerializer
-
-    def __init__(self, request: Request, facility_status_obj: Facility):
-        super().__init__(request)
-        self.facility_status_obj = facility_status_obj
-
-    def patch(self, *args, **kwargs) -> Response:
-        serializer = self.serializer_class(
-            data=self.request.data,
-            instance=self.facility_status_obj,
-            context={"request": self.request},
-            partial=True,
-        )
-        serializer.is_valid(raise_exception=True)
-        facility_status = serializer.save()
-        return self.get_response_object(
-            facility_status,
-            status_code=status.HTTP_200_OK,
-            context={"request": self.request},
-        )
-
-    def delete(self, *args, **kwargs) -> Response:
-        self.facility_status_obj.delete()
-        return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
 
 
 class FacilitySyncCreateUpdateController(BaseCRUDController):
@@ -488,10 +441,10 @@ class ApplicationListController(BaseController):
     def get_queryset(self):
         user = self.request.user
         statuses = [
-            FacilityApplicationStatus.FacilityApplicationStatusType.NEW,
-            FacilityApplicationStatus.FacilityApplicationStatusType.INSPECTOR,
-            FacilityApplicationStatus.FacilityApplicationStatusType.REGISTER,
-            FacilityApplicationStatus.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
+            Facility.FacilityApplicationStatusType.NEW,
+            Facility.FacilityApplicationStatusType.INSPECTOR,
+            Facility.FacilityApplicationStatusType.REGISTER,
+            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
         ]
         if user.get_role() in [
             User.UserRoles.SUPERADMIN,
@@ -520,9 +473,9 @@ class ApplicationListController(BaseController):
     def get_queryset_archive(self):
         user = self.request.user
         archived_statuses = [
-            FacilityApplicationStatus.FacilityApplicationStatusType.ACCEPTED,
-            FacilityApplicationStatus.FacilityApplicationStatusType.REJECTED,
-            FacilityApplicationStatus.FacilityApplicationStatusType.CANCELLED,
+            Facility.FacilityApplicationStatusType.ACCEPTED,
+            Facility.FacilityApplicationStatusType.REJECTED,
+            Facility.FacilityApplicationStatusType.CANCELLED,
         ]
         if user.get_role() in [
             User.UserRoles.SUPERADMIN,
@@ -885,7 +838,7 @@ class ApplicationCalendarListController(BaseController):
                 facility_application_type="facility"
             ).filter(
                 facility_application_status__status=(
-                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                    Facility.FacilityApplicationStatusType.NEW
                 )
             )
         return (
@@ -893,7 +846,7 @@ class ApplicationCalendarListController(BaseController):
             .exclude(facility_application_type="facility")
             .filter(
                 facility_application_status__status=(
-                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
+                    Facility.FacilityApplicationStatusType.NEW
                 )
             )
         )

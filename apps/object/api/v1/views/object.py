@@ -10,8 +10,6 @@ from apps.object.api.v1.controllers.object import (
     OrganizationUpdateDeleteController,
     FacilityFileCreateController,
     FacilityFileUpdateDeleteController,
-    FacilityStatusCreateController,
-    FacilityStatusUpdateDeleteController,
     ObjectsQuantityController,
     FacilitySyncCreateUpdateController,
     ApplicationSyncCreateUpdateController,
@@ -32,7 +30,6 @@ from apps.object.models import (
     Facility,
     Organization,
     FacilityFile,
-    FacilityStatus,
 )
 from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
@@ -362,48 +359,6 @@ class FacilityFileUpdateDeleteAPIView(APIViewObject):
             request=request, facility_file_obj=self.get_object()
         ).execute()
 
-
-class FacilityStatusCreateAPIView(APIViewObject):
-    permission_classes = [IsOperatorPermission]
-    model = Facility
-    lookup_field = "id"
-
-    @auto_schema(
-        controller_map={201: FacilityStatusCreateController},
-        tags=["Facility Create"],
-        operation_description="Facility Status Create.(ID - facility identifier)",
-    )
-    def post(self, request, *args, **kwargs):
-        return FacilityStatusCreateController(
-            request=request, facility_obj=self.get_object()
-        ).execute()
-
-
-class FacilityStatusUpdateDeleteAPIView(APIViewObject):
-    permission_classes = [IsOperatorPermission]
-    model = FacilityStatus
-    lookup_field = "id"
-
-    @auto_schema(
-        controller_map={200: FacilityStatusUpdateDeleteController},
-        tags=["Facility Status"],
-        operation_description="Facility Status Update.(ID - facility satus identifier)",
-    )
-    def patch(self, request, *args, **kwargs):
-        return FacilityStatusUpdateDeleteController(
-            request, facility_status_obj=self.get_object()
-        ).execute()
-
-    @auto_schema(
-        {204: FacilityStatusUpdateDeleteController},
-        tags=["Facility Status"],
-        operation_description="Facility Status Delete."
-        "(ID - facility status identifier)",
-    )
-    def delete(self, request, *args, **kwargs):
-        return FacilityStatusUpdateDeleteController(
-            request, facility_status_obj=self.get_object()
-        ).execute()
 
 
 class FacilitySyncCreateUpdateAPIView(APIView):

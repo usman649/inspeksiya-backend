@@ -3,8 +3,6 @@ import django_filters
 from apps.object.models import (
     Facility,
     Conclution,
-    FacilityStatus,
-    FacilityApplicationStatus,
 )
 from datetime import datetime, time
 from django.db.models import Q, Count
@@ -17,7 +15,7 @@ class FacilityFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
     facility_status = django_filters.ChoiceFilter(
-        choices=FacilityStatus.FacilityStatusType.choices,
+        choices=Facility.FacilityStatusType.choices,
         method="get_facility_type",
         label="Facility status",
     )
@@ -43,16 +41,16 @@ class FacilityFilter(django_filters.FilterSet):
         if value in ("1", "true", "True", True, 1):
             return queryset.filter(
                 facility_status__status__in=[
-                    FacilityStatus.FacilityStatusType.FINISHED,
-                    FacilityStatus.FacilityStatusType.CANCELLED,
+                    Facility.FacilityStatusType.FINISHED,
+                    Facility.FacilityStatusType.CANCELLED,
                 ]
             )
         elif value in ("0", "false", "False", False, 0):
             return queryset.filter(
                 facility_status__status__in=[
-                    FacilityStatus.FacilityStatusType.IN_PROCESS,
-                    FacilityStatus.FacilityStatusType.FREEZED,
-                    FacilityStatus.FacilityStatusType.STOPPED,
+                    Facility.FacilityStatusType.IN_PROCESS,
+                    Facility.FacilityStatusType.FREEZED,
+                    Facility.FacilityStatusType.STOPPED,
                 ]
             )
         return queryset
@@ -81,7 +79,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
         choices=Facility.FacilityApplicationType.choices,
     )
     application_status = django_filters.ChoiceFilter(
-        choices=FacilityApplicationStatus.FacilityApplicationStatusType.choices,
+        choices=Facility.FacilityApplicationStatusType.choices,
         method="get_application_status",
         label="Facility application status",
     )

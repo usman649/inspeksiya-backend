@@ -9,9 +9,7 @@ from apps.object.models import (
     Organization,
     Facility,
     FacilityFile,
-    FacilityStatus,
     Conclution,
-    FacilityApplicationStatus,
     FacilityBlocks,
     FacilitySupervisors,
 )
@@ -59,21 +57,11 @@ class ImageAdmin(admin.ModelAdmin):
     autocomplete_fields = ["camera"]
 
 
-@admin.register(FacilityApplicationStatus)
-class FacilityApplicationStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "facility", "status"]
-    autocomplete_fields = ["facility"]
-    list_filter = ["status"]
-
 
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
     extra = 0
 
-
-class FacilityApplicationStatusInline(admin.TabularInline):
-    model = FacilityApplicationStatus
-    extra = 0
 
 
 class FacilityBlockInline(admin.TabularInline):
@@ -149,18 +137,6 @@ class FacilityFileAdmin(admin.ModelAdmin):
     list_display = ["id", "doc_type"]
     search_fields = ["doc_type", "facility__name"]
     autocomplete_fields = ["facility"]
-
-
-@admin.register(FacilityStatus)
-class FacilityStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "status"]
-    list_filter = ["status"]
-    autocomplete_fields = ["facility"]
-
-
-class FacilityStatusTabularInline(admin.TabularInline):
-    model = FacilityStatus
-    extra = 0
 
 
 class FacilityFileTabularInline(admin.TabularInline):

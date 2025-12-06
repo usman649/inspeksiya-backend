@@ -1,3 +1,5 @@
+from email.policy import default
+
 from django.db import models
 from apps.abstraction.base_model import CreatedUpdatedAbstractModel
 from django.core.validators import RegexValidator
@@ -51,11 +53,28 @@ class City(CreatedUpdatedAbstractModel):
 
 
 class Facility(CreatedUpdatedAbstractModel):
+    class FacilityStatusType(models.TextChoices):
+        IN_PROCESS = "in_process", _("In_process")
+        FREEZED = "freezed", _("Freezed")
+        STOPPED = "stopped", _("Stopped")
+        FINISHED = "finished", _("Finished")
+        CANCELLED = "cancelled", _("Cancelled")
+
     class FacilityApplicationType(models.TextChoices):
         REGISTRATION = "registration", _("Registration")
         RE_REGISTRATION = "re_registration", _("Re_registration")
         COMMISSIONING = "commissioning", _("Commissioning")
         FACILITY = "facility", _("Facility")
+
+    class FacilityApplicationStatusType(models.TextChoices):
+        NEW = "new", _("New")
+        INSPECTOR = "inspector", _("Inspector")
+        REGISTER = "register", _("Register")
+        ACCEPTED = "accepted", _("Accepted")
+        REJECTED = "rejected", _("Rejected")
+        CANCELLED = "cancelled", _("Cancelled")
+        INSPECTOR_DIRECTOR = "inspector_director", _("Inspector_director")
+
 
     facility_application_type = models.CharField(
         choices=FacilityApplicationType.choices,
@@ -80,6 +99,17 @@ class Facility(CreatedUpdatedAbstractModel):
     )
     shaffof_id = models.IntegerField(blank=True, null=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
+
+    status = models.CharField(
+        choices=FacilityStatusType.choices,
+        default=FacilityStatusType.IN_PROCESS,
+    )
+
+    application_status = models.CharField(
+        choices=FacilityApplicationStatusType.choices,
+        default=FacilityApplicationStatusType.NEW,
+    )
+
     name = models.TextField(blank=True, null=True)
     object_name = models.CharField(blank=True, null=True)
     payment_deadline = models.CharField(max_length=255, blank=True, null=True)
@@ -112,6 +142,7 @@ class Facility(CreatedUpdatedAbstractModel):
 
 
 class FacilitySupervisors(CreatedUpdatedAbstractModel):
+    shaffof_id = models.IntegerField(default=0)
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="supervisors"
     )
@@ -122,25 +153,6 @@ class FacilitySupervisors(CreatedUpdatedAbstractModel):
     role = models.JSONField(blank=True, null=True)
 
 
-class FacilityApplicationStatus(CreatedUpdatedAbstractModel):
-    class FacilityApplicationStatusType(models.TextChoices):
-        NEW = "new", _("New")
-        INSPECTOR = "inspector", _("Inspector")
-        REGISTER = "register", _("Register")
-        ACCEPTED = "accepted", _("Accepted")
-        REJECTED = "rejected", _("Rejected")
-        CANCELLED = "cancelled", _("Cancelled")
-        INSPECTOR_DIRECTOR = "inspector_director", _("Inspector_director")
-
-    facility = models.ForeignKey(
-        "object.Facility",
-        on_delete=models.CASCADE,
-        related_name="facility_application_status",
-    )
-    status = models.CharField(
-        choices=FacilityApplicationStatusType.choices,
-        default=FacilityApplicationStatusType.NEW,
-    )
 
 
 class FacilityBlocks(CreatedUpdatedAbstractModel):
@@ -172,31 +184,6 @@ class FacilityFile(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return self.doc_type
-
-    class Meta:
-        ordering = ("-created_at",)
-
-
-class FacilityStatus(CreatedUpdatedAbstractModel):
-    class FacilityStatusType(models.TextChoices):
-        IN_PROCESS = "in_process", _("In_process")
-        FREEZED = "freezed", _("Freezed")
-        STOPPED = "stopped", _("Stopped")
-        FINISHED = "finished", _("Finished")
-        CANCELLED = "cancelled", _("Cancelled")
-
-    facility = models.ForeignKey(
-        "object.Facility",
-        on_delete=models.CASCADE,
-        related_name="facility_status",
-    )
-    status = models.CharField(
-        choices=FacilityStatusType.choices,
-        default=FacilityStatusType.IN_PROCESS,
-    )
-
-    def __str__(self):
-        return str(self.id)
 
     class Meta:
         ordering = ("-created_at",)
