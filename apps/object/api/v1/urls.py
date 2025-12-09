@@ -25,7 +25,6 @@ urlpatterns = [
         views.FacilityFileUpdateDeleteAPIView.as_view(),
         name="facility-file-create",
     ),
-
     path("map/", views.FacilityMapListAPIView.as_view(), name="facility-map-list"),
     path(
         "statistics/", views.ObjectStatisticsAPIView.as_view(), name="object-statistics"
@@ -91,5 +90,10 @@ urlpatterns = [
         "applications-calendar/",
         views.ApplicationCalendarListAPIView.as_view(),
         name="applications-calendar-list",
+    ),
+    path(
+        "conclution/excel/",
+        views.ConclutionExcelAPIView.as_view(),
+        name="conclution-excel",
     ),
 ]

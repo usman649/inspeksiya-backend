@@ -66,7 +66,6 @@ class CityCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("region",)
 
 
-
 class FacilitySupervisorSerializer(serializers.ModelSerializer):
     class Meta:
         model = FacilitySupervisors
@@ -78,7 +77,7 @@ class FacilitySupervisorSerializer(serializers.ModelSerializer):
             "organization_name",
             "identification_number",
             "role",
-            "shaffof_id"
+            "shaffof_id",
         )
 
 
@@ -130,7 +129,7 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "sphere",
             "statistics",
             "application_status",
-            "status"
+            "status",
         )
 
 
@@ -189,7 +188,6 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "sphere",
             "statistics",
         )
-
 
 
 class FacilityShortSerializer(serializers.ModelSerializer):
@@ -490,3 +488,7 @@ class ApplicationCalendarListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Facility
         fields = ("registration", "re_registration", "commissioning", "application")
+
+
+class ConclutionExcelSerializer(serializers.Serializer):
+    file = serializers.FileField()
