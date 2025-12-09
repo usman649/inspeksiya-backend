@@ -34,6 +34,7 @@ from apps.object.api.v1.serializers.object import (
     ConclutionInspectorExcelSerializer,
     FacilityShaffofSyncParamsSerializer,
     ApplicationCalendarListSerializer,
+    ConclutionExcelSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -219,9 +220,7 @@ class FacilityListController(BaseCRUDController):
             facility_objects = (
                 Facility.objects.filter(facility_application_type="facility")
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
-                .prefetch_related(
-                    "files", "responsible_organizations"
-                )
+                .prefetch_related("files", "responsible_organizations")
             )
         else:
             facility_objects = (
@@ -229,9 +228,7 @@ class FacilityListController(BaseCRUDController):
                     region=user.region, facility_application_type="facility"
                 )
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
-                .prefetch_related(
-                    "files", "responsible_organizations"
-                )
+                .prefetch_related("files", "responsible_organizations")
             )
         return facility_objects
 
@@ -383,9 +380,6 @@ class FacilityFileUpdateDeleteController(BaseCRUDController):
         return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
 
 
-
-
-
 class FacilitySyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
@@ -452,9 +446,7 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
             return (
-                Facility.objects.filter(
-                    application_status__in=statuses
-                )
+                Facility.objects.filter(application_status__in=statuses)
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
             )
@@ -483,9 +475,7 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
             return (
-                Facility.objects.filter(
-                    application_status__in=archived_statuses
-                )
+                Facility.objects.filter(application_status__in=archived_statuses)
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
             )
@@ -836,19 +826,11 @@ class ApplicationCalendarListController(BaseController):
         ]:
             return Facility.objects.exclude(
                 facility_application_type="facility"
-            ).filter(
-                application_status=(
-                    Facility.FacilityApplicationStatusType.NEW
-                )
-            )
+            ).filter(application_status=(Facility.FacilityApplicationStatusType.NEW))
         return (
             Facility.objects.filter(region=user.region)
             .exclude(facility_application_type="facility")
-            .filter(
-                application_status=(
-                    Facility.FacilityApplicationStatusType.NEW
-                )
-            )
+            .filter(application_status=(Facility.FacilityApplicationStatusType.NEW))
         )
 
     def _execute(self, *args, **kwargs):
@@ -869,3 +851,66 @@ class ApplicationCalendarListController(BaseController):
         return self.get_response(
             applications, many=True, context={"request": self.request}
         )
+
+
+class ConclutionExcelController(BaseController):
+    response_serializer_class = ConclutionExcelSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            qs = Conclution.objects.all()
+        else:
+            qs = Conclution.objects.filter(facility__region=user.region)
+        return qs
+
+    def _execute(self, *args, **kwargs):
+        conclutions = ConclutionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+
+        output = StringIO()
+        writer = csv.writer(output, delimiter="\t")
+
+        writer.writerow(
+            [
+                "Inspectors",
+                "Compliances",
+                "Facilities",
+                "Regions",
+                "Comments",
+                "Ended_at",
+            ]
+        )
+
+        for conclution in conclutions:
+            writer.writerow(
+                [
+                    (conclution.inspector.full_name if conclution.inspector else "-"),
+                    (conclution.compliance.full_name if conclution.compliance else "-"),
+                    (conclution.facility if conclution.facility else "-"),
+                    (
+                        conclution.facility.region.name
+                        if conclution.facility.region
+                        else "-"
+                    ),
+                    conclution.comment or "-",
+                    (
+                        conclution.ended_at.strftime("%Y-%m-%d %H:%M:%S")
+                        if conclution.ended_at
+                        else "-"
+                    ),
+                ]
+            )
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.ms-excel",
+        )
+        response["Content-Disposition"] = 'attachment; filename="conclusion.xls"'
+
+        return response

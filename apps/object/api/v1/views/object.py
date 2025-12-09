@@ -24,6 +24,7 @@ from apps.object.api.v1.controllers.object import (
     ReportApplicationViolationExeclController,
     ConclutionInspectorCountExcelController,
     ApplicationCalendarListController,
+    ConclutionExcelController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -360,7 +361,6 @@ class FacilityFileUpdateDeleteAPIView(APIViewObject):
         ).execute()
 
 
-
 class FacilitySyncCreateUpdateAPIView(APIView):
     authentication_classes = [TokenAuthentication]
 
@@ -618,3 +618,59 @@ class ApplicationCalendarListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ApplicationCalendarListController(request=request).execute()
+
+
+class ConclutionExcelAPIView(APIView):
+    model = Conclution
+
+    @auto_schema(
+        controller_map={200: ConclutionExcelController},
+        tags=["Conclution"],
+        operation_description="Conclution excel",
+        manual_parameters=[
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="compliance",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by compliance ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by facility ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by region ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by start date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by end date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Archived conclutions",
+                type=openapi.TYPE_BOOLEAN,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionExcelController(request=request).execute()
