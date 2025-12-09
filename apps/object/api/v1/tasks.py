@@ -6,12 +6,12 @@ from celery import shared_task
 from django.conf import settings
 
 from apps.authentication.models import UserAdditionalInformation
-from apps.object.models import Facility, FacilityBlocks
+from apps.object.models import Facility
 from apps.object.api.v1.serializers import (
     FacilityShaffofUpdateSerializer,
     FacilityShaffofCreateSerializer,
     FacilityBlockSerializer,
-    FacilitySupervisorSerializer
+    FacilitySupervisorSerializer,
 )
 from apps.object.api.v1.business_logic.shaffof_integration import (
     ShaffofFacilityApplicationBusinessLogic,
@@ -121,11 +121,15 @@ def _update_facility(facility, shaffof_data):
     supervisors = data.pop("users", [])
     shaffof_status = data.pop("status", {})
 
-
-    if facility.facility_application_type == 'facility' and data.get("inspector") is None:
+    if (
+        facility.facility_application_type == "facility"
+        and data.get("inspector") is None
+    ):
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
 
-    if not UserAdditionalInformation.objects.filter(shaffof_id=data.get("inspector")).exists():
+    if not UserAdditionalInformation.objects.filter(
+        shaffof_id=data.get("inspector")
+    ).exists():
         data["inspector"] = None
 
     # supervisors, blocks,
@@ -136,7 +140,9 @@ def _update_facility(facility, shaffof_data):
             serializer_block = FacilityBlockSerializer(data=block)
             serializer_block.is_valid(raise_exception=True)
 
-            if facility.blocks.filter(shaffof_block_id=serializer_block.validated_data.get("shaffof_block_id")).exists():
+            if facility.blocks.filter(
+                shaffof_block_id=serializer_block.validated_data.get("shaffof_block_id")
+            ).exists():
                 continue
 
             serializer_block.save()
@@ -148,12 +154,18 @@ def _update_facility(facility, shaffof_data):
             serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
             serializer_supervisor.is_valid(raise_exception=True)
 
-            if facility.supervisors.filter(shaffof_id=serializer_supervisor.validated_data.get("shaffof_id")).exists():
+            if facility.supervisors.filter(
+                shaffof_id=serializer_supervisor.validated_data.get("shaffof_id")
+            ).exists():
                 continue
 
             serializer_supervisor.save()
 
-    if facility.facility_application_type in ["registration", "re_registration", "commissioning"]:
+    if facility.facility_application_type in [
+        "registration",
+        "re_registration",
+        "commissioning",
+    ]:
         data["application_status"] = _convert_application_status(shaffof_status)
     else:
 
@@ -186,22 +198,20 @@ def _create_facility(shaffof_data, facility_type, task_id):
 
     data["shaffof_id"] = task_id
 
-    if facility_type == 'facility' and data.get("inspector") is None:
+    if facility_type == "facility" and data.get("inspector") is None:
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
 
-    if not UserAdditionalInformation.objects.filter(shaffof_id=data.get("inspector")).exists():
+    if not UserAdditionalInformation.objects.filter(
+        shaffof_id=data.get("inspector")
+    ).exists():
         data["inspector"] = None
-
 
     if facility_type in ["registration", "re_registration", "commissioning"]:
         data["application_status"] = _convert_application_status(shaffof_status)
     else:
         data["status"] = _convert_facility_status(shaffof_status)
 
-
     create_serializer = FacilityShaffofCreateSerializer(data=data)
-
-
 
     create_serializer.is_valid(raise_exception=True)
     create_serializer.save()
@@ -241,8 +251,7 @@ def _convert_application_status(shaffof_status):
         6: "cancelled",
         7: "inspector_director",
     }
-
-    application_status = status_mapping.get(shaffof_status.get("id"))
+    application_status = status_mapping.get(shaffof_status)
 
     return application_status
 
@@ -256,10 +265,9 @@ def _convert_facility_status(shaffof_status):
         6: "cancelled",
     }
 
-    facility_status = status_mapping.get(shaffof_status.get("id"))
+    facility_status = status_mapping.get(shaffof_status)
 
     return facility_status
-
 
 
 def _find_inspektor_shaffof_id(supervisor_list):
