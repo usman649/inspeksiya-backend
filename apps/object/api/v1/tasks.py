@@ -264,8 +264,7 @@ def _convert_facility_status(shaffof_status):
         5: "finished",
         6: "cancelled",
     }
-
-    facility_status = status_mapping.get(shaffof_status)
+    facility_status = status_mapping.get(shaffof_status.get("id"))
 
     return facility_status
 
