@@ -38,4 +38,9 @@ urlpatterns = [
         views.OperatorViolationUpdateAPIView.as_view(),
         name="operator-violation-update",
     ),
+    path(
+        "violation-operator-violation-calendar/",
+        views.ViolationOperatorViolationCalendarListAPIView.as_view(),
+        name="violation-operator-violation-calendar",
+    ),
 ]

@@ -8,6 +8,7 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationUpdateSerializer,
     ViolationRegionCountListSerializer,
     ViolationTypeCountListSerializer,
+    ViolationOperatorViolationCalendarSerializer,
 )
 from apps.violation.models import Violation, OperatorViolation
 from django.db.models import Count, F, Case, When, IntegerField
@@ -18,6 +19,8 @@ from apps.violation.api.v1.filters.violation_filter import (
 )
 from apps.authentication.models import User
 from apps.object.models import Region
+from datetime import timedelta
+from django.utils import timezone
 
 
 class ViolationStatisticsController(BaseController):
@@ -272,4 +275,40 @@ class ViolationTypeCountListController(BaseController):
         )
         return self.get_response_object(
             response_data, context={"request": self.request}
+        )
+
+
+class ViolationOperatorViolationCalendarController(BaseController):
+    response_serializer_class = ViolationOperatorViolationCalendarSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        three_days_ago = timezone.now() - timedelta(days=3)
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return Violation.objects.filter(
+                created_at__gte=three_days_ago
+            ), OperatorViolation.objects.filter(created_at__gte=three_days_ago)
+        return (
+            Violation.objects.filter(
+                inspector__region=user.region, created_at__gte=three_days_ago
+            ),
+            OperatorViolation.objects.filter(
+                inspector__region=user.region, created_at__gte=three_days_ago
+            ),
+        )
+
+    def _execute(self, *args, **kwargs):
+        violations, operator_violations = self.get_queryset()
+
+        data = {
+            "violations": violations,
+            "operator_violations": operator_violations,
+        }
+
+        return self.get_response_object(
+            data,
+            context={"request": self.request},
         )
