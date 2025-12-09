@@ -30,13 +30,27 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
         slug_field="user_additional_informations__shaffof_id",
         queryset=User.objects.all(),
     )
-    facility = serializers.SlugRelatedField(
-        slug_field="task_id", queryset=Facility.objects.all()
-    )
+    facility = serializers.CharField()
 
     class Meta:
         model = Conclution
         fields = ("id", "inspector", "facility")
+
+    def validate_facility(self, value):
+        try:
+            facility = Facility.objects.get(task_id=value)
+            return facility
+        except Facility.DoesNotExist:
+            raise serializers.ValidationError(
+                f"Facility with task_id={value} not found."
+            )
+        except Facility.MultipleObjectsReturned:
+            facility = Facility.objects.filter(
+                task_id=value,
+                facility_application_type=Facility.FacilityApplicationType.FACILITY,
+            ).first()
+
+            return facility
 
 
 class ObjectStatisticsSerializer(serializers.Serializer):
