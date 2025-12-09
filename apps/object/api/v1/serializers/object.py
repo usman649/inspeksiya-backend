@@ -31,7 +31,7 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
         queryset=User.objects.all(),
     )
     facility = serializers.SlugRelatedField(
-        slug_field="task_id", queryset=Facility.objects.all()
+        slug_field="shaffof_id", queryset=Facility.objects.all()
     )
 
     class Meta:
