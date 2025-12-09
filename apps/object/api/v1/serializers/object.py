@@ -39,20 +39,20 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "inspector", "facility")
 
     def validate_facility(self, value):
-        try:
-            facility = Facility.objects.get(task_id=value)
-            return facility
-        except Facility.DoesNotExist:
+        facilities = Facility.objects.filter(task_id=value)
+
+        if not facilities.exists():
             raise serializers.ValidationError(
                 f"Facility with task_id={value} not found."
             )
-        except Facility.MultipleObjectsReturned:
-            facility = Facility.objects.filter(
-                task_id=value,
+
+        if len(facilities) > 1:
+            facility = facilities.filter(
                 facility_application_type=Facility.FacilityApplicationType.FACILITY,
             ).first()
-
             return facility
+
+        return facilities.first()
 
 
 class ObjectStatisticsSerializer(serializers.Serializer):
