@@ -510,7 +510,6 @@ class ConclutionExcelSerializer(serializers.Serializer):
 
 
 class CommissioningApplicationListSerializer(serializers.ModelSerializer):
-    inspector = UserGetSerializer()
     region = RegionSerializer()
 
     class Meta:
@@ -518,8 +517,6 @@ class CommissioningApplicationListSerializer(serializers.ModelSerializer):
         fields = (
             "id",
             "task_id",
-            "name",
-            "inspector",
             "status",
             "end_date",
             "region",
@@ -528,15 +525,12 @@ class CommissioningApplicationListSerializer(serializers.ModelSerializer):
 
 
 class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
-    inspector = UserGetSerializer()
     region = RegionSerializer()
 
     class Meta:
         model = CommissioningApplication
         fields = (
             "id",
-            "name",
-            "inspector",
             "status",
             "shaffof_id",
             "task_id",
@@ -568,3 +562,73 @@ class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
             "object",
             "monitoring",
         )
+
+
+class CommissioningApplicationSyncSerializer(serializers.ModelSerializer):
+    region = serializers.DictField(write_only=True, required=False, allow_null=True)
+    city = serializers.DictField(write_only=True, required=False, allow_null=True)
+
+    class Meta:
+        model = CommissioningApplication
+        fields = [
+            "task_id",
+            "shaffof_id",
+            "api_type",
+            "region",
+            "city",
+            "status",
+            "object_id",
+            "customer",
+            "customer_inn",
+            "property_owner",
+            "propertry_tin",
+            "expire_date",
+            "expired",
+            "current_node",
+            "building_cadastral",
+            "building_address",
+            "building_name",
+            "building_type_name",
+            "user_type",
+            "cadastral_passport_object_file",
+            "cadastral_passport_object",
+            "ownership_document",
+            "act_acceptance_customer_file",
+            "declaration_conformity_file",
+            "conclusion_approved_planning_file",
+            "number_conclusion_project",
+            "end_date",
+            "expiry_day",
+            "object",
+            "monitoring",
+        ]
+
+    def validate_region(self, region_data):
+        if isinstance(region_data, dict) and region_data.get("id"):
+            region = Region.objects.filter(
+                shaffof_region_id=region_data.get("id")
+            ).first()
+            if region:
+                return region
+        return None
+
+    def validate_city(self, city_data):
+        if isinstance(city_data, dict) and city_data.get("id"):
+            city = City.objects.filter(shaffof_city_id=city_data.get("id")).first()
+            if city:
+                return city
+        return None
+
+    def _parse_date(self, dt):
+        if not dt:
+            return None
+        try:
+            return datetime.fromisoformat(dt.replace("Z", "+00:00"))
+        except Exception:
+            return None
+
+    def validate_expire_date(self, dt):
+        return self._parse_date(dt)
+
+    def validate_end_date(self, dt):
+        return self._parse_date(dt)

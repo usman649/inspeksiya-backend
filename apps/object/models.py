@@ -270,21 +270,13 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
     class CommissioningApplicationApiType(models.TextChoices):
         MYGOV = "mygov", _("Mygov")
 
-    name = models.TextField(blank=True, null=True)
-    inspector = models.ForeignKey(
-        "authentication.User",
-        on_delete=models.SET_NULL,
-        blank=True,
-        null=True,
-        related_name="commissioning_application_inspector",
-    )
     status = models.CharField(
         choices=CommissioningApplicationStatus.choices,
         default=CommissioningApplicationStatus.NEW,
     )
     shaffof_id = models.IntegerField(null=True, blank=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
-    object_task_id = models.IntegerField()
+    object_task_id = models.IntegerField(null=True, blank=True)
     api_type = models.CharField(
         choices=CommissioningApplicationApiType.choices,
         default=CommissioningApplicationApiType.MYGOV,

@@ -530,10 +530,21 @@ class ApplicationDetailController(BaseController):
 
 class ApplicationNewStatusCountListController(BaseController):
     def get_queryset(self):
+        statuses = [
+            Facility.FacilityApplicationStatusType.NEW,
+            Facility.FacilityApplicationStatusType.INSPECTOR,
+            Facility.FacilityApplicationStatusType.REGISTER,
+            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
+        ]
         user = self.request.user
-        qs = Facility.objects.exclude(
-            facility_application_type=Facility.FacilityApplicationType.FACILITY
-        ).select_related("city", "city__region", "inspector")
+        qs = (
+            Facility.objects.filter(application_status__in=statuses)
+            .exclude(
+                facility_application_type=Facility.FacilityApplicationType.FACILITY
+            )
+            .select_related("city", "city__region", "inspector")
+            .filter()
+        )
 
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
@@ -544,6 +555,17 @@ class ApplicationNewStatusCountListController(BaseController):
         return qs
 
     def _execute(self, *args, **kwargs):
+        base_status = CommissioningApplication.CommissioningApplicationStatus
+        statuses = [
+            base_status.NEW,
+            base_status.ASSIGN_OBJECT,
+            base_status.SENT_TO_ORGANIZATION,
+            base_status.AT_INSPECTOR,
+            base_status.AT_OPERATOR,
+            base_status.BOSS_REVIEWING,
+            base_status.PERMIT_ISSUED,
+            base_status.SENT_TO_DEPARTMENT,
+        ]
         qs = self.get_queryset()
 
         counts = dict(
@@ -552,20 +574,13 @@ class ApplicationNewStatusCountListController(BaseController):
             .values_list("facility_application_type", "total")
         )
 
-        all_types = {
-            t: 0
-            for t in Facility.FacilityApplicationType.values
-            if t != Facility.FacilityApplicationType.FACILITY
-        }
-        all_types.update(counts)
-
         commissioning_count = CommissioningApplication.objects.filter(
-            status=CommissioningApplication.CommissioningApplicationStatus.NEW
+            status__in=statuses
         ).count()
 
-        all_types["commissioning"] = commissioning_count
+        counts["commissioning"] = commissioning_count
 
-        return Response(all_types, status=status.HTTP_200_OK)
+        return Response(counts, status=status.HTTP_200_OK)
 
 
 class ConclutionInspectorCountListController(BaseController):

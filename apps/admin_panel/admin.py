@@ -203,9 +203,5 @@ class OperatorViolationAdmin(admin.ModelAdmin):
 
 @admin.register(CommissioningApplication)
 class CommissioningApplicationAdmin(admin.ModelAdmin):
-    list_display = ["id", "name", "inspector", "status"]
+    list_display = ["id", "customer", "status"]
     list_filter = ["status"]
-    search_fields = [
-        "inspector__full_name",
-        "name",
-    ]
