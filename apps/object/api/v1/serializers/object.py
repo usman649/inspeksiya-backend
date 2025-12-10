@@ -11,6 +11,7 @@ from apps.object.models import (
     Conclution,
     FacilitySupervisors,
     FacilityBlocks,
+    CommissioningApplication,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -506,3 +507,64 @@ class ApplicationCalendarListSerializer(serializers.ModelSerializer):
 
 class ConclutionExcelSerializer(serializers.Serializer):
     file = serializers.FileField()
+
+
+class CommissioningApplicationListSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer()
+    region = RegionSerializer()
+
+    class Meta:
+        model = CommissioningApplication
+        fields = (
+            "id",
+            "task_id",
+            "name",
+            "inspector",
+            "status",
+            "end_date",
+            "region",
+            "customer",
+        )
+
+
+class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
+    inspector = UserGetSerializer()
+    region = RegionSerializer()
+
+    class Meta:
+        model = CommissioningApplication
+        fields = (
+            "id",
+            "name",
+            "inspector",
+            "status",
+            "shaffof_id",
+            "task_id",
+            "object_task_id",
+            "api_type",
+            "region",
+            "city",
+            "object_id",
+            "customer",
+            "customer_inn",
+            "property_owner",
+            "propertry_tin",
+            "expire_date",
+            "current_node",
+            "building_cadastral",
+            "building_address",
+            "building_name",
+            "building_type_name",
+            "user_type",
+            "cadastral_passport_object_file",
+            "cadastral_passport_object",
+            "ownership_document",
+            "act_acceptance_customer_file",
+            "declaration_conformity_file",
+            "conclusion_approved_planning_file",
+            "number_conclusion_project",
+            "end_date",
+            "expiry_day",
+            "object",
+            "monitoring",
+        )

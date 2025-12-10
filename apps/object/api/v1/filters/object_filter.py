@@ -3,6 +3,7 @@ import django_filters
 from apps.object.models import (
     Facility,
     Conclution,
+    CommissioningApplication,
 )
 from datetime import datetime, time
 from django.db.models import Q, Count
@@ -21,7 +22,7 @@ class FacilityFilter(django_filters.FilterSet):
     )
     search = django_filters.CharFilter(method="search_filter")
     is_archived = django_filters.BooleanFilter(method="filter_archived")
-    funding_source= django_filters.NumberFilter(method="filter_funding_source")
+    funding_source = django_filters.NumberFilter(method="filter_funding_source")
     is_camera = django_filters.BooleanFilter(method="filter_is_camera")
 
     class Meta:
@@ -62,6 +63,7 @@ class FacilityFilter(django_filters.FilterSet):
             return queryset.filter(camera_count__gte=1, cameras__is_active=True)
         return queryset.filter(camera_count=0)
 
+
 class FacilityMapFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="region__id")
 
@@ -90,9 +92,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
         fields = ["region", "city", "facility_application_type", "inspector"]
 
     def get_application_status(self, queryset, name, value):
-        return queryset.filter(
-            application_status=value
-        )
+        return queryset.filter(application_status=value)
 
     def search_filter(self, queryset, name, value):
         filters = Q(object_name__icontains=value) | Q(task_id__icontains=value)
@@ -222,4 +222,36 @@ class ConclutionFilter(django_filters.FilterSet):
             return queryset.filter(archived_condition)
         elif value in ("0", "false", "False", False, 0):
             return queryset.exclude(archived_condition)
+        return queryset
+
+
+class CommissioningApplicationFilter(django_filters.FilterSet):
+    task_id = django_filters.CharFilter(field_name="task_id")
+    search = django_filters.CharFilter(method="search_application")
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
+    status = django_filters.ChoiceFilter(
+        field_name="status",
+        choices=CommissioningApplication.CommissioningApplicationStatus.choices,
+    )
+    region = django_filters.NumberFilter(field_name="region__id")
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
+
+    class Meta:
+        model = CommissioningApplication
+        fields = ["task_id", "search", "inspector", "status", "region", "is_archived"]
+
+    def search_application(self, queryset, name, value):
+        return queryset.filter(Q(customer=value) | Q(name=value))
+
+    def filter_archived(self, queryset, name, value):
+        Status = CommissioningApplication.CommissioningApplicationStatus
+        statuses = [
+            Status.INSPECTION_REJECTED,
+            Status.ORGANIZATION_REJECTED,
+            Status.CANCELED,
+        ]
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(status__in=statuses)
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.exclude(status__in=statuses)
         return queryset

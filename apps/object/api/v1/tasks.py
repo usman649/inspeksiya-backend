@@ -1,12 +1,13 @@
 import logging
 import time
+from datetime import datetime
 
 import requests
 from celery import shared_task
 from django.conf import settings
 
 from apps.authentication.models import UserAdditionalInformation
-from apps.object.models import Facility
+from apps.object.models import Facility, CommissioningApplication, City, Region
 from apps.object.api.v1.serializers import (
     FacilityShaffofUpdateSerializer,
     FacilityShaffofCreateSerializer,
@@ -37,6 +38,25 @@ def process_facility_sync_task(self, type_value, task_id):
         3: "facility",
         4: "commissioning",
     }
+
+    if type_value == 4:
+        commissioning_application = CommissioningApplication.objects.filter(
+            task_id=task_id
+        )
+        status_code, shaffof_data = (
+            ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
+                type_=type_value, task_id=task_id, self=self
+            )
+        )
+        if status_code != 200:
+            return {
+                "success": False,
+                "task_id": task_id,
+                "reason": "Status code is not 200",
+            }
+        else:
+            _create_commissioning_application(shaffof_data, task_id)
+            return
 
     facility_type = types_mapping.get(type_value)
 
@@ -273,3 +293,101 @@ def _find_inspektor_shaffof_id(supervisor_list):
     for supervisor in supervisor_list:
         if supervisor["role"]["id"] == 3 or supervisor["role"]["name"] == "Inspektor":
             return supervisor["id"]
+
+
+def _create_commissioning_application(shaffof_data, task_id):
+    statuses = {
+        1: "new",
+        2: "assign_object",
+        3: "sent_to_organizations",
+        4: "at_inspector",
+        5: "at_operator",
+        6: "boss_reviewing",
+        7: "permit_issued",
+        8: "sent_to_department",
+        9: "inspection_rejected",
+        10: "organization_rejected",
+        11: "canceled",
+    }
+
+    data = shaffof_data.get("data", {})
+
+    region_data = data.get("region", {})
+    district_data = data.get("district", {})
+
+    region = None
+    if region_data and region_data.get("id"):
+        try:
+            region = Region.objects.get(shaffof_region_id=region_data.get("id"))
+        except Region.DoesNotExist:
+            logger.info(
+                f"Region with shaffof_region_id {region_data.get('id')} not found"
+            )
+
+    city = None
+    if district_data and district_data.get("id"):
+        try:
+            city = City.objects.get(shaffof_city_id=district_data.get("id"))
+        except City.DoesNotExist:
+            logger.info(
+                f"City with shaffof_city_id {district_data.get('id')} not found"
+            )
+
+    expire_date = None
+    if data.get("expiry_date"):
+        try:
+            expire_date = datetime.fromisoformat(
+                data["expiry_date"].replace("Z", "+00:00")
+            )
+        except (ValueError, AttributeError):
+            logger.info(f"Could not parse expiry_date: {data.get('expiry_date')}")
+
+    end_date = None
+    if data.get("end_date"):
+        try:
+            end_date = datetime.fromisoformat(data["end_date"].replace("Z", "+00:00"))
+        except (ValueError, AttributeError):
+            logger.info(f"Could not parse end_date: {data.get('end_date')}")
+
+    application_data = {
+        "task_id": task_id,
+        "shaffof_id": int(data.get("id")),
+        "api_type": CommissioningApplication.CommissioningApplicationApiType.MYGOV,
+        "region": region,
+        "city": city,
+        "status": statuses.get(data.get("status")),
+        "object_id": data.get("object_id") or 0,
+        "customer": data.get("customer") or "",
+        "customer_inn": data.get("customer_inn") or "",
+        "property_owner": data.get("property_owner") or "",
+        "propertry_tin": data.get("property_tin") or "",
+        "expire_date": expire_date,
+        "expired": data.get("expired") or 0,
+        "current_node": data.get("current_node") or "",
+        "building_cadastral": data.get("building_cadastral") or "",
+        "building_address": data.get("building_address") or "",
+        "building_name": data.get("building_name") or "",
+        "building_type_name": data.get("building_type_name") or "",
+        "user_type": data.get("user_type") or "",
+        "cadastral_passport_object_file": data.get("cadastral_passport_object_file")
+        or "",
+        "cadastral_passport_object": data.get("cadastral_passport_object") or "",
+        "ownership_document": data.get("ownership_document") or "",
+        "act_acceptance_customer_file": data.get("act_acceptance_customer_file") or "",
+        "declaration_conformity_file": data.get("declaration_conformity_file") or "",
+        "conclusion_approved_planning_file": data.get(
+            "conclusion_approved_planning_file"
+        )
+        or "",
+        "number_conclusion_project": data.get("number_conclusion_project") or "",
+        "end_date": end_date,
+        "expiry_day": data.get("expiry_day") or 0,
+        "object": data.get("object") or "",
+        "monitoring": data.get("monitoring") or "",
+    }
+
+    application, created = CommissioningApplication.objects.update_or_create(
+        shaffof_id=int(data.get("id")), defaults=application_data
+    )
+
+    return application

@@ -96,4 +96,14 @@ urlpatterns = [
         views.ConclutionExcelAPIView.as_view(),
         name="conclution-excel",
     ),
+    path(
+        "commissioning-application/",
+        views.CommissioningApplicationListAPIView.as_view(),
+        name="commissioning-application-list",
+    ),
+    path(
+        "commissioning-application/<int:id>/",
+        views.CommissioningApplicationDetailAPIView.as_view(),
+        name="commissioning-application-detail",
+    ),
 ]

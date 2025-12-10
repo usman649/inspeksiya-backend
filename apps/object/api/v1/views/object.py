@@ -25,12 +25,15 @@ from apps.object.api.v1.controllers.object import (
     ConclutionInspectorCountExcelController,
     ApplicationCalendarListController,
     ConclutionExcelController,
+    CommissioningApplicationListController,
+    CommissioningApplicationDetailController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
     Facility,
     Organization,
     FacilityFile,
+    CommissioningApplication,
 )
 from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
@@ -674,3 +677,68 @@ class ConclutionExcelAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ConclutionExcelController(request=request).execute()
+
+
+class CommissioningApplicationListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = CommissioningApplication
+
+    @auto_schema(
+        controller_map={200: CommissioningApplicationListController},
+        tags=["Applications"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="inspector",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by inspector ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="task_id",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by task_id",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="is_archived",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by is_archived",
+                type=openapi.TYPE_BOOLEAN,
+            ),
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application search by name or customer",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="status",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by status",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return CommissioningApplicationListController(request=request).execute()
+
+
+class CommissioningApplicationDetailAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+    model = CommissioningApplication
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: CommissioningApplicationDetailController},
+        tags=["Applications"],
+    )
+    def get(self, request, *args, **kwargs):
+        return CommissioningApplicationDetailController(
+            request=request, application=self.get_object()
+        ).execute()

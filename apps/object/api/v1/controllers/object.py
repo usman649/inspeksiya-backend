@@ -11,6 +11,7 @@ from apps.object.api.v1.filters.object_filter import (
     ApplicationRegionFilter,
     ApplicationCalendarFilter,
     ConclutionFilter,
+    CommissioningApplicationFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -35,6 +36,8 @@ from apps.object.api.v1.serializers.object import (
     FacilityShaffofSyncParamsSerializer,
     ApplicationCalendarListSerializer,
     ConclutionExcelSerializer,
+    CommissioningApplicationListSerializer,
+    CommissioningApplicationDetailSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -46,6 +49,7 @@ from apps.object.models import (
     FacilityFile,
     Region,
     Conclution,
+    CommissioningApplication,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -535,18 +539,33 @@ class ApplicationNewStatusCountListController(BaseController):
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            qs = qs.filter(city__region=user.region)
+            qs = qs.filter(region=user.region)
 
         return qs
 
     def _execute(self, *args, **kwargs):
         qs = self.get_queryset()
-        application_type_counts = (
+
+        counts = dict(
             qs.values("facility_application_type")
             .annotate(total=Count("id"))
             .values_list("facility_application_type", "total")
         )
-        return Response(dict(application_type_counts), status=status.HTTP_200_OK)
+
+        all_types = {
+            t: 0
+            for t in Facility.FacilityApplicationType.values
+            if t != Facility.FacilityApplicationType.FACILITY
+        }
+        all_types.update(counts)
+
+        commissioning_count = CommissioningApplication.objects.filter(
+            status=CommissioningApplication.CommissioningApplicationStatus.NEW
+        ).count()
+
+        all_types["commissioning"] = commissioning_count
+
+        return Response(all_types, status=status.HTTP_200_OK)
 
 
 class ConclutionInspectorCountListController(BaseController):
@@ -914,3 +933,41 @@ class ConclutionExcelController(BaseController):
         response["Content-Disposition"] = 'attachment; filename="conclusion.xls"'
 
         return response
+
+
+class CommissioningApplicationListController(BaseController):
+    response_serializer_class = CommissioningApplicationListSerializer
+    serializer_class = CommissioningApplicationListSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            return CommissioningApplication.objects.all()
+        return CommissioningApplication.objects.filter(region=user.region)
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset()
+        applications = CommissioningApplicationFilter(
+            self.request.query_params, queryset=applications
+        ).qs
+        return self.get_paginated_response(
+            applications, context={"request": self.request}
+        )
+
+
+class CommissioningApplicationDetailController(BaseCRUDController):
+    response_serializer_class = CommissioningApplicationDetailSerializer
+
+    def __init__(self, request: Request, application: CommissioningApplication):
+        super().__init__(request)
+        self.application = application
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.application,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
