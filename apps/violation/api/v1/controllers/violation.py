@@ -69,7 +69,7 @@ class ViolationCreateListController(BaseCRUDController):
             )
         else:
             queryset = Violation.objects.filter(
-                facility__city__region=user.region
+                facility__region=user.region
             ).select_related(
                 "facility",
                 "inspector",
@@ -204,7 +204,7 @@ class ViolationTypeCountListController(BaseController):
             )
         else:
             queryset = Violation.objects.filter(
-                facility__city__region=user.region
+                facility__region=user.region
             ).select_related(
                 "facility",
                 "inspector",
