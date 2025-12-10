@@ -534,33 +534,18 @@ class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
             "status",
             "shaffof_id",
             "task_id",
-            "object_task_id",
-            "api_type",
             "region",
             "city",
-            "object_id",
             "customer",
             "customer_inn",
             "property_owner",
             "propertry_tin",
-            "expire_date",
-            "current_node",
             "building_cadastral",
             "building_address",
             "building_name",
             "building_type_name",
-            "user_type",
-            "cadastral_passport_object_file",
-            "cadastral_passport_object",
             "ownership_document",
-            "act_acceptance_customer_file",
-            "declaration_conformity_file",
-            "conclusion_approved_planning_file",
-            "number_conclusion_project",
             "end_date",
-            "expiry_day",
-            "object",
-            "monitoring",
         )
 
 
@@ -573,34 +558,19 @@ class CommissioningApplicationSyncSerializer(serializers.ModelSerializer):
         fields = [
             "task_id",
             "shaffof_id",
-            "api_type",
             "region",
             "city",
             "status",
-            "object_id",
             "customer",
             "customer_inn",
             "property_owner",
             "propertry_tin",
-            "expire_date",
-            "expired",
-            "current_node",
             "building_cadastral",
             "building_address",
             "building_name",
             "building_type_name",
-            "user_type",
-            "cadastral_passport_object_file",
-            "cadastral_passport_object",
             "ownership_document",
-            "act_acceptance_customer_file",
-            "declaration_conformity_file",
-            "conclusion_approved_planning_file",
-            "number_conclusion_project",
             "end_date",
-            "expiry_day",
-            "object",
-            "monitoring",
         ]
 
     def validate_region(self, region_data):
@@ -627,8 +597,23 @@ class CommissioningApplicationSyncSerializer(serializers.ModelSerializer):
         except Exception:
             return None
 
-    def validate_expire_date(self, dt):
-        return self._parse_date(dt)
-
     def validate_end_date(self, dt):
         return self._parse_date(dt)
+
+
+class CommissioningApplicationBlockSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = FacilityBlocks
+        fields = (
+            "id",
+            "commissioning_application",
+            "shaffof_block_id",
+            "name",
+            "type",
+            "floor",
+            "construction_area",
+            "height",
+            "length",
+            "end_date",
+        )

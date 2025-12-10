@@ -267,20 +267,12 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
         ORGANIZATION_REJECTED = "organization_rejected", _("Organization_rejected")
         CANCELED = "canceled", _("Canceled")
 
-    class CommissioningApplicationApiType(models.TextChoices):
-        MYGOV = "mygov", _("Mygov")
-
     status = models.CharField(
         choices=CommissioningApplicationStatus.choices,
         default=CommissioningApplicationStatus.NEW,
     )
     shaffof_id = models.IntegerField(null=True, blank=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
-    object_task_id = models.IntegerField(null=True, blank=True)
-    api_type = models.CharField(
-        choices=CommissioningApplicationApiType.choices,
-        default=CommissioningApplicationApiType.MYGOV,
-    )
     region = models.ForeignKey(
         "object.Region",
         related_name="commissioning_application_region",
@@ -295,38 +287,16 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
         blank=True,
         null=True,
     )
-    object_id = models.IntegerField(null=True, blank=True)
     customer = models.CharField(max_length=255, null=True, blank=True)
     customer_inn = models.CharField(max_length=255, null=True, blank=True)
     property_owner = models.CharField(max_length=255, null=True, blank=True)
     propertry_tin = models.CharField(max_length=255, null=True, blank=True)
-    expire_date = models.DateTimeField(null=True, blank=True)
-    expired = models.IntegerField(null=True, blank=True)
-    current_node = models.CharField(max_length=255, null=True, blank=True)
     building_cadastral = models.CharField(max_length=255, null=True, blank=True)
     building_address = models.CharField(max_length=255, null=True, blank=True)
     building_name = models.CharField(max_length=255, null=True, blank=True)
     building_type_name = models.CharField(max_length=255, null=True, blank=True)
-    user_type = models.CharField(max_length=255, null=True, blank=True)
-    cadastral_passport_object_file = models.CharField(
-        max_length=255, null=True, blank=True
-    )
-    cadastral_passport_object = models.CharField(max_length=255, null=True, blank=True)
     ownership_document = models.CharField(max_length=255, null=True, blank=True)
-    act_acceptance_customer_file = models.CharField(
-        max_length=255, null=True, blank=True
-    )
-    declaration_conformity_file = models.CharField(
-        max_length=255, null=True, blank=True
-    )
-    conclusion_approved_planning_file = models.CharField(
-        max_length=255, null=True, blank=True
-    )
-    number_conclusion_project = models.CharField(max_length=255, null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
-    expiry_day = models.IntegerField(null=True, blank=True)
-    object = models.JSONField(null=True, blank=True)
-    monitoring = models.JSONField(null=True, blank=True)
 
     def __str__(self):
         return str(self.id)

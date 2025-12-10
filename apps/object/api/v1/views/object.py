@@ -714,7 +714,7 @@ class CommissioningApplicationListAPIView(APIView):
             openapi.Parameter(
                 name="search",
                 in_=openapi.IN_QUERY,
-                description="Commissioning application search by name or customer",
+                description="Commissioning application search by customer",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(

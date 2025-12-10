@@ -13,6 +13,7 @@ from apps.object.api.v1.serializers import (
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
     CommissioningApplicationSyncSerializer,
+    CommissioningApplicationBlockSerializer,
 )
 from apps.object.api.v1.business_logic.shaffof_integration import (
     ShaffofFacilityApplicationBusinessLogic,
@@ -297,6 +298,7 @@ def _find_inspektor_shaffof_id(supervisor_list):
 
 def _create_commissioning_application(shaffof_data, task_id):
     data = shaffof_data.get("data", {})
+    blocks = data.pop("blocks", None)
     statuses = {
         1: "new",
         2: "assign_object",
@@ -310,7 +312,7 @@ def _create_commissioning_application(shaffof_data, task_id):
         10: "organization_rejected",
         11: "canceled",
     }
-    status = statuses.get(data.get("status"))
+    status = statuses.get(data.get("status")) or "new"
     payload = {
         **data,
         "task_id": task_id,
@@ -325,4 +327,12 @@ def _create_commissioning_application(shaffof_data, task_id):
         shaffof_id=serializer.validated_data["shaffof_id"],
         defaults=serializer.validated_data,
     )
+
+    if blocks:
+        for block in blocks:
+            block["commissioning_application"] = application.id
+            serializer_block = CommissioningApplicationBlockSerializer(data=block)
+            serializer_block.is_valid(raise_exception=True)
+            serializer_block.save()
+
     return application

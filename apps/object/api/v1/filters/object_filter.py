@@ -227,7 +227,7 @@ class ConclutionFilter(django_filters.FilterSet):
 
 class CommissioningApplicationFilter(django_filters.FilterSet):
     task_id = django_filters.CharFilter(field_name="task_id")
-    search = django_filters.CharFilter(method="search_application")
+    search = django_filters.CharFilter(field_name="customer", lookup_expr="icontains")
     inspector = django_filters.NumberFilter(field_name="inspector__id")
     status = django_filters.ChoiceFilter(
         field_name="status",
@@ -240,15 +240,12 @@ class CommissioningApplicationFilter(django_filters.FilterSet):
         model = CommissioningApplication
         fields = ["task_id", "search", "inspector", "status", "region", "is_archived"]
 
-    def search_application(self, queryset, name, value):
-        return queryset.filter(Q(customer=value) | Q(name=value))
-
     def filter_archived(self, queryset, name, value):
-        Status = CommissioningApplication.CommissioningApplicationStatus
+        base_status = CommissioningApplication.CommissioningApplicationStatus
         statuses = [
-            Status.INSPECTION_REJECTED,
-            Status.ORGANIZATION_REJECTED,
-            Status.CANCELED,
+            base_status.INSPECTION_REJECTED,
+            base_status.ORGANIZATION_REJECTED,
+            base_status.CANCELED,
         ]
         if value in ("1", "true", "True", True, 1):
             return queryset.filter(status__in=statuses)

@@ -205,3 +205,6 @@ class OperatorViolationAdmin(admin.ModelAdmin):
 class CommissioningApplicationAdmin(admin.ModelAdmin):
     list_display = ["id", "customer", "status"]
     list_filter = ["status"]
+
+
+admin.site.register(FacilityBlocks)
