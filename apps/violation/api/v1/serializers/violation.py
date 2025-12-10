@@ -36,7 +36,7 @@ class ViolationStatisticsSerializer(serializers.Serializer):
 class ViolationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "facility", "inspector", "video", "image")
+        fields = ("id", "facility", "inspector", "video", "image", "description", "violation_type", "violation_ai_data")
 
 
 class ViolationListSerializer(serializers.ModelSerializer):
@@ -54,6 +54,7 @@ class ViolationListSerializer(serializers.ModelSerializer):
             "description",
             "violation_type",
             "violation_status",
+            "violation_ai_data",
             "created_at",
         )
 
