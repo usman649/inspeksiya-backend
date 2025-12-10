@@ -11,6 +11,7 @@ from apps.object.api.v1.filters.object_filter import (
     ApplicationRegionFilter,
     ApplicationCalendarFilter,
     ConclutionFilter,
+    CommissioningApplicationFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -35,6 +36,8 @@ from apps.object.api.v1.serializers.object import (
     FacilityShaffofSyncParamsSerializer,
     ApplicationCalendarListSerializer,
     ConclutionExcelSerializer,
+    CommissioningApplicationListSerializer,
+    CommissioningApplicationDetailSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -46,6 +49,7 @@ from apps.object.models import (
     FacilityFile,
     Region,
     Conclution,
+    CommissioningApplication,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -526,27 +530,57 @@ class ApplicationDetailController(BaseController):
 
 class ApplicationNewStatusCountListController(BaseController):
     def get_queryset(self):
+        statuses = [
+            Facility.FacilityApplicationStatusType.NEW,
+            Facility.FacilityApplicationStatusType.INSPECTOR,
+            Facility.FacilityApplicationStatusType.REGISTER,
+            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
+        ]
         user = self.request.user
-        qs = Facility.objects.exclude(
-            facility_application_type=Facility.FacilityApplicationType.FACILITY
-        ).select_related("city", "city__region", "inspector")
+        qs = (
+            Facility.objects.filter(application_status__in=statuses)
+            .exclude(
+                facility_application_type=Facility.FacilityApplicationType.FACILITY
+            )
+            .select_related("city", "city__region", "inspector")
+            .filter()
+        )
 
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            qs = qs.filter(city__region=user.region)
+            qs = qs.filter(region=user.region)
 
         return qs
 
     def _execute(self, *args, **kwargs):
+        base_status = CommissioningApplication.CommissioningApplicationStatus
+        statuses = [
+            base_status.NEW,
+            base_status.ASSIGN_OBJECT,
+            base_status.SENT_TO_ORGANIZATION,
+            base_status.AT_INSPECTOR,
+            base_status.AT_OPERATOR,
+            base_status.BOSS_REVIEWING,
+            base_status.PERMIT_ISSUED,
+            base_status.SENT_TO_DEPARTMENT,
+        ]
         qs = self.get_queryset()
-        application_type_counts = (
+
+        counts = dict(
             qs.values("facility_application_type")
             .annotate(total=Count("id"))
             .values_list("facility_application_type", "total")
         )
-        return Response(dict(application_type_counts), status=status.HTTP_200_OK)
+
+        commissioning_count = CommissioningApplication.objects.filter(
+            status__in=statuses
+        ).count()
+
+        counts["commissioning"] = commissioning_count
+
+        return Response(counts, status=status.HTTP_200_OK)
 
 
 class ConclutionInspectorCountListController(BaseController):
@@ -914,3 +948,41 @@ class ConclutionExcelController(BaseController):
         response["Content-Disposition"] = 'attachment; filename="conclusion.xls"'
 
         return response
+
+
+class CommissioningApplicationListController(BaseController):
+    response_serializer_class = CommissioningApplicationListSerializer
+    serializer_class = CommissioningApplicationListSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            return CommissioningApplication.objects.all()
+        return CommissioningApplication.objects.filter(region=user.region)
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset()
+        applications = CommissioningApplicationFilter(
+            self.request.query_params, queryset=applications
+        ).qs
+        return self.get_paginated_response(
+            applications, context={"request": self.request}
+        )
+
+
+class CommissioningApplicationDetailController(BaseCRUDController):
+    response_serializer_class = CommissioningApplicationDetailSerializer
+
+    def __init__(self, request: Request, application: CommissioningApplication):
+        super().__init__(request)
+        self.application = application
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.application,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )

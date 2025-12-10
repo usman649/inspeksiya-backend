@@ -1,7 +1,12 @@
 from django.contrib import admin
 from django import forms
 from django.utils import timezone
-from apps.authentication.models import User, UserAdditionalInformation, Attendance, EmploymentContract
+from apps.authentication.models import (
+    User,
+    UserAdditionalInformation,
+    Attendance,
+    EmploymentContract,
+)
 from django.core.exceptions import ValidationError
 from apps.object.models import (
     City,
@@ -12,6 +17,7 @@ from apps.object.models import (
     Conclution,
     FacilityBlocks,
     FacilitySupervisors,
+    CommissioningApplication,
 )
 from apps.core.models import Event
 from apps.device.models import BodyCamera, Camera, Tablet, Image
@@ -23,6 +29,7 @@ class ConclutionsAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
     autocomplete_fields = ["inspector", "facility", "compliance"]
     search_fields = ["inspector__name", "facility__name"]
+
 
 @admin.register(EmploymentContract)
 class EmploymentContractAdmin(admin.ModelAdmin):
@@ -57,11 +64,9 @@ class ImageAdmin(admin.ModelAdmin):
     autocomplete_fields = ["camera"]
 
 
-
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
     extra = 0
-
 
 
 class FacilityBlockInline(admin.TabularInline):
@@ -194,3 +199,12 @@ class OperatorViolationAdmin(admin.ModelAdmin):
         "facility__name",
     ]
     autocomplete_fields = ["inspector", "facility"]
+
+
+@admin.register(CommissioningApplication)
+class CommissioningApplicationAdmin(admin.ModelAdmin):
+    list_display = ["id", "customer", "status"]
+    list_filter = ["status"]
+
+
+admin.site.register(FacilityBlocks)

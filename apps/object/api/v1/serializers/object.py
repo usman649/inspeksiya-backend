@@ -11,6 +11,7 @@ from apps.object.models import (
     Conclution,
     FacilitySupervisors,
     FacilityBlocks,
+    CommissioningApplication,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -37,20 +38,20 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
         fields = ("id", "inspector", "facility")
 
     def validate_facility(self, value):
-        try:
-            facility = Facility.objects.get(task_id=value)
-            return facility
-        except Facility.DoesNotExist:
+        facilities = Facility.objects.filter(task_id=value)
+
+        if not facilities.exists():
             raise serializers.ValidationError(
                 f"Facility with task_id={value} not found."
             )
-        except Facility.MultipleObjectsReturned:
-            facility = Facility.objects.filter(
-                task_id=value,
+
+        if len(facilities) > 1:
+            facility = facilities.filter(
                 facility_application_type=Facility.FacilityApplicationType.FACILITY,
             ).first()
-
             return facility
+
+        return facilities.first()
 
 
 class ObjectStatisticsSerializer(serializers.Serializer):
@@ -506,3 +507,113 @@ class ApplicationCalendarListSerializer(serializers.ModelSerializer):
 
 class ConclutionExcelSerializer(serializers.Serializer):
     file = serializers.FileField()
+
+
+class CommissioningApplicationListSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
+    class Meta:
+        model = CommissioningApplication
+        fields = (
+            "id",
+            "task_id",
+            "status",
+            "end_date",
+            "region",
+            "customer",
+        )
+
+
+class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
+    class Meta:
+        model = CommissioningApplication
+        fields = (
+            "id",
+            "status",
+            "shaffof_id",
+            "task_id",
+            "region",
+            "city",
+            "customer",
+            "customer_inn",
+            "property_owner",
+            "propertry_tin",
+            "building_cadastral",
+            "building_address",
+            "building_name",
+            "building_type_name",
+            "ownership_document",
+            "end_date",
+        )
+
+
+class CommissioningApplicationSyncSerializer(serializers.ModelSerializer):
+    region = serializers.DictField(write_only=True, required=False, allow_null=True)
+    city = serializers.DictField(write_only=True, required=False, allow_null=True)
+
+    class Meta:
+        model = CommissioningApplication
+        fields = [
+            "task_id",
+            "shaffof_id",
+            "region",
+            "city",
+            "status",
+            "customer",
+            "customer_inn",
+            "property_owner",
+            "propertry_tin",
+            "building_cadastral",
+            "building_address",
+            "building_name",
+            "building_type_name",
+            "ownership_document",
+            "end_date",
+        ]
+
+    def validate_region(self, region_data):
+        if isinstance(region_data, dict) and region_data.get("id"):
+            region = Region.objects.filter(
+                shaffof_region_id=region_data.get("id")
+            ).first()
+            if region:
+                return region
+        return None
+
+    def validate_city(self, city_data):
+        if isinstance(city_data, dict) and city_data.get("id"):
+            city = City.objects.filter(shaffof_city_id=city_data.get("id")).first()
+            if city:
+                return city
+        return None
+
+    def _parse_date(self, dt):
+        if not dt:
+            return None
+        try:
+            return datetime.fromisoformat(dt.replace("Z", "+00:00"))
+        except Exception:
+            return None
+
+    def validate_end_date(self, dt):
+        return self._parse_date(dt)
+
+
+class CommissioningApplicationBlockSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = FacilityBlocks
+        fields = (
+            "id",
+            "commissioning_application",
+            "shaffof_block_id",
+            "name",
+            "type",
+            "floor",
+            "construction_area",
+            "height",
+            "length",
+            "end_date",
+        )
