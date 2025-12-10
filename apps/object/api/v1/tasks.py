@@ -57,7 +57,11 @@ def process_facility_sync_task(self, type_value, task_id):
             }
         else:
             _create_commissioning_application(shaffof_data, task_id)
-            return
+            return {
+                "success": True,
+                "task_id": task_id,
+                "reason": "Status code is 200",
+            }
 
     facility_type = types_mapping.get(type_value)
 
@@ -335,4 +339,4 @@ def _create_commissioning_application(shaffof_data, task_id):
             serializer_block.is_valid(raise_exception=True)
             serializer_block.save()
 
-    return application
+    return {"created": True, "application_id": application.id}
