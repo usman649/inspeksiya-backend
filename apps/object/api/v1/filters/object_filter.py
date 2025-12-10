@@ -39,14 +39,14 @@ class FacilityFilter(django_filters.FilterSet):
     def filter_archived(self, queryset, name, value):
         if value in ("1", "true", "True", True, 1):
             return queryset.filter(
-                facility_status__status__in=[
+                status__in=[
                     Facility.FacilityStatusType.FINISHED,
                     Facility.FacilityStatusType.CANCELLED,
                 ]
             )
         elif value in ("0", "false", "False", False, 0):
             return queryset.filter(
-                facility_status__status__in=[
+                status__in=[
                     Facility.FacilityStatusType.IN_PROCESS,
                     Facility.FacilityStatusType.FREEZED,
                     Facility.FacilityStatusType.STOPPED,
