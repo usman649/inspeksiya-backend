@@ -11,6 +11,7 @@ from apps.object.api.v1.filters.object_filter import (
     ApplicationRegionFilter,
     ApplicationCalendarFilter,
     ConclutionFilter,
+    CommissioningApplicationFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -20,8 +21,6 @@ from apps.object.api.v1.serializers.object import (
     OrganizationCreateUpdateSerializer,
     FacilityFileSerializer,
     FacilityFileSerializerCreateUpdateSerializer,
-    FacilityStatusSerializer,
-    FacilityStatusCreateUpdateSerializer,
     ObjectStatisticsSerializer,
     ApplicationListSerializer,
     ApplicationDetailSerializer,
@@ -36,6 +35,9 @@ from apps.object.api.v1.serializers.object import (
     ConclutionInspectorExcelSerializer,
     FacilityShaffofSyncParamsSerializer,
     ApplicationCalendarListSerializer,
+    ConclutionExcelSerializer,
+    CommissioningApplicationListSerializer,
+    CommissioningApplicationDetailSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -47,7 +49,7 @@ from apps.object.models import (
     FacilityFile,
     Region,
     Conclution,
-    FacilityApplicationStatus,
+    CommissioningApplication,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -222,9 +224,7 @@ class FacilityListController(BaseCRUDController):
             facility_objects = (
                 Facility.objects.filter(facility_application_type="facility")
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
-                .prefetch_related(
-                    "files", "facility_status", "responsible_organizations"
-                )
+                .prefetch_related("files", "responsible_organizations")
             )
         else:
             facility_objects = (
@@ -232,9 +232,7 @@ class FacilityListController(BaseCRUDController):
                     region=user.region, facility_application_type="facility"
                 )
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
-                .prefetch_related(
-                    "files", "facility_status", "responsible_organizations"
-                )
+                .prefetch_related("files", "responsible_organizations")
             )
         return facility_objects
 
@@ -386,53 +384,6 @@ class FacilityFileUpdateDeleteController(BaseCRUDController):
         return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
 
 
-class FacilityStatusCreateController(BaseController):
-    response_serializer_class = FacilityStatusSerializer
-    serializer_class = FacilityStatusCreateUpdateSerializer
-
-    def __init__(self, request: Request, facility_obj: Facility):
-        super().__init__(request)
-        self.facility_obj = facility_obj
-
-    def _execute(self, *args, **kwargs):
-        serializer = self.serializer_class(data=self.request.data)
-        serializer.is_valid(raise_exception=True)
-        facility_status = serializer.save(facility=self.facility_obj)
-        return self.get_response_object(
-            facility_status,
-            status_code=status.HTTP_201_CREATED,
-            context={"request": self.request},
-        )
-
-
-class FacilityStatusUpdateDeleteController(BaseCRUDController):
-    response_serializer_class = FacilityStatusSerializer
-    serializer_class = FacilityStatusCreateUpdateSerializer
-
-    def __init__(self, request: Request, facility_status_obj: Facility):
-        super().__init__(request)
-        self.facility_status_obj = facility_status_obj
-
-    def patch(self, *args, **kwargs) -> Response:
-        serializer = self.serializer_class(
-            data=self.request.data,
-            instance=self.facility_status_obj,
-            context={"request": self.request},
-            partial=True,
-        )
-        serializer.is_valid(raise_exception=True)
-        facility_status = serializer.save()
-        return self.get_response_object(
-            facility_status,
-            status_code=status.HTTP_200_OK,
-            context={"request": self.request},
-        )
-
-    def delete(self, *args, **kwargs) -> Response:
-        self.facility_status_obj.delete()
-        return self.get_response_object(status_code=status.HTTP_204_NO_CONTENT)
-
-
 class FacilitySyncCreateUpdateController(BaseCRUDController):
 
     def post(self, *args, **kwargs):
@@ -488,10 +439,10 @@ class ApplicationListController(BaseController):
     def get_queryset(self):
         user = self.request.user
         statuses = [
-            FacilityApplicationStatus.FacilityApplicationStatusType.NEW,
-            FacilityApplicationStatus.FacilityApplicationStatusType.INSPECTOR,
-            FacilityApplicationStatus.FacilityApplicationStatusType.REGISTER,
-            FacilityApplicationStatus.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
+            Facility.FacilityApplicationStatusType.NEW,
+            Facility.FacilityApplicationStatusType.INSPECTOR,
+            Facility.FacilityApplicationStatusType.REGISTER,
+            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
         ]
         if user.get_role() in [
             User.UserRoles.SUPERADMIN,
@@ -499,9 +450,7 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
             return (
-                Facility.objects.filter(
-                    facility_application_status__status__in=statuses
-                )
+                Facility.objects.filter(application_status__in=statuses)
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
             )
@@ -509,7 +458,7 @@ class ApplicationListController(BaseController):
             return (
                 Facility.objects.filter(region=user.region)
                 .filter(
-                    facility_application_status__status__in=statuses,
+                    application_status__in=statuses,
                 )
                 .select_related("region", "city")
                 .exclude(
@@ -520,9 +469,9 @@ class ApplicationListController(BaseController):
     def get_queryset_archive(self):
         user = self.request.user
         archived_statuses = [
-            FacilityApplicationStatus.FacilityApplicationStatusType.ACCEPTED,
-            FacilityApplicationStatus.FacilityApplicationStatusType.REJECTED,
-            FacilityApplicationStatus.FacilityApplicationStatusType.CANCELLED,
+            Facility.FacilityApplicationStatusType.ACCEPTED,
+            Facility.FacilityApplicationStatusType.REJECTED,
+            Facility.FacilityApplicationStatusType.CANCELLED,
         ]
         if user.get_role() in [
             User.UserRoles.SUPERADMIN,
@@ -530,9 +479,7 @@ class ApplicationListController(BaseController):
             User.UserRoles.REPUBLIC_COMPLAINANT,
         ]:
             return (
-                Facility.objects.filter(
-                    facility_application_status__status__in=archived_statuses
-                )
+                Facility.objects.filter(application_status__in=archived_statuses)
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
             )
@@ -540,7 +487,7 @@ class ApplicationListController(BaseController):
             return (
                 Facility.objects.filter(region=user.region)
                 .filter(
-                    facility_application_status__status__in=archived_statuses,
+                    application_status__in=archived_statuses,
                 )
                 .exclude(facility_application_type="facility")
                 .select_related("region", "city")
@@ -583,27 +530,57 @@ class ApplicationDetailController(BaseController):
 
 class ApplicationNewStatusCountListController(BaseController):
     def get_queryset(self):
+        statuses = [
+            Facility.FacilityApplicationStatusType.NEW,
+            Facility.FacilityApplicationStatusType.INSPECTOR,
+            Facility.FacilityApplicationStatusType.REGISTER,
+            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
+        ]
         user = self.request.user
-        qs = Facility.objects.exclude(
-            facility_application_type=Facility.FacilityApplicationType.FACILITY
-        ).select_related("city", "city__region", "inspector")
+        qs = (
+            Facility.objects.filter(application_status__in=statuses)
+            .exclude(
+                facility_application_type=Facility.FacilityApplicationType.FACILITY
+            )
+            .select_related("city", "city__region", "inspector")
+            .filter()
+        )
 
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
         ]:
-            qs = qs.filter(city__region=user.region)
+            qs = qs.filter(region=user.region)
 
         return qs
 
     def _execute(self, *args, **kwargs):
+        base_status = CommissioningApplication.CommissioningApplicationStatus
+        statuses = [
+            base_status.NEW,
+            base_status.ASSIGN_OBJECT,
+            base_status.SENT_TO_ORGANIZATION,
+            base_status.AT_INSPECTOR,
+            base_status.AT_OPERATOR,
+            base_status.BOSS_REVIEWING,
+            base_status.PERMIT_ISSUED,
+            base_status.SENT_TO_DEPARTMENT,
+        ]
         qs = self.get_queryset()
-        application_type_counts = (
+
+        counts = dict(
             qs.values("facility_application_type")
             .annotate(total=Count("id"))
             .values_list("facility_application_type", "total")
         )
-        return Response(dict(application_type_counts), status=status.HTTP_200_OK)
+
+        commissioning_count = CommissioningApplication.objects.filter(
+            status__in=statuses
+        ).count()
+
+        counts["commissioning"] = commissioning_count
+
+        return Response(counts, status=status.HTTP_200_OK)
 
 
 class ConclutionInspectorCountListController(BaseController):
@@ -883,19 +860,11 @@ class ApplicationCalendarListController(BaseController):
         ]:
             return Facility.objects.exclude(
                 facility_application_type="facility"
-            ).filter(
-                facility_application_status__status=(
-                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
-                )
-            )
+            ).filter(application_status=(Facility.FacilityApplicationStatusType.NEW))
         return (
             Facility.objects.filter(region=user.region)
             .exclude(facility_application_type="facility")
-            .filter(
-                facility_application_status__status=(
-                    FacilityApplicationStatus.FacilityApplicationStatusType.NEW
-                )
-            )
+            .filter(application_status=(Facility.FacilityApplicationStatusType.NEW))
         )
 
     def _execute(self, *args, **kwargs):
@@ -915,4 +884,105 @@ class ApplicationCalendarListController(BaseController):
         )
         return self.get_response(
             applications, many=True, context={"request": self.request}
+        )
+
+
+class ConclutionExcelController(BaseController):
+    response_serializer_class = ConclutionExcelSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            qs = Conclution.objects.all()
+        else:
+            qs = Conclution.objects.filter(facility__region=user.region)
+        return qs
+
+    def _execute(self, *args, **kwargs):
+        conclutions = ConclutionFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
+
+        output = StringIO()
+        writer = csv.writer(output, delimiter="\t")
+
+        writer.writerow(
+            [
+                "Inspectors",
+                "Compliances",
+                "Facilities",
+                "Regions",
+                "Comments",
+                "Ended_at",
+            ]
+        )
+
+        for conclution in conclutions:
+            writer.writerow(
+                [
+                    (conclution.inspector.full_name if conclution.inspector else "-"),
+                    (conclution.compliance.full_name if conclution.compliance else "-"),
+                    (conclution.facility if conclution.facility else "-"),
+                    (
+                        conclution.facility.region.name
+                        if conclution.facility.region
+                        else "-"
+                    ),
+                    conclution.comment or "-",
+                    (
+                        conclution.ended_at.strftime("%Y-%m-%d %H:%M:%S")
+                        if conclution.ended_at
+                        else "-"
+                    ),
+                ]
+            )
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.ms-excel",
+        )
+        response["Content-Disposition"] = 'attachment; filename="conclusion.xls"'
+
+        return response
+
+
+class CommissioningApplicationListController(BaseController):
+    response_serializer_class = CommissioningApplicationListSerializer
+    serializer_class = CommissioningApplicationListSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            return CommissioningApplication.objects.all()
+        return CommissioningApplication.objects.filter(region=user.region)
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset()
+        applications = CommissioningApplicationFilter(
+            self.request.query_params, queryset=applications
+        ).qs
+        return self.get_paginated_response(
+            applications, context={"request": self.request}
+        )
+
+
+class CommissioningApplicationDetailController(BaseCRUDController):
+    response_serializer_class = CommissioningApplicationDetailSerializer
+
+    def __init__(self, request: Request, application: CommissioningApplication):
+        super().__init__(request)
+        self.application = application
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.application,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
         )

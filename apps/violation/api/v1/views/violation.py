@@ -8,6 +8,7 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationUpdateDetailController,
     ViolationRegionCountListController,
     ViolationTypeCountListController,
+    ViolationOperatorViolationCalendarController,
 )
 from drf_yasg import openapi
 from apps.core.permissions import IsOperatorPermission
@@ -157,3 +158,15 @@ class ViolationTypeCountListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ViolationTypeCountListController(request=request).execute()
+
+
+class ViolationOperatorViolationCalendarListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ViolationOperatorViolationCalendarController},
+        tags=["Violation"],
+        operation_description="Violation Operator Violation Calendar",
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationOperatorViolationCalendarController(request=request).execute()

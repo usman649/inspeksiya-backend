@@ -30,8 +30,8 @@ class Violation(CreatedUpdatedAbstractModel):
         null=True,
         related_name="inspector_violation",
     )
-    video = models.FileField(upload_to="violations/videos/")
-    image = models.FileField(upload_to="violations/images/")
+    video = models.FileField(upload_to="violations/videos/", blank=True, null=True)
+    image = models.FileField(upload_to="violations/images/", blank=True, null=True)
     description = models.TextField(blank=True, null=True)
     violation_status = models.CharField(
         choices=ViolationStatus.choices, default=ViolationStatus.NEW
@@ -41,6 +41,9 @@ class Violation(CreatedUpdatedAbstractModel):
         default=ViolationType.TECHNICAL_SAFETY,
         max_length=100,
     )
+
+    violation_ai_data = models.JSONField(blank=True, null=True)
+
 
     def __str__(self):
         return str(self.id)

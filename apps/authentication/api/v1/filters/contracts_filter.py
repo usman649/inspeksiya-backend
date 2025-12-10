@@ -5,6 +5,7 @@ from django.db.models import Q
 
 class EmploymentContractListFilter(filters.FilterSet):
     search = filters.CharFilter(method="filter_search", label="Search")
+    user = filters.NumberFilter(field_name="user__id")
     start_date = filters.DateTimeFilter(
         field_name="start_date", lookup_expr="gte", label="Start date"
     )

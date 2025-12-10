@@ -51,11 +51,27 @@ class City(CreatedUpdatedAbstractModel):
 
 
 class Facility(CreatedUpdatedAbstractModel):
+    class FacilityStatusType(models.TextChoices):
+        IN_PROCESS = "in_process", _("In_process")
+        FREEZED = "freezed", _("Freezed")
+        STOPPED = "stopped", _("Stopped")
+        FINISHED = "finished", _("Finished")
+        CANCELLED = "cancelled", _("Cancelled")
+
     class FacilityApplicationType(models.TextChoices):
         REGISTRATION = "registration", _("Registration")
         RE_REGISTRATION = "re_registration", _("Re_registration")
         COMMISSIONING = "commissioning", _("Commissioning")
         FACILITY = "facility", _("Facility")
+
+    class FacilityApplicationStatusType(models.TextChoices):
+        NEW = "new", _("New")
+        INSPECTOR = "inspector", _("Inspector")
+        REGISTER = "register", _("Register")
+        ACCEPTED = "accepted", _("Accepted")
+        REJECTED = "rejected", _("Rejected")
+        CANCELLED = "cancelled", _("Cancelled")
+        INSPECTOR_DIRECTOR = "inspector_director", _("Inspector_director")
 
     facility_application_type = models.CharField(
         choices=FacilityApplicationType.choices,
@@ -80,6 +96,17 @@ class Facility(CreatedUpdatedAbstractModel):
     )
     shaffof_id = models.IntegerField(blank=True, null=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
+
+    status = models.CharField(
+        choices=FacilityStatusType.choices,
+        default=FacilityStatusType.IN_PROCESS,
+    )
+
+    application_status = models.CharField(
+        choices=FacilityApplicationStatusType.choices,
+        default=FacilityApplicationStatusType.NEW,
+    )
+
     name = models.TextField(blank=True, null=True)
     object_name = models.CharField(blank=True, null=True)
     payment_deadline = models.CharField(max_length=255, blank=True, null=True)
@@ -112,6 +139,7 @@ class Facility(CreatedUpdatedAbstractModel):
 
 
 class FacilitySupervisors(CreatedUpdatedAbstractModel):
+    shaffof_id = models.IntegerField(default=0)
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="supervisors"
     )
@@ -122,30 +150,20 @@ class FacilitySupervisors(CreatedUpdatedAbstractModel):
     role = models.JSONField(blank=True, null=True)
 
 
-class FacilityApplicationStatus(CreatedUpdatedAbstractModel):
-    class FacilityApplicationStatusType(models.TextChoices):
-        NEW = "new", _("New")
-        INSPECTOR = "inspector", _("Inspector")
-        REGISTER = "register", _("Register")
-        ACCEPTED = "accepted", _("Accepted")
-        REJECTED = "rejected", _("Rejected")
-        CANCELLED = "cancelled", _("Cancelled")
-        INSPECTOR_DIRECTOR = "inspector_director", _("Inspector_director")
-
+class FacilityBlocks(CreatedUpdatedAbstractModel):
     facility = models.ForeignKey(
         "object.Facility",
         on_delete=models.CASCADE,
-        related_name="facility_application_status",
+        related_name="blocks",
+        null=True,
+        blank=True,
     )
-    status = models.CharField(
-        choices=FacilityApplicationStatusType.choices,
-        default=FacilityApplicationStatusType.NEW,
-    )
-
-
-class FacilityBlocks(CreatedUpdatedAbstractModel):
-    facility = models.ForeignKey(
-        "object.Facility", on_delete=models.CASCADE, related_name="blocks"
+    commissioning_application = models.ForeignKey(
+        "object.CommissioningApplication",
+        on_delete=models.CASCADE,
+        related_name="commissioning_application_blocks",
+        null=True,
+        blank=True,
     )
     shaffof_block_id = models.IntegerField(blank=True, null=True)
     name = models.CharField(max_length=255, blank=True, null=True)
@@ -172,31 +190,6 @@ class FacilityFile(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return self.doc_type
-
-    class Meta:
-        ordering = ("-created_at",)
-
-
-class FacilityStatus(CreatedUpdatedAbstractModel):
-    class FacilityStatusType(models.TextChoices):
-        IN_PROCESS = "in_process", _("In_process")
-        FREEZED = "freezed", _("Freezed")
-        STOPPED = "stopped", _("Stopped")
-        FINISHED = "finished", _("Finished")
-        CANCELLED = "cancelled", _("Cancelled")
-
-    facility = models.ForeignKey(
-        "object.Facility",
-        on_delete=models.CASCADE,
-        related_name="facility_status",
-    )
-    status = models.CharField(
-        choices=FacilityStatusType.choices,
-        default=FacilityStatusType.IN_PROCESS,
-    )
-
-    def __str__(self):
-        return str(self.id)
 
     class Meta:
         ordering = ("-created_at",)
@@ -255,6 +248,55 @@ class Conclution(CreatedUpdatedAbstractModel):
     comment = models.TextField(blank=True, null=True)
     ended_at = models.DateTimeField(blank=True, null=True)
     is_viewed = models.BooleanField(default=False)
+
+    def __str__(self):
+        return str(self.id)
+
+
+class CommissioningApplication(CreatedUpdatedAbstractModel):
+    class CommissioningApplicationStatus(models.TextChoices):
+        NEW = "new", _("New")
+        ASSIGN_OBJECT = "assign_object", _("Assign_object")
+        SENT_TO_ORGANIZATION = "sent_to_organizations", _("Sent_to_organizations")
+        AT_INSPECTOR = "at_inspector", _("At_inspector")
+        AT_OPERATOR = "at_operator", _("At_operator")
+        BOSS_REVIEWING = "boss_reviewing", _("Boss_reviewing")
+        PERMIT_ISSUED = "permit_issued", _("Permit_issued")
+        SENT_TO_DEPARTMENT = "sent_to_department", _("Sent_to_department")
+        INSPECTION_REJECTED = "inspection_rejected", _("Inspection_rejected")
+        ORGANIZATION_REJECTED = "organization_rejected", _("Organization_rejected")
+        CANCELED = "canceled", _("Canceled")
+
+    status = models.CharField(
+        choices=CommissioningApplicationStatus.choices,
+        default=CommissioningApplicationStatus.NEW,
+    )
+    shaffof_id = models.IntegerField(null=True, blank=True)
+    task_id = models.CharField(max_length=255, blank=True, null=True)
+    region = models.ForeignKey(
+        "object.Region",
+        related_name="commissioning_application_region",
+        on_delete=models.CASCADE,
+        blank=True,
+        null=True,
+    )
+    city = models.ForeignKey(
+        "object.City",
+        related_name="commissioning_application_city",
+        on_delete=models.SET_NULL,
+        blank=True,
+        null=True,
+    )
+    customer = models.CharField(max_length=255, null=True, blank=True)
+    customer_inn = models.CharField(max_length=255, null=True, blank=True)
+    property_owner = models.CharField(max_length=255, null=True, blank=True)
+    propertry_tin = models.CharField(max_length=255, null=True, blank=True)
+    building_cadastral = models.CharField(max_length=255, null=True, blank=True)
+    building_address = models.CharField(max_length=255, null=True, blank=True)
+    building_name = models.CharField(max_length=255, null=True, blank=True)
+    building_type_name = models.CharField(max_length=255, null=True, blank=True)
+    ownership_document = models.CharField(max_length=255, null=True, blank=True)
+    end_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return str(self.id)

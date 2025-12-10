@@ -7,12 +7,11 @@ from apps.object.models import (
     Region,
     City,
     FacilityFile,
-    FacilityStatus,
     Organization,
     Conclution,
     FacilitySupervisors,
     FacilityBlocks,
-    FacilityApplicationStatus,
+    CommissioningApplication,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -82,12 +81,6 @@ class CityCreateSerializer(serializers.ModelSerializer):
         read_only_fields = ("region",)
 
 
-class FacilityApplicationStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityApplicationStatus
-        fields = ("id", "facility", "status")
-
-
 class FacilitySupervisorSerializer(serializers.ModelSerializer):
     class Meta:
         model = FacilitySupervisors
@@ -99,6 +92,7 @@ class FacilitySupervisorSerializer(serializers.ModelSerializer):
             "organization_name",
             "identification_number",
             "role",
+            "shaffof_id",
         )
 
 
@@ -149,6 +143,8 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "funding_source",
             "sphere",
             "statistics",
+            "application_status",
+            "status",
         )
 
 
@@ -209,17 +205,10 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         )
 
 
-class FacilityStatusSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = FacilityStatus
-        fields = ("id", "status")
-
-
 class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    facility_status = FacilityStatusSerializer(many=True, read_only=True)
     name = serializers.SerializerMethodField()
     is_camera = serializers.SerializerMethodField()
 
@@ -238,7 +227,8 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "deadline",
             "city",
             "location_building",
-            "facility_status",
+            "status",
+            "application_status",
             "funding_source",
             "is_camera",
         )
@@ -340,11 +330,6 @@ class FacilityFileSerializerCreateUpdateSerializer(FacilityFileSerializer):
         read_only_fields = ("facility",)
 
 
-class FacilityStatusCreateUpdateSerializer(FacilityStatusSerializer):
-    class Meta(FacilityStatusSerializer.Meta):
-        fields = FacilityStatusSerializer.Meta.fields + ("facility",)
-
-
 class OrganizationSerializer(serializers.ModelSerializer):
     class Meta:
         model = Organization
@@ -403,9 +388,6 @@ class ApplicationListSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     region = RegionSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
-    facility_application_status = FacilityApplicationStatusSerializer(
-        many=True, read_only=True
-    )
     name = serializers.SerializerMethodField()
 
     class Meta:
@@ -421,7 +403,7 @@ class ApplicationListSerializer(serializers.ModelSerializer):
             "region",
             "created_at",
             "deadline",
-            "facility_application_status",
+            "application_status",
         )
 
     def get_name(self, obj):
@@ -488,9 +470,7 @@ class ConclutionInspectorExcelSerializer(serializers.Serializer):
 
 
 class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
-    facility_application_status = FacilityApplicationStatusSerializer(
-        read_only=True, many=True
-    )
+
     start_time = serializers.SerializerMethodField()
     name = serializers.SerializerMethodField()
 
@@ -500,7 +480,7 @@ class ApplicationCalendarDetailSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "facility_application_type",
-            "facility_application_status",
+            "application_status",
             "created_at",
             "start_time",
         )
@@ -523,3 +503,117 @@ class ApplicationCalendarListSerializer(serializers.ModelSerializer):
     class Meta:
         model = Facility
         fields = ("registration", "re_registration", "commissioning", "application")
+
+
+class ConclutionExcelSerializer(serializers.Serializer):
+    file = serializers.FileField()
+
+
+class CommissioningApplicationListSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
+    class Meta:
+        model = CommissioningApplication
+        fields = (
+            "id",
+            "task_id",
+            "status",
+            "end_date",
+            "region",
+            "customer",
+        )
+
+
+class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
+    class Meta:
+        model = CommissioningApplication
+        fields = (
+            "id",
+            "status",
+            "shaffof_id",
+            "task_id",
+            "region",
+            "city",
+            "customer",
+            "customer_inn",
+            "property_owner",
+            "propertry_tin",
+            "building_cadastral",
+            "building_address",
+            "building_name",
+            "building_type_name",
+            "ownership_document",
+            "end_date",
+        )
+
+
+class CommissioningApplicationSyncSerializer(serializers.ModelSerializer):
+    region = serializers.DictField(write_only=True, required=False, allow_null=True)
+    city = serializers.DictField(write_only=True, required=False, allow_null=True)
+
+    class Meta:
+        model = CommissioningApplication
+        fields = [
+            "task_id",
+            "shaffof_id",
+            "region",
+            "city",
+            "status",
+            "customer",
+            "customer_inn",
+            "property_owner",
+            "propertry_tin",
+            "building_cadastral",
+            "building_address",
+            "building_name",
+            "building_type_name",
+            "ownership_document",
+            "end_date",
+        ]
+
+    def validate_region(self, region_data):
+        if isinstance(region_data, dict) and region_data.get("id"):
+            region = Region.objects.filter(
+                shaffof_region_id=region_data.get("id")
+            ).first()
+            if region:
+                return region
+        return None
+
+    def validate_city(self, city_data):
+        if isinstance(city_data, dict) and city_data.get("id"):
+            city = City.objects.filter(shaffof_city_id=city_data.get("id")).first()
+            if city:
+                return city
+        return None
+
+    def _parse_date(self, dt):
+        if not dt:
+            return None
+        try:
+            return datetime.fromisoformat(dt.replace("Z", "+00:00"))
+        except Exception:
+            return None
+
+    def validate_end_date(self, dt):
+        return self._parse_date(dt)
+
+
+class CommissioningApplicationBlockSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = FacilityBlocks
+        fields = (
+            "id",
+            "commissioning_application",
+            "shaffof_block_id",
+            "name",
+            "type",
+            "floor",
+            "construction_area",
+            "height",
+            "length",
+            "end_date",
+        )

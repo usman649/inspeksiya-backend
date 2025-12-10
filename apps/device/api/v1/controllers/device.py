@@ -7,6 +7,9 @@ from apps.device.api.v1.serializers import (
     BodyCameraQuantitySerializer,
     BodyCameraParamSerializer,
     BodyCameraShortSerializer,
+    BodyCameraAttachSerializer,
+    BodyCameraListSerializer,
+    BodyCameraDetachSerializer,
 )
 from apps.device.api.v1.filters.device_filter import BodyCameraFilter
 from rest_framework.response import Response
@@ -17,8 +20,8 @@ from datetime import timedelta
 from apps.device.models import BodyCamera, Camera
 from urllib.request import Request
 from apps.authentication.models import User
+from rest_framework import status, exceptions
 from django.db.models import Sum
-from rest_framework import status
 from rest_framework.exceptions import ValidationError
 
 
@@ -250,3 +253,90 @@ class BodyCameraTrackingController(BaseCRUDController):
             if float(device.get("mlat")) != 0 or float(device.get("mlng")) != 0
         ]
         return self.get_response(data, many=True, context={"request": self.request})
+
+
+class BodyCameraAttachController(BaseController):
+    response_serializer_class = BodyCameraListSerializer
+    serializer_class = BodyCameraAttachSerializer
+
+    def _execute(self, *args, **kwargs):
+        body_camera_id = self.request.data.get("body_camera")
+        inspector_id = self.request.data.get("inspector")
+
+        if not body_camera_id or not inspector_id:
+            raise exceptions.ValidationError("body_camera and inspector are required")
+
+        body_camera = BodyCamera.objects.filter(id=body_camera_id).first()
+        if not body_camera:
+            raise exceptions.NotFound("Body camera not found")
+
+        inspector = User.objects.filter(id=inspector_id).first()
+        if not inspector:
+            raise exceptions.NotFound("Inspector not found")
+
+        if body_camera.inspector:
+            body_camera.inspector = None
+            body_camera.save()
+
+        if hasattr(inspector, "inspector_body_cam") and inspector.inspector_body_cam:
+            old_body_cam = inspector.inspector_body_cam
+            old_body_cam.inspector = None
+            old_body_cam.save()
+
+        body_camera.inspector = inspector
+        body_camera.save()
+
+        return self.get_response_object(body_camera, context={"request": self.request})
+
+
+class BodyCameraDetachController(BaseController):
+    serializer_class = BodyCameraDetachSerializer
+
+    def _execute(self, *args, **kwargs):
+        body_camera_id = self.request.data.get("body_camera")
+
+        body_camera = BodyCamera.objects.filter(id=body_camera_id).first()
+        if not body_camera:
+            raise exceptions.NotFound("Body camera not found")
+
+        body_camera.inspector = None
+        body_camera.save()
+
+        return self.get_response_object(context={"request": self.request})
+
+
+class BodyCameraController(BaseController):
+    response_serializer_class = BodyCameraSerializer
+
+    def _execute(self, *args, **kwargs):
+
+        params = self.request.query_params
+        serializer = BodyCameraParamSerializer(data=params)
+        serializer.is_valid(raise_exception=True)
+
+        user = self.request.user
+        jsession = DeviceBusinessLogic.login_service()
+
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            body_cameras = BodyCamera.objects.select_related("inspector")
+        else:
+            body_cameras = BodyCamera.objects.filter(
+                inspector__region=user.region
+            ).select_related("inspector")
+
+        body_cameras = BodyCameraFilter(
+            self.request.query_params, queryset=body_cameras
+        ).qs
+
+        device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
+        device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}
+
+        response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
+
+        for device in response_data:
+            di = int(device.get("di"))
+            device["inspector"] = device_to_inspector.get(di)
+
+        return self.get_paginated_response(
+            response_data, context={"request": self.request}
+        )

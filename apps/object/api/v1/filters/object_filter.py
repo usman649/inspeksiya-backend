@@ -3,8 +3,7 @@ import django_filters
 from apps.object.models import (
     Facility,
     Conclution,
-    FacilityStatus,
-    FacilityApplicationStatus,
+    CommissioningApplication,
 )
 from datetime import datetime, time
 from django.db.models import Q, Count
@@ -17,23 +16,21 @@ class FacilityFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="region__id")
     city = django_filters.NumberFilter(field_name="city__id")
     facility_status = django_filters.ChoiceFilter(
-        choices=FacilityStatus.FacilityStatusType.choices,
-        method="get_facility_type",
+        choices=Facility.FacilityStatusType.choices,
+        method="filter_facility_status",
         label="Facility status",
     )
     search = django_filters.CharFilter(method="search_filter")
     is_archived = django_filters.BooleanFilter(method="filter_archived")
-    funding_source= django_filters.NumberFilter(method="filter_funding_source")
+    funding_source = django_filters.NumberFilter(method="filter_funding_source")
     is_camera = django_filters.BooleanFilter(method="filter_is_camera")
 
     class Meta:
         model = Facility
         fields = ["inspector", "region", "city", "is_camera"]
 
-    def get_facility_type(self, queryset, name, value):
-        return queryset.filter(facility_status__status=value).prefetch_related(
-            "facility_status"
-        )
+    def filter_facility_status(self, queryset, name, value):
+        return queryset.filter(status=value)
 
     def search_filter(self, queryset, name, value):
         filters = Q(name__icontains=value) | Q(task_id__icontains=value)
@@ -43,16 +40,16 @@ class FacilityFilter(django_filters.FilterSet):
         if value in ("1", "true", "True", True, 1):
             return queryset.filter(
                 facility_status__status__in=[
-                    FacilityStatus.FacilityStatusType.FINISHED,
-                    FacilityStatus.FacilityStatusType.CANCELLED,
+                    Facility.FacilityStatusType.FINISHED,
+                    Facility.FacilityStatusType.CANCELLED,
                 ]
             )
         elif value in ("0", "false", "False", False, 0):
             return queryset.filter(
                 facility_status__status__in=[
-                    FacilityStatus.FacilityStatusType.IN_PROCESS,
-                    FacilityStatus.FacilityStatusType.FREEZED,
-                    FacilityStatus.FacilityStatusType.STOPPED,
+                    Facility.FacilityStatusType.IN_PROCESS,
+                    Facility.FacilityStatusType.FREEZED,
+                    Facility.FacilityStatusType.STOPPED,
                 ]
             )
         return queryset
@@ -65,6 +62,7 @@ class FacilityFilter(django_filters.FilterSet):
         if value:
             return queryset.filter(camera_count__gte=1, cameras__is_active=True)
         return queryset.filter(camera_count=0)
+
 
 class FacilityMapFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="region__id")
@@ -81,7 +79,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
         choices=Facility.FacilityApplicationType.choices,
     )
     application_status = django_filters.ChoiceFilter(
-        choices=FacilityApplicationStatus.FacilityApplicationStatusType.choices,
+        choices=Facility.FacilityApplicationStatusType.choices,
         method="get_application_status",
         label="Facility application status",
     )
@@ -94,9 +92,7 @@ class ApplicationTypeFilter(django_filters.FilterSet):
         fields = ["region", "city", "facility_application_type", "inspector"]
 
     def get_application_status(self, queryset, name, value):
-        return queryset.filter(
-            facility_application_status__status=value
-        ).prefetch_related("facility_application_status")
+        return queryset.filter(application_status=value)
 
     def search_filter(self, queryset, name, value):
         filters = Q(object_name__icontains=value) | Q(task_id__icontains=value)
@@ -226,4 +222,33 @@ class ConclutionFilter(django_filters.FilterSet):
             return queryset.filter(archived_condition)
         elif value in ("0", "false", "False", False, 0):
             return queryset.exclude(archived_condition)
+        return queryset
+
+
+class CommissioningApplicationFilter(django_filters.FilterSet):
+    task_id = django_filters.CharFilter(field_name="task_id")
+    search = django_filters.CharFilter(field_name="customer", lookup_expr="icontains")
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
+    status = django_filters.ChoiceFilter(
+        field_name="status",
+        choices=CommissioningApplication.CommissioningApplicationStatus.choices,
+    )
+    region = django_filters.NumberFilter(field_name="region__id")
+    is_archived = django_filters.BooleanFilter(method="filter_archived")
+
+    class Meta:
+        model = CommissioningApplication
+        fields = ["task_id", "search", "inspector", "status", "region", "is_archived"]
+
+    def filter_archived(self, queryset, name, value):
+        base_status = CommissioningApplication.CommissioningApplicationStatus
+        statuses = [
+            base_status.INSPECTION_REJECTED,
+            base_status.ORGANIZATION_REJECTED,
+            base_status.CANCELED,
+        ]
+        if value in ("1", "true", "True", True, 1):
+            return queryset.filter(status__in=statuses)
+        elif value in ("0", "false", "False", False, 0):
+            return queryset.exclude(status__in=statuses)
         return queryset

@@ -39,8 +39,16 @@ class CameraFilter(django_filters.FilterSet):
 
 
 class BodyCameraFilter(django_filters.FilterSet):
+    search = django_filters.NumberFilter(method="search_filter")
+    inspector = django_filters.NumberFilter(field_name="inspector__id")
+    body_camera_type = django_filters.ChoiceFilter(
+        field_name="body_camera_type", choices=BodyCamera.BodyCameraType.choices
+    )
     region = django_filters.NumberFilter(field_name="inspector__region__id")
 
     class Meta:
         model = BodyCamera
-        fields = ["region"]
+        fields = ["inspector", "body_camera_type", "region"]
+
+    def search_filter(self, queryset, name, value):
+        return queryset.filter(device_no=value)

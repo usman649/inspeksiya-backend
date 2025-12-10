@@ -1,4 +1,8 @@
 from rest_framework import serializers
+
+from apps.violation.api.v1.serializers.operator_violation import (
+    OperatorViolationListSerializer,
+)
 from apps.violation.models import Violation
 from apps.object.api.v1.serializers.object import FacilityShortSerializer
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
@@ -32,7 +36,7 @@ class ViolationStatisticsSerializer(serializers.Serializer):
 class ViolationCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = Violation
-        fields = ("id", "facility", "inspector", "video", "image")
+        fields = ("id", "facility", "inspector", "video", "image", "description", "violation_type", "violation_ai_data")
 
 
 class ViolationListSerializer(serializers.ModelSerializer):
@@ -50,6 +54,7 @@ class ViolationListSerializer(serializers.ModelSerializer):
             "description",
             "violation_type",
             "violation_status",
+            "violation_ai_data",
             "created_at",
         )
 
@@ -66,3 +71,8 @@ class ViolationTypeCountListSerializer(serializers.Serializer):
     equipment_count = serializers.IntegerField(default=0)
     car_wash = serializers.IntegerField(default=0)
     action_detected = serializers.IntegerField(default=0)
+
+
+class ViolationOperatorViolationCalendarSerializer(serializers.Serializer):
+    violations = ViolationSerializer(many=True)
+    operator_violations = OperatorViolationListSerializer(many=True)

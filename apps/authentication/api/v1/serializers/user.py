@@ -1,7 +1,10 @@
 from rest_framework import serializers
 
 from apps.core.exceptions import ValidationError
-from apps.authentication.models import User, UserAdditionalInformation
+from apps.authentication.models import (
+    User,
+    UserAdditionalInformation,
+)
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
@@ -94,12 +97,14 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
     region_choices = serializers.CharField(
         source="region.region_choices", read_only=True, allow_null=True
     )
+    old_password = serializers.CharField(write_only=True, required=False)
 
     class Meta:
         model = User
         fields = (
             "id",
             "username",
+            "old_password",
             "password",
             "full_name",
             "role",
@@ -110,17 +115,25 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
             "is_active",
             "additional_info",
         )
-        write_only_fields = ("password",)
+        write_only_fields = (
+            "password",
+            "old_password",
+        )
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
 
     def update(self, instance, validated_data):
-        password = validated_data.pop("password", None)
+        old_password = validated_data.pop("old_password", None)
+        new_password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        if password:
-            instance.set_password(password)
+        if instance.check_password(old_password):
+            instance.set_password(new_password)
+        else:
+            raise serializers.ValidationError(
+                {"old_password": "Old password is incorrect."}
+            )
         instance.save()
         return instance
 
@@ -166,6 +179,7 @@ class UserGetSerializer(serializers.ModelSerializer):
     region_choices = serializers.CharField(
         source="region.region_choices", read_only=True, allow_null=True
     )
+    is_contracted = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -184,6 +198,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "is_active",
             "additional_info",
             "inspector_tablet",
+            "is_contracted",
         )
 
     def get_region_name(self, obj):
@@ -191,6 +206,9 @@ class UserGetSerializer(serializers.ModelSerializer):
 
     def get_city_name(self, obj):
         return getattr(obj.city, "name", "")
+
+    def get_is_contracted(self, obj):
+        return obj.user_contracts.exists()
 
 
 class UserSelfUpdateSerializer(UserSerializerCreateUpdate):

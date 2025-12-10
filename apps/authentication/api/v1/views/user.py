@@ -70,6 +70,12 @@ class UserCreateListAPIView(APIView):
                 type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
+                name="is_contracted",
+                in_=openapi.IN_QUERY,
+                description="Is contracted",
+                type=openapi.TYPE_BOOLEAN,
+            ),
+            openapi.Parameter(
                 name="is_active",
                 in_=openapi.IN_QUERY,
                 description="Filter is_active",
