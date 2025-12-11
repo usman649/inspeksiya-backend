@@ -42,6 +42,7 @@ from apps.object.api.v1.serializers.object import (
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
     process_facility_sync_task,
+    process_commissioning_sync_task,
 )
 from apps.object.models import (
     Facility,
@@ -400,7 +401,14 @@ class FacilitySyncCreateUpdateController(BaseCRUDController):
 
         def queue_task():
             try:
-                process_facility_sync_task.delay(type_value=type_value, task_id=task_id)
+                if type_value == 4:
+                    process_commissioning_sync_task.delay(
+                        type_value=type_value, task_id=task_id
+                    )
+                else:
+                    process_facility_sync_task.delay(
+                        type_value=type_value, task_id=task_id
+                    )
                 logger.info(f"Background task queued - task_id: {task_id}")
             except Exception as e:
                 logger.error(f"Failed to queue task - task_id: {task_id}, error: {e}")

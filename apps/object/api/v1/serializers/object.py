@@ -202,6 +202,8 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "funding_source",
             "sphere",
             "statistics",
+            "status",
+            "application_status"
         )
 
 
