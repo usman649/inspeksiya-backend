@@ -97,14 +97,12 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
     region_choices = serializers.CharField(
         source="region.region_choices", read_only=True, allow_null=True
     )
-    old_password = serializers.CharField(write_only=True, required=False)
 
     class Meta:
         model = User
         fields = (
             "id",
             "username",
-            "old_password",
             "password",
             "full_name",
             "role",
@@ -124,16 +122,11 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
         return User.objects.create_user(**validated_data)
 
     def update(self, instance, validated_data):
-        old_password = validated_data.pop("old_password", None)
-        new_password = validated_data.pop("password", None)
+        password = validated_data.pop("password", None)
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        if instance.check_password(old_password):
-            instance.set_password(new_password)
-        else:
-            raise serializers.ValidationError(
-                {"old_password": "Old password is incorrect."}
-            )
+        if password:
+            instance.set_password(password)
         instance.save()
         return instance
 
@@ -354,4 +347,38 @@ class InspectorSyncSerializer(serializers.Serializer):
         instance.organization_name = validated_data.get("organization_name", "")
         instance.save()
 
+        return instance
+
+
+
+
+class MeSerializer(serializers.ModelSerializer):
+
+    old_password = serializers.CharField(required=False, allow_blank=True)
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "old_password",
+            "password",
+            "full_name",
+            "phone_number",
+
+        )
+        write_only_fields = ("password", "old_password")
+
+    def update(self, instance, validated_data):
+        old_password = validated_data.pop("old_password", None)
+        new_password = validated_data.pop("password", None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if instance.check_password(old_password):
+            instance.set_password(new_password)
+        else:
+            raise serializers.ValidationError(
+                {"old_password": "Old password is incorrect."}
+            )
+        instance.save()
         return instance
