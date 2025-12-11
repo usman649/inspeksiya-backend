@@ -221,12 +221,9 @@ class UserCreateListController(BaseCRUDController):
                 status=status.HTTP_403_FORBIDDEN
             )
 
-        role_permissions = {
-            User.UserRoles.OPERATOR: [User.UserRoles.INSPECTOR],
-            User.UserRoles.HR: [User.UserRoles.INSPECTOR, User.UserRoles.OPERATOR],
-        }
 
-        allowed_targets = role_permissions.get(current_user.role)
+
+        allowed_targets = allowed_deletable_roles.get(current_user.role)
         if target_user.role in allowed_targets and target_user.region != current_user.region:
             return Response(
                 {"message": "not_belong_to_delete"},
