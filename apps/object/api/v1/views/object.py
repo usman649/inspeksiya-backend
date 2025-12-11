@@ -688,22 +688,10 @@ class CommissioningApplicationListAPIView(APIView):
         tags=["Applications"],
         manual_parameters=[
             openapi.Parameter(
-                name="inspector",
-                in_=openapi.IN_QUERY,
-                description="Commissioning application filter by inspector ID",
-                type=openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
                 name="region",
                 in_=openapi.IN_QUERY,
                 description="Commissioning application filter by region",
                 type=openapi.TYPE_INTEGER,
-            ),
-            openapi.Parameter(
-                name="task_id",
-                in_=openapi.IN_QUERY,
-                description="Commissioning application filter by task_id",
-                type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
                 name="is_archived",
