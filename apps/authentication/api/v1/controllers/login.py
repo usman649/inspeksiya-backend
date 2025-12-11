@@ -216,8 +216,11 @@ class UserCreateListController(BaseCRUDController):
             )
 
 
-
-        allowed_targets = allowed_deletable_roles.get(current_user.role)
+        allowed_region_roles = {
+            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
+            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
+        }
+        allowed_targets = allowed_region_roles.get(current_user.role, set())
         if target_user.role in allowed_targets and target_user.region != current_user.region:
             return Response(
                 {"message": "not_belong_to_delete"},
