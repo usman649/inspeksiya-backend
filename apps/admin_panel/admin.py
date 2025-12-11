@@ -22,6 +22,7 @@ from apps.object.models import (
 from apps.core.models import Event
 from apps.device.models import BodyCamera, Camera, Tablet, Image
 from apps.violation.models import Violation, OperatorViolation
+from apps.admin_panel.filter import FacilityTypeGroupFilter
 
 
 @admin.register(Conclution)
@@ -159,6 +160,9 @@ class FacilityAdmin(admin.ModelAdmin):
     list_display = [
         "id",
         "name",
+    ]
+    list_filter = [
+        FacilityTypeGroupFilter,
     ]
     search_fields = ["name"]
     autocomplete_fields = ["city", "inspector", "region"]
