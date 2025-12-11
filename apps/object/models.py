@@ -287,15 +287,15 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
         blank=True,
         null=True,
     )
-    customer = models.CharField(max_length=255, null=True, blank=True)
-    customer_inn = models.CharField(max_length=255, null=True, blank=True)
-    property_owner = models.CharField(max_length=255, null=True, blank=True)
-    propertry_tin = models.CharField(max_length=255, null=True, blank=True)
-    building_cadastral = models.CharField(max_length=255, null=True, blank=True)
-    building_address = models.CharField(max_length=255, null=True, blank=True)
-    building_name = models.CharField(max_length=255, null=True, blank=True)
-    building_type_name = models.CharField(max_length=255, null=True, blank=True)
-    ownership_document = models.CharField(max_length=255, null=True, blank=True)
+    customer = models.CharField(max_length=500, null=True, blank=True)
+    customer_inn = models.CharField(max_length=500, null=True, blank=True)
+    property_owner = models.CharField(max_length=500, null=True, blank=True)
+    propertry_tin = models.CharField(max_length=500, null=True, blank=True)
+    building_cadastral = models.CharField(max_length=500, null=True, blank=True)
+    building_address = models.CharField(max_length=500, null=True, blank=True)
+    building_name = models.CharField(max_length=500, null=True, blank=True)
+    building_type_name = models.CharField(max_length=500, null=True, blank=True)
+    ownership_document = models.CharField(max_length=500, null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):

@@ -19,6 +19,7 @@ from apps.object.api.v1.business_logic.shaffof_integration import (
     ShaffofFacilityApplicationBusinessLogic,
 )
 
+
 logger = logging.getLogger(__name__)
 
 
@@ -298,16 +299,16 @@ def _create_commissioning_application(shaffof_data, task_id):
     blocks = data.pop("blocks", None)
     statuses = {
         1: "new",
-        2: "assign_object",
-        3: "sent_to_organizations",
-        4: "at_inspector",
-        5: "at_operator",
-        6: "boss_reviewing",
-        7: "permit_issued",
-        8: "sent_to_department",
-        9: "inspection_rejected",
-        10: "organization_rejected",
-        11: "canceled",
+        3: "assign_object",
+        4: "sent_to_organizations",
+        5: "at_inspector",
+        12: "at_operator",
+        13: "boss_reviewing",
+        20: "permit_issued",
+        11: "sent_to_department",
+        15: "inspection_rejected",
+        9: "organization_rejected",
+        10: "canceled",
     }
     status = statuses.get(data.get("status")) or "new"
     payload = {
@@ -315,6 +316,7 @@ def _create_commissioning_application(shaffof_data, task_id):
         "task_id": task_id,
         "shaffof_id": int(data.get("id")),
         "status": status,
+        "city": data.get("district"),
     }
 
     serializer = CommissioningApplicationSyncSerializer(data=payload)

@@ -203,7 +203,7 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "sphere",
             "statistics",
             "status",
-            "application_status"
+            "application_status",
         )
 
 
@@ -527,6 +527,7 @@ class CommissioningApplicationListSerializer(serializers.ModelSerializer):
 
 class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
     region = RegionSerializer()
+    city = CitySerializer()
 
     class Meta:
         model = CommissioningApplication
