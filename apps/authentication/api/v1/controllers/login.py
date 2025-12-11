@@ -185,19 +185,6 @@ class UserCreateListController(BaseCRUDController):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
-        target_user = User.objects.filter(id=user_id).first()
-        if not target_user:
-            return Response(
-                {"message": "self_delete"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        if target_user.role == User.UserRoles.SUPERADMIN:
-            return Response(
-                {"message": "not_access"},
-                status=status.HTTP_403_FORBIDDEN
-            )
-
         allowed_deletable_roles = {
             User.UserRoles.SUPERADMIN: {
                 User.UserRoles.REPUBLIC_HR,
@@ -208,17 +195,24 @@ class UserCreateListController(BaseCRUDController):
                 User.UserRoles.OPERATOR,
                 User.UserRoles.INSPECTOR,
             },
-            User.UserRoles.REPUBLIC_HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR, User.UserRoles.HR},
-            User.UserRoles.REPUBLIC_OPERATOR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
+            User.UserRoles.REPUBLIC_HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR, User.UserRoles.HR, User.UserRoles.COMPLAINANT},
+            User.UserRoles.REPUBLIC_OPERATOR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR, User.UserRoles.COMPLAINANT},
             User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
             User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
             User.UserRoles.INSPECTOR: set(),
         }
 
+        target_user = User.objects.filter(id=user_id).first()
+        if not target_user:
+            return Response(
+                {"message": "self_delete"},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
         if target_user.role not in allowed_deletable_roles.get(current_user.role, set()):
             return Response(
                 {"message": "not_access"},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_405_METHOD_NOT_ALLOWED
             )
 
 
@@ -227,7 +221,7 @@ class UserCreateListController(BaseCRUDController):
         if target_user.role in allowed_targets and target_user.region != current_user.region:
             return Response(
                 {"message": "not_belong_to_delete"},
-                status=status.HTTP_403_FORBIDDEN
+                status=status.HTTP_405_METHOD_NOT_ALLOWED
             )
 
         target_user.delete()
