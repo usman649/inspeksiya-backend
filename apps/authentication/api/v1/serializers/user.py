@@ -203,9 +203,38 @@ class UserGetSerializer(serializers.ModelSerializer):
     def get_is_contracted(self, obj):
         return obj.user_contracts.exists()
 
+class MeSerializer(serializers.ModelSerializer):
+    old_password = serializers.CharField(required=False, allow_blank=True)
 
-class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
-    class Meta(UserSerializerCreateUpdate.Meta):
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "old_password",
+            "password",
+            "full_name",
+            "phone_number",
+
+        )
+        write_only_fields = ("password", "old_password")
+
+    def update(self, instance, validated_data):
+        old_password = validated_data.pop("old_password", None)
+        new_password = validated_data.pop("password", None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if instance.check_password(old_password):
+            instance.set_password(new_password)
+        else:
+            raise serializers.ValidationError(
+                {"old_password": "Old password is incorrect."}
+            )
+        instance.save()
+        return instance
+
+class UserSelfUpdateSerializer(MeSerializer):
+    class Meta(MeSerializer.Meta):
         read_only_fields = ("role",)
 
     def update(self, instance, validated_data):
