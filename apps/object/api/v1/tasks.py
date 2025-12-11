@@ -122,9 +122,8 @@ def process_commissioning_sync_task(self, type_value, task_id):
             "task_id": task_id,
             "reason": "Status code is not 200",
         }
-    else:
-        _create_commissioning_application(shaffof_data, task_id)
-        return
+    _create_commissioning_application(shaffof_data, task_id)
+    return
 
 
 def _update_facility(facility, shaffof_data):
