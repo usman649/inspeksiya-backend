@@ -37,31 +37,7 @@ def process_facility_sync_task(self, type_value, task_id):
         1: "registration",
         2: "re_registration",
         3: "facility",
-        4: "commissioning",
     }
-
-    if type_value == 4:
-        commissioning_application = CommissioningApplication.objects.filter(
-            task_id=task_id
-        )
-        status_code, shaffof_data = (
-            ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
-                type_=type_value, task_id=task_id, self=self
-            )
-        )
-        if status_code != 200:
-            return {
-                "success": False,
-                "task_id": task_id,
-                "reason": "Status code is not 200",
-            }
-        else:
-            _create_commissioning_application(shaffof_data, task_id)
-            return {
-                "success": True,
-                "task_id": task_id,
-                "reason": "Status code is 200",
-            }
 
     facility_type = types_mapping.get(type_value)
 
@@ -131,6 +107,23 @@ def process_facility_sync_task(self, type_value, task_id):
         # send_telegram_notification(telegram_msg)
 
         raise self.retry(exc=e, countdown=10 * self.request.retries)
+
+
+@shared_task(bind=True, max_retries=1)
+def process_commissioning_sync_task(self, type_value, task_id):
+    status_code, shaffof_data = (
+        ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
+            type_=type_value, task_id=task_id, self=self
+        )
+    )
+    if status_code != 200:
+        return {
+            "success": False,
+            "task_id": task_id,
+            "reason": "Status code is not 200",
+        }
+    _create_commissioning_application(shaffof_data, task_id)
+    return
 
 
 def _update_facility(facility, shaffof_data):
@@ -339,4 +332,4 @@ def _create_commissioning_application(shaffof_data, task_id):
             serializer_block.is_valid(raise_exception=True)
             serializer_block.save()
 
-    return {"created": True, "application_id": application.id}
+    return application
