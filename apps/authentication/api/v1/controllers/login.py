@@ -193,16 +193,18 @@ class UserCreateListController(BaseCRUDController):
                 User.UserRoles.COMPLAINANT,
                 User.UserRoles.REPUBLIC_OPERATOR,
                 User.UserRoles.REPUBLIC_INSPECTOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
             },
             User.UserRoles.REPUBLIC_OPERATOR: {
                 User.UserRoles.OPERATOR,
                 User.UserRoles.INSPECTOR,
                 User.UserRoles.COMPLAINANT,
-                User.UserRoles.HR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
                 User.UserRoles.REPUBLIC_INSPECTOR,
             },
             User.UserRoles.OPERATOR: {
-                User.UserRoles.INSPECTOR
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
             },
             User.UserRoles.HR: {
                 User.UserRoles.OPERATOR,
