@@ -23,7 +23,7 @@ from apps.core.exceptions import (
 
 class FacilityShaffofSyncParamsSerializer(serializers.Serializer):
     type = serializers.IntegerField(min_value=1, max_value=4, required=True)
-    task_id = serializers.IntegerField(required=True)
+    task_id = serializers.CharField(required=True)
 
 
 class ConclutionCreateSerializer(serializers.ModelSerializer):
