@@ -94,7 +94,7 @@ class Facility(CreatedUpdatedAbstractModel):
         blank=True,
         null=True,
     )
-    shaffof_id = models.IntegerField(blank=True, null=True)
+    shaffof_id = models.CharField(max_length=255, blank=True, null=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
 
     status = models.CharField(
@@ -139,7 +139,7 @@ class Facility(CreatedUpdatedAbstractModel):
 
 
 class FacilitySupervisors(CreatedUpdatedAbstractModel):
-    shaffof_id = models.IntegerField(default=0)
+    shaffof_id = models.CharField(max_length=255, blank=True, null=True)
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="supervisors"
     )
@@ -271,7 +271,7 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
         choices=CommissioningApplicationStatus.choices,
         default=CommissioningApplicationStatus.NEW,
     )
-    shaffof_id = models.IntegerField(null=True, blank=True)
+    shaffof_id = models.CharField(max_length=255, null=True, blank=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
     region = models.ForeignKey(
         "object.Region",

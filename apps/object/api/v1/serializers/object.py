@@ -382,7 +382,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
 
 
 class SyncCreateUpdateSerializer(serializers.Serializer):
-    shaffof_id = serializers.IntegerField(required=True)
+    shaffof_id = serializers.CharField(required=True)
 
 
 class ApplicationListSerializer(serializers.ModelSerializer):
