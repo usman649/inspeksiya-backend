@@ -173,6 +173,12 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    region = serializers.SlugRelatedField(
+        slug_field="shaffof_region_id", queryset=Region.objects.all(), required=False
+    )
+    city = serializers.SlugRelatedField(
+        slug_field="shaffof_city_id", queryset=City.objects.all(), required=False
+    )
 
     class Meta:
         model = Facility
@@ -204,6 +210,8 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "statistics",
             "status",
             "application_status",
+            "region",
+            "city",
         )
 
 
