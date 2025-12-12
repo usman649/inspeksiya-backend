@@ -145,18 +145,24 @@ def _update_facility(facility, shaffof_data):
     customer = None
     for supervisor in supervisors:
         if supervisor["role"]["id"] == 8:
-            customer = {
+
+            data_customer = {
                 "organization_name": supervisor["organization_name"],
                 "identification_number": supervisor["identification_number"],
                 "phone_number": supervisor["phone_number"],
             }
-            customer, created = Customer.objects.update_or_create(
-                identification_number=customer["identification_number"],
-                defaults={
-                    "organization_name": customer["organization_name"],
-                    "phone_number": customer["phone_number"],
-                },
-            )
+
+            customer = Customer.objects.filter(
+                identification_number=data_customer["identification_number"]
+            ).first()
+
+            if customer is None:
+                customer = Customer.objects.create(**data_customer)
+            else:
+                customer.organization_name = data_customer["organization_name"]
+                customer.phone_number = data_customer["phone_number"]
+                customer.save()
+
             supervisors.remove(supervisor)
             break
 
@@ -169,7 +175,7 @@ def _update_facility(facility, shaffof_data):
     ):
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
 
-    supervisors = [s for s in supervisors if s.get("id") != data.get("inspector")]
+    supervisors = [s for s in supervisors if s["role"]["id"] != 3]
 
     if not UserAdditionalInformation.objects.filter(
         shaffof_id=data.get("inspector")
@@ -248,18 +254,20 @@ def _create_facility(shaffof_data, facility_type, task_id):
     customer = None
     for supervisor in supervisors:
         if supervisor["role"]["id"] == 8:
-            customer = {
+
+            data_customer = {
                 "organization_name": supervisor["organization_name"],
                 "identification_number": supervisor["identification_number"],
                 "phone_number": supervisor["phone_number"],
             }
-            customer, created = Customer.objects.get_or_create(
-                identification_number=customer["identification_number"],
-                defaults={
-                    "organization_name": customer["organization_name"],
-                    "phone_number": customer["phone_number"],
-                },
-            )
+
+            customer = Customer.objects.filter(
+                identification_number=data_customer["identification_number"]
+            ).first()
+
+            if customer is None:
+                customer = Customer.objects.create(**data_customer)
+
             supervisors.remove(supervisor)
             break
 
@@ -274,7 +282,7 @@ def _create_facility(shaffof_data, facility_type, task_id):
     ).exists():
         data["inspector"] = None
 
-    supervisors = [s for s in supervisors if s.get("id") != data.get("inspector")]
+    supervisors = [s for s in supervisors if s["role"]["id"] != 3]
 
     if facility_type in ["registration", "re_registration", "commissioning"]:
         data["application_status"] = _convert_application_status(shaffof_status)
