@@ -173,7 +173,58 @@ class UserCreateListController(BaseCRUDController):
 
     def get(self, *args, **kwargs) -> Response:
         users = self._get_user_queryset()
-        return self.get_paginated_response(users, context={"request": self.request})
+        current_user = self.request.user
+
+        user_filter = {
+            User.UserRoles.SUPERADMIN: {
+                User.UserRoles.REPUBLIC_HR,
+                User.UserRoles.REPUBLIC_OPERATOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+                User.UserRoles.REPUBLIC_INSPECTOR,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+            },
+            User.UserRoles.REPUBLIC_HR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.REPUBLIC_OPERATOR,
+                User.UserRoles.REPUBLIC_INSPECTOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+            },
+            User.UserRoles.REPUBLIC_OPERATOR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+                User.UserRoles.REPUBLIC_INSPECTOR,
+            },
+            User.UserRoles.OPERATOR: {
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+            },
+            User.UserRoles.HR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+            },
+        }
+
+        if current_user.role not in user_filter:
+            raise ValueError(status.HTTP_405_METHOD_NOT_ALLOWED)
+
+        allowed_roles = user_filter[current_user.role]
+        users = users.filter(role__in=allowed_roles)
+
+        users = users.exclude(id=current_user.id)
+
+        return self.get_paginated_response(
+            users,
+            context={"request": self.request}
+        )
 
     def delete(self, *args, **kwargs):
         user_id = self.request.query_params.get("user_id")
