@@ -18,6 +18,7 @@ from apps.object.models import (
     FacilityBlocks,
     FacilitySupervisors,
     CommissioningApplication,
+    Customer,
 )
 from apps.core.models import Event
 from apps.device.models import BodyCamera, Camera, Tablet, Image
@@ -212,3 +213,9 @@ class CommissioningApplicationAdmin(admin.ModelAdmin):
 
 
 admin.site.register(FacilityBlocks)
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ("id", "phone_number", "identification_number", "organization_name")
+    search_fields = ("id", "phone_number", "identification_number", "organization_name")

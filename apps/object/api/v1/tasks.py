@@ -6,7 +6,7 @@ from celery import shared_task
 from django.conf import settings
 
 from apps.authentication.models import UserAdditionalInformation
-from apps.object.models import Facility, CommissioningApplication
+from apps.object.models import Facility, CommissioningApplication, Customer
 from apps.object.api.v1.serializers import (
     FacilityShaffofUpdateSerializer,
     FacilityShaffofCreateSerializer,
@@ -142,11 +142,34 @@ def _update_facility(facility, shaffof_data):
     supervisors = data.pop("users", [])
     shaffof_status = data.pop("status", {})
 
+    customer = None
+    for supervisor in supervisors:
+        if supervisor["role"]["id"] == 8:
+            customer = {
+                "organization_name": supervisor["organization_name"],
+                "identification_number": supervisor["identification_number"],
+                "phone_number": supervisor["phone_number"],
+            }
+            customer, created = Customer.objects.update_or_create(
+                identification_number=customer["identification_number"],
+                defaults={
+                    "organization_name": customer["organization_name"],
+                    "phone_number": customer["phone_number"],
+                },
+            )
+            supervisors.remove(supervisor)
+            break
+
+    if customer:
+        data["customer"] = customer.id
+
     if (
         facility.facility_application_type == "facility"
         and data.get("inspector") is None
     ):
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
+
+    supervisors = [s for s in supervisors if s.get("id") != data.get("inspector")]
 
     if not UserAdditionalInformation.objects.filter(
         shaffof_id=data.get("inspector")
@@ -222,6 +245,27 @@ def _create_facility(shaffof_data, facility_type, task_id):
 
     data["shaffof_id"] = task_id
 
+    customer = None
+    for supervisor in supervisors:
+        if supervisor["role"]["id"] == 8:
+            customer = {
+                "organization_name": supervisor["organization_name"],
+                "identification_number": supervisor["identification_number"],
+                "phone_number": supervisor["phone_number"],
+            }
+            customer, created = Customer.objects.get_or_create(
+                identification_number=customer["identification_number"],
+                defaults={
+                    "organization_name": customer["organization_name"],
+                    "phone_number": customer["phone_number"],
+                },
+            )
+            supervisors.remove(supervisor)
+            break
+
+    if customer:
+        data["customer"] = customer.id
+
     if facility_type == "facility" and data.get("inspector") is None:
         data["inspector"] = _find_inspektor_shaffof_id(supervisors)
 
@@ -229,6 +273,8 @@ def _create_facility(shaffof_data, facility_type, task_id):
         shaffof_id=data.get("inspector")
     ).exists():
         data["inspector"] = None
+
+    supervisors = [s for s in supervisors if s.get("id") != data.get("inspector")]
 
     if facility_type in ["registration", "re_registration", "commissioning"]:
         data["application_status"] = _convert_application_status(shaffof_status)

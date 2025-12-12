@@ -145,6 +145,7 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "statistics",
             "application_status",
             "status",
+            "customer",
         )
 
 
@@ -212,6 +213,7 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "application_status",
             "region",
             "city",
+            "customer",
         )
 
 
@@ -354,6 +356,7 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 class FacilityDetailSerializer(FacilityShortSerializer):
     cameras = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
+    city = CitySerializer()
 
     class Meta(FacilityShortSerializer.Meta):
         fields = FacilityShortSerializer.Meta.fields + (
