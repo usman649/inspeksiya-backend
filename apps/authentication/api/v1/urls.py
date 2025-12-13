@@ -24,8 +24,8 @@ urlpatterns = [
     ),
     path(
         "users/<int:id>/",
-        views.UserByIDDetailUpdateAPIView.as_view(),
-        name="users-detail-update",
+        views.UserByIDDetailUpdateDeleteAPIView.as_view(),
+        name="users-detail-update-delete",
     ),
     path(
         "statistics/",
