@@ -116,7 +116,7 @@ class EmploymentContract(CreatedUpdatedAbstractModel):
         substitute = "substitute", _("Substitute")
 
     user = models.ForeignKey(
-        "authentication.User", on_delete=models.PROTECT, related_name="user_contracts"
+        "authentication.User", on_delete=models.CASCADE, related_name="user_contracts"
     )
     start_date = models.DateField()
     end_date = models.DateField(null=True, blank=True)
