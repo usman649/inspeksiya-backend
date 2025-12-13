@@ -106,4 +106,5 @@ urlpatterns = [
         views.CommissioningApplicationDetailAPIView.as_view(),
         name="commissioning-application-detail",
     ),
+    path("customer/", views.CustomerListAPIView.as_view(), name="customer-list"),
 ]

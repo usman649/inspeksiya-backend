@@ -27,6 +27,7 @@ from apps.object.api.v1.controllers.object import (
     ConclutionExcelController,
     CommissioningApplicationListController,
     CommissioningApplicationDetailController,
+    CustomerListController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -34,6 +35,7 @@ from apps.object.models import (
     Organization,
     FacilityFile,
     CommissioningApplication,
+    Customer,
 )
 from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
 from apps.object.models import Conclution
@@ -215,6 +217,12 @@ class FacilityListAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Filter by facility is_camera",
                 type=openapi.TYPE_BOOLEAN,
+            ),
+            openapi.Parameter(
+                name="customer",
+                in_=openapi.IN_QUERY,
+                description="Filter facility by customer ID",
+                type=openapi.TYPE_INTEGER,
             ),
             openapi.Parameter(
                 name="is_archived",
@@ -730,3 +738,24 @@ class CommissioningApplicationDetailAPIView(APIViewObject):
         return CommissioningApplicationDetailController(
             request=request, application=self.get_object()
         ).execute()
+
+
+class CustomerListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = Customer
+
+    @auto_schema(
+        controller_map={200: CustomerListController},
+        tags=["Customer"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Customer search by "
+                "identification_number or organization_name",
+                type=openapi.TYPE_STRING,
+            )
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return CustomerListController(request=request).execute()

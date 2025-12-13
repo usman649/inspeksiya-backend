@@ -4,6 +4,7 @@ from apps.object.models import (
     Facility,
     Conclution,
     CommissioningApplication,
+    Customer,
 )
 from datetime import datetime, time
 from django.db.models import Q, Count
@@ -24,10 +25,11 @@ class FacilityFilter(django_filters.FilterSet):
     is_archived = django_filters.BooleanFilter(method="filter_archived")
     funding_source = django_filters.NumberFilter(method="filter_funding_source")
     is_camera = django_filters.BooleanFilter(method="filter_is_camera")
+    customer = django_filters.NumberFilter(field_name="customer__id")
 
     class Meta:
         model = Facility
-        fields = ["inspector", "region", "city", "is_camera"]
+        fields = ["inspector", "region", "city", "is_camera", "customer"]
 
     def filter_facility_status(self, queryset, name, value):
         return queryset.filter(status=value)
@@ -258,3 +260,19 @@ class CommissioningApplicationFilter(django_filters.FilterSet):
         return queryset.filter(
             Q(customer__icontains=value) | Q(task_id__icontains=value)
         )
+
+
+class CustomerFilter(django_filters.FilterSet):
+    search = django_filters.CharFilter(method="search_customer")
+
+    class Meta:
+        model = Customer
+        fields = ["search"]
+
+    def search_customer(self, queryset, name, value):
+        queries = Q(organization_name__icontains=value)
+
+        if value.isdigit():
+            queries |= Q(identification_number=int(value))
+
+        return queryset.filter(queries)
