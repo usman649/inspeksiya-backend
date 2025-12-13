@@ -115,7 +115,6 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
         )
         write_only_fields = (
             "password",
-            "old_password",
         )
 
     def create(self, validated_data):
