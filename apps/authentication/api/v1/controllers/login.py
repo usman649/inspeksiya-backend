@@ -64,7 +64,7 @@ class UserLoginController(BaseController):
         )
 
 
-class UserByIDADetailUpdateController(BaseCRUDController):
+class UserByIDADetailUpdateDeleteController(BaseCRUDController):
     response_serializer_class = UserGetSerializer
     serializer_class = MeSerializer
 
