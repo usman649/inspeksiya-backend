@@ -94,7 +94,7 @@ class Facility(CreatedUpdatedAbstractModel):
         blank=True,
         null=True,
     )
-    shaffof_id = models.IntegerField(blank=True, null=True)
+    shaffof_id = models.CharField(max_length=255, blank=True, null=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
 
     status = models.CharField(
@@ -139,7 +139,7 @@ class Facility(CreatedUpdatedAbstractModel):
 
 
 class FacilitySupervisors(CreatedUpdatedAbstractModel):
-    shaffof_id = models.IntegerField(default=0)
+    shaffof_id = models.CharField(max_length=255, blank=True, null=True)
     facility = models.ForeignKey(
         "object.Facility", on_delete=models.CASCADE, related_name="supervisors"
     )
@@ -271,7 +271,7 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
         choices=CommissioningApplicationStatus.choices,
         default=CommissioningApplicationStatus.NEW,
     )
-    shaffof_id = models.IntegerField(null=True, blank=True)
+    shaffof_id = models.CharField(max_length=255, null=True, blank=True)
     task_id = models.CharField(max_length=255, blank=True, null=True)
     region = models.ForeignKey(
         "object.Region",
@@ -287,15 +287,15 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
         blank=True,
         null=True,
     )
-    customer = models.CharField(max_length=255, null=True, blank=True)
-    customer_inn = models.CharField(max_length=255, null=True, blank=True)
-    property_owner = models.CharField(max_length=255, null=True, blank=True)
-    propertry_tin = models.CharField(max_length=255, null=True, blank=True)
-    building_cadastral = models.CharField(max_length=255, null=True, blank=True)
-    building_address = models.CharField(max_length=255, null=True, blank=True)
-    building_name = models.CharField(max_length=255, null=True, blank=True)
-    building_type_name = models.CharField(max_length=255, null=True, blank=True)
-    ownership_document = models.CharField(max_length=255, null=True, blank=True)
+    customer = models.CharField(max_length=500, null=True, blank=True)
+    customer_inn = models.CharField(max_length=500, null=True, blank=True)
+    property_owner = models.CharField(max_length=500, null=True, blank=True)
+    propertry_tin = models.CharField(max_length=500, null=True, blank=True)
+    building_cadastral = models.CharField(max_length=500, null=True, blank=True)
+    building_address = models.CharField(max_length=500, null=True, blank=True)
+    building_name = models.CharField(max_length=500, null=True, blank=True)
+    building_type_name = models.CharField(max_length=500, null=True, blank=True)
+    ownership_document = models.CharField(max_length=500, null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):

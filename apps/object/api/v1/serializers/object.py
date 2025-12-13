@@ -23,7 +23,7 @@ from apps.core.exceptions import (
 
 class FacilityShaffofSyncParamsSerializer(serializers.Serializer):
     type = serializers.IntegerField(min_value=1, max_value=4, required=True)
-    task_id = serializers.IntegerField(required=True)
+    task_id = serializers.CharField(required=True)
 
 
 class ConclutionCreateSerializer(serializers.ModelSerializer):
@@ -173,6 +173,12 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         required=False,
         allow_null=True,
     )
+    region = serializers.SlugRelatedField(
+        slug_field="shaffof_region_id", queryset=Region.objects.all(), required=False
+    )
+    city = serializers.SlugRelatedField(
+        slug_field="shaffof_city_id", queryset=City.objects.all(), required=False
+    )
 
     class Meta:
         model = Facility
@@ -203,7 +209,9 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "sphere",
             "statistics",
             "status",
-            "application_status"
+            "application_status",
+            "region",
+            "city",
         )
 
 
@@ -230,7 +238,6 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "city",
             "location_building",
             "status",
-            "application_status",
             "funding_source",
             "is_camera",
         )
@@ -383,7 +390,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
 
 
 class SyncCreateUpdateSerializer(serializers.Serializer):
-    shaffof_id = serializers.IntegerField(required=True)
+    shaffof_id = serializers.CharField(required=True)
 
 
 class ApplicationListSerializer(serializers.ModelSerializer):
@@ -528,6 +535,7 @@ class CommissioningApplicationListSerializer(serializers.ModelSerializer):
 
 class CommissioningApplicationDetailSerializer(serializers.ModelSerializer):
     region = RegionSerializer()
+    city = CitySerializer()
 
     class Meta:
         model = CommissioningApplication

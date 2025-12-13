@@ -9,8 +9,10 @@ from apps.authentication.api.v1.controllers.login import (
     UserLoginController,
     UserMeController,
     UserCreateListController,
-    UserByIDADetailUpdateController,
+    UserByIDADetailUpdateDeleteController,
     InspektorStatisticsController,
+    InspektorStatisticsController,
+    UserMeDetailController,
 )
 from apps.core.exceptions import ObjectNotFoundException
 from apps.core.permissions import IsHrPermission, IsOperatorPermission
@@ -97,7 +99,7 @@ class UserLoginAPIView(APIView):
         return UserLoginController(request=self.request).execute()
 
 
-class UserByIDDetailUpdateAPIView(APIViewObject):
+class UserByIDDetailUpdateDeleteAPIView(APIViewObject):
     permission_classes = [IsHrPermission | IsOperatorPermission]
     model = User
     lookup_field = "id"
@@ -118,22 +120,32 @@ class UserByIDDetailUpdateAPIView(APIViewObject):
         return obj
 
     @auto_schema(
-        controller_map={200: UserByIDADetailUpdateController},
+        controller_map={200: UserByIDADetailUpdateDeleteController},
         tags=["User"],
         operation_description="Login",
     )
     def get(self, request, *args, **kwargs):
-        return UserByIDADetailUpdateController(
+        return UserByIDADetailUpdateDeleteController(
             request=request, user_obj=self.get_object()
         ).execute()
 
     @auto_schema(
-        controller_map={200: UserByIDADetailUpdateController},
+        controller_map={200: UserByIDADetailUpdateDeleteController},
         tags=["User"],
         operation_description="User Update",
     )
     def patch(self, request, *args, **kwargs):
-        return UserByIDADetailUpdateController(
+        return UserByIDADetailUpdateDeleteController(
+            request=request, user_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={200: UserByIDADetailUpdateDeleteController},
+        tags=["User"],
+        operation_description="User delete",
+    )
+    def delete(self, request, *args, **kwargs):
+        return UserByIDADetailUpdateDeleteController(
             request=request, user_obj=self.get_object()
         ).execute()
 
@@ -146,7 +158,7 @@ class UserMeAPIView(APIViewObject):
         return UserMeController(request=self.request).execute()
 
     @auto_schema(
-        controller_map={200: UserByIDADetailUpdateController},
+        controller_map={200: UserMeDetailController},
         tags=["User"],
         operation_description="User Update",
     )
