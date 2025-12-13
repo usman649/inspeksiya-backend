@@ -11,6 +11,8 @@ from apps.authentication.api.v1.controllers.login import (
     UserCreateListController,
     UserByIDADetailUpdateDeleteController,
     InspektorStatisticsController,
+    InspektorStatisticsController,
+    UserMeDetailController,
 )
 from apps.core.exceptions import ObjectNotFoundException
 from apps.core.permissions import IsHrPermission, IsOperatorPermission
@@ -156,7 +158,7 @@ class UserMeAPIView(APIViewObject):
         return UserMeController(request=self.request).execute()
 
     @auto_schema(
-        controller_map={200: UserByIDADetailUpdateDeleteController},
+        controller_map={200: UserMeDetailController},
         tags=["User"],
         operation_description="User Update",
     )
