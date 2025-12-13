@@ -92,34 +92,6 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
             user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
         )
 
-class UserMeDetailController(BaseCRUDController):
-    response_serializer_class = UserGetSerializer
-    serializer_class = MeSerializer
-
-    def __init__(self, request, user_obj: User):
-        super().__init__(request)
-        self.user_obj = user_obj
-
-    def get(self, *args, **kwargs) -> Response:
-        return self.get_response_object(
-            self.user_obj,
-            context={"request": self.request},
-            status_code=status.HTTP_200_OK,
-        )
-
-    def patch(self, *args, **kwargs) -> Response:
-        serializer = self.serializer_class(
-            data=self.request.data,
-            instance=self.user_obj,
-            context={"request": self.request},
-            partial=True,
-        )
-        serializer.is_valid(raise_exception=True)
-        user_obj = serializer.save()
-        return self.get_response_object(
-            user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
-        )
-
     def delete(self, *args, **kwargs) -> Response:
         user_id = self.user_obj.id
         current_user = self.request.user
@@ -186,6 +158,35 @@ class UserMeDetailController(BaseCRUDController):
         return self.get_response_object(
             status_code=status.HTTP_204_NO_CONTENT,
             context={"request": self.request},
+        )
+
+
+class UserMeDetailController(BaseCRUDController):
+    response_serializer_class = UserGetSerializer
+    serializer_class = MeSerializer
+
+    def __init__(self, request, user_obj: User):
+        super().__init__(request)
+        self.user_obj = user_obj
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.user_obj,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
+
+    def patch(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(
+            data=self.request.data,
+            instance=self.user_obj,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        user_obj = serializer.save()
+        return self.get_response_object(
+            user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
         )
 
 
