@@ -86,22 +86,6 @@ class UserCreateListAPIView(APIView):
     def get(self, request, *args, **kwargs):
         return UserCreateListController(request=request).execute()
 
-    @auto_schema(
-        controller_map={200: UserCreateListController},
-        tags=["User"],
-        operation_description="User List",
-        manual_parameters=[
-            openapi.Parameter(
-                name="user_id",
-                in_=openapi.IN_QUERY,
-                description="user delete",
-                type=openapi.TYPE_INTEGER,
-            )
-        ]
-    )
-    def delete(self, request, *args, **kwargs):
-        return UserCreateListController(request=request).execute()
-
 
 class UserLoginAPIView(APIView):
     permission_classes = [AllowAny]
@@ -149,6 +133,16 @@ class UserByIDDetailUpdateAPIView(APIViewObject):
         operation_description="User Update",
     )
     def patch(self, request, *args, **kwargs):
+        return UserByIDADetailUpdateController(
+            request=request, user_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={200: UserByIDADetailUpdateController},
+        tags=["User"],
+        operation_description="User delete",
+    )
+    def delete(self, request, *args, **kwargs):
         return UserByIDADetailUpdateController(
             request=request, user_obj=self.get_object()
         ).execute()

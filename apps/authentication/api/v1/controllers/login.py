@@ -1,5 +1,4 @@
 from apps.authentication.api.v1.filters.user_filter import UserFilter
-from drf_yasg.openapi import Response
 from rest_framework import status
 from rest_framework.response import Response
 
@@ -12,7 +11,8 @@ from apps.authentication.api.v1.serializers.user import (
     UserSelfUpdateSerializer,
     InspectorQuantitySerializer,
     UserAdditionalInformationSerializer,
-    UserSerializerCreateUpdateWithoutShaffof, MeSerializer,
+    UserSerializerCreateUpdateWithoutShaffof,
+    MeSerializer,
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
@@ -90,6 +90,74 @@ class UserByIDADetailUpdateController(BaseCRUDController):
         user_obj = serializer.save()
         return self.get_response_object(
             user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        user_id = self.user_obj.id
+        current_user = self.request.user
+
+        if not user_id:
+            return Response(
+                {"message": "user_id is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        allowed_deletable_roles = {
+            User.UserRoles.SUPERADMIN: {
+                User.UserRoles.REPUBLIC_HR,
+                User.UserRoles.REPUBLIC_OPERATOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+            },
+            User.UserRoles.REPUBLIC_HR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+            },
+            User.UserRoles.REPUBLIC_OPERATOR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+            },
+            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
+            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
+            User.UserRoles.INSPECTOR: set(),
+        }
+
+        target_user = User.objects.filter(id=user_id).first()
+        if not target_user:
+            return Response(
+                {"message": "self_delete"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        if target_user.role not in allowed_deletable_roles.get(
+            current_user.role, set()
+        ):
+            return Response(
+                {"message": "not_access"}, status=status.HTTP_405_METHOD_NOT_ALLOWED
+            )
+
+        allowed_region_roles = {
+            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
+            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
+        }
+        allowed_targets = allowed_region_roles.get(current_user.role, set())
+        if (
+            target_user.role in allowed_targets
+            and target_user.region != current_user.region
+        ):
+            return Response(
+                {"message": "not_belong_to_delete"},
+                status=status.HTTP_405_METHOD_NOT_ALLOWED,
+            )
+
+        target_user.delete()
+        return self.get_response_object(
+            status_code=status.HTTP_204_NO_CONTENT,
+            context={"request": self.request},
         )
 
 
@@ -221,65 +289,4 @@ class UserCreateListController(BaseCRUDController):
 
         users = users.exclude(id=current_user.id)
 
-        return self.get_paginated_response(
-            users,
-            context={"request": self.request}
-        )
-
-    def delete(self, *args, **kwargs):
-        user_id = self.request.query_params.get("user_id")
-        current_user = self.request.user
-
-        if not user_id:
-            return Response(
-                {"message": "user_id is required"},
-                status=status.HTTP_400_BAD_REQUEST
-            )
-
-        allowed_deletable_roles = {
-            User.UserRoles.SUPERADMIN: {
-                User.UserRoles.REPUBLIC_HR,
-                User.UserRoles.REPUBLIC_OPERATOR,
-                User.UserRoles.REPUBLIC_COMPLAINANT,
-                User.UserRoles.HR,
-                User.UserRoles.COMPLAINANT,
-                User.UserRoles.OPERATOR,
-                User.UserRoles.INSPECTOR,
-            },
-            User.UserRoles.REPUBLIC_HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR, User.UserRoles.HR, User.UserRoles.COMPLAINANT},
-            User.UserRoles.REPUBLIC_OPERATOR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR, User.UserRoles.COMPLAINANT},
-            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
-            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
-            User.UserRoles.INSPECTOR: set(),
-        }
-
-        target_user = User.objects.filter(id=user_id).first()
-        if not target_user:
-            return Response(
-                {"message": "self_delete"},
-                status=status.HTTP_404_NOT_FOUND
-            )
-
-        if target_user.role not in allowed_deletable_roles.get(current_user.role, set()):
-            return Response(
-                {"message": "not_access"},
-                status=status.HTTP_405_METHOD_NOT_ALLOWED
-            )
-
-
-        allowed_region_roles = {
-            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
-            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
-        }
-        allowed_targets = allowed_region_roles.get(current_user.role, set())
-        if target_user.role in allowed_targets and target_user.region != current_user.region:
-            return Response(
-                {"message": "not_belong_to_delete"},
-                status=status.HTTP_405_METHOD_NOT_ALLOWED
-            )
-
-        target_user.delete()
-        return Response(
-            {"message": "success"},
-            status=status.HTTP_204_NO_CONTENT
-        )
+        return self.get_paginated_response(users, context={"request": self.request})
