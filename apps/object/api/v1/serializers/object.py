@@ -12,6 +12,7 @@ from apps.object.models import (
     FacilitySupervisors,
     FacilityBlocks,
     CommissioningApplication,
+    Customer,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -217,12 +218,19 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
         )
 
 
+class CustomerListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Customer
+        fields = ("id", "identification_number", "organization_name", "phone_number")
+
+
 class FacilityShortSerializer(serializers.ModelSerializer):
     region = RegionSerializer(read_only=True)
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
     name = serializers.SerializerMethodField()
     is_camera = serializers.SerializerMethodField()
+    customer = CustomerListSerializer()
 
     class Meta:
         model = Facility
@@ -242,6 +250,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "status",
             "funding_source",
             "is_camera",
+            "customer",
         )
 
     def get_name(self, obj):
@@ -357,6 +366,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
     cameras = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
     city = CitySerializer()
+    customer = CustomerListSerializer()
 
     class Meta(FacilityShortSerializer.Meta):
         fields = FacilityShortSerializer.Meta.fields + (
@@ -383,6 +393,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "statistics",
             "blocks",
             "cameras",
+            "customer",
         )
 
     def get_cameras(self, obj):
