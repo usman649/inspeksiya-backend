@@ -2,6 +2,7 @@ from django.db import models
 from apps.abstraction.base_model import CreatedUpdatedAbstractModel
 from django.core.validators import RegexValidator
 from django.utils.translation import gettext_lazy as _
+from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 class RegionChoices(models.TextChoices):
@@ -130,6 +131,9 @@ class Facility(CreatedUpdatedAbstractModel):
     funding_source = models.JSONField(blank=True, null=True)
     sphere = models.JSONField(blank=True, null=True)
     statistics = models.JSONField(blank=True, null=True)
+    customer = models.ForeignKey(
+        "object.Customer", on_delete=models.SET_NULL, null=True, blank=True
+    )
 
     def __str__(self):
         return self.name or ""
@@ -297,6 +301,21 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
     building_type_name = models.CharField(max_length=500, null=True, blank=True)
     ownership_document = models.CharField(max_length=500, null=True, blank=True)
     end_date = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return str(self.id)
+
+
+class Customer(CreatedUpdatedAbstractModel):
+    identification_number = models.IntegerField(
+        unique=True,
+        validators=[
+            MinValueValidator(0),
+            MaxValueValidator(999999999),
+        ],
+    )
+    organization_name = models.CharField(max_length=500, null=True, blank=True)
+    phone_number = models.CharField(max_length=224, null=True, blank=True)
 
     def __str__(self):
         return str(self.id)
