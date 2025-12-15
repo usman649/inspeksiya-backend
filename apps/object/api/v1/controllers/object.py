@@ -12,6 +12,7 @@ from apps.object.api.v1.filters.object_filter import (
     ApplicationCalendarFilter,
     ConclutionFilter,
     CommissioningApplicationFilter,
+    CustomerFilter,
 )
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
@@ -38,6 +39,7 @@ from apps.object.api.v1.serializers.object import (
     ConclutionExcelSerializer,
     CommissioningApplicationListSerializer,
     CommissioningApplicationDetailSerializer,
+    CustomerListSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -51,6 +53,7 @@ from apps.object.models import (
     Region,
     Conclution,
     CommissioningApplication,
+    Customer,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -993,4 +996,15 @@ class CommissioningApplicationDetailController(BaseCRUDController):
             self.application,
             context={"request": self.request},
             status_code=status.HTTP_200_OK,
+        )
+
+
+class CustomerListController(BaseController):
+    response_serializer_class = CustomerListSerializer
+
+    def _execute(self, *args, **kwargs):
+        customers = Customer.objects.all()
+        customers = CustomerFilter(self.request.query_params, queryset=customers).qs
+        return self.get_response(
+            customers, many=True, context={"request": self.request}
         )

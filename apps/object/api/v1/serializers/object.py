@@ -12,6 +12,7 @@ from apps.object.models import (
     FacilitySupervisors,
     FacilityBlocks,
     CommissioningApplication,
+    Customer,
 )
 from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from datetime import datetime, timedelta
@@ -145,6 +146,7 @@ class FacilityShaffofCreateSerializer(serializers.ModelSerializer):
             "statistics",
             "application_status",
             "status",
+            "customer",
         )
 
 
@@ -212,7 +214,14 @@ class FacilityShaffofUpdateSerializer(serializers.ModelSerializer):
             "application_status",
             "region",
             "city",
+            "customer",
         )
+
+
+class CustomerListSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Customer
+        fields = ("id", "identification_number", "organization_name", "phone_number")
 
 
 class FacilityShortSerializer(serializers.ModelSerializer):
@@ -221,6 +230,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
     name = serializers.SerializerMethodField()
     is_camera = serializers.SerializerMethodField()
+    customer = CustomerListSerializer()
 
     class Meta:
         model = Facility
@@ -240,6 +250,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "status",
             "funding_source",
             "is_camera",
+            "customer",
         )
 
     def get_name(self, obj):
@@ -354,6 +365,8 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 class FacilityDetailSerializer(FacilityShortSerializer):
     cameras = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
+    city = CitySerializer()
+    customer = CustomerListSerializer()
 
     class Meta(FacilityShortSerializer.Meta):
         fields = FacilityShortSerializer.Meta.fields + (
@@ -380,6 +393,7 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "statistics",
             "blocks",
             "cameras",
+            "customer",
         )
 
     def get_cameras(self, obj):
