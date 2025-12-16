@@ -9,9 +9,11 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationRegionCountListController,
     ViolationTypeCountListController,
     ViolationOperatorViolationCalendarController,
+    ViolationShaffofListController,
 )
 from drf_yasg import openapi
 from apps.core.permissions import IsOperatorPermission
+from rest_framework.authentication import TokenAuthentication
 
 
 class ViolationUpdateDetailAPIView(APIViewObject):
@@ -170,3 +172,23 @@ class ViolationOperatorViolationCalendarListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ViolationOperatorViolationCalendarController(request=request).execute()
+
+
+class ViolationShaffofListAPIView(APIView):
+    authentication_classes = [TokenAuthentication]
+
+    @auto_schema(
+        controller_map={200: ViolationShaffofListController},
+        tags=["Violation"],
+        operation_description="Violation shaffof list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Filter violation by type ",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationShaffofListController(request=request).execute()

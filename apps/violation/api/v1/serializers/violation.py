@@ -1,11 +1,12 @@
 from rest_framework import serializers
 
+from apps.object.api.v1.serializers import RegionSerializer
+from apps.object.models import Facility
 from apps.violation.api.v1.serializers.operator_violation import (
     OperatorViolationListSerializer,
 )
 from apps.violation.models import Violation
-from apps.object.api.v1.serializers.object import FacilityShortSerializer
-from apps.authentication.api.v1.serializers.user import UserGetSerializer
+from apps.authentication.models import User
 
 
 class ViolationUpdateSerializer(serializers.ModelSerializer):
@@ -48,9 +49,25 @@ class ViolationCreateSerializer(serializers.ModelSerializer):
         )
 
 
+class InspectorViolationShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "full_name")
+
+
+class FacilityViolationShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "object_name",
+        )
+
+
 class ViolationListSerializer(serializers.ModelSerializer):
-    facility = FacilityShortSerializer(read_only=True)
-    inspector = UserGetSerializer(read_only=True)
+    facility = FacilityViolationShortSerializer(read_only=True)
+    inspector = InspectorViolationShortSerializer(read_only=True)
 
     class Meta:
         model = Violation
@@ -85,3 +102,45 @@ class ViolationTypeCountListSerializer(serializers.Serializer):
 class ViolationOperatorViolationCalendarSerializer(serializers.Serializer):
     violations = ViolationListSerializer(many=True)
     operator_violations = OperatorViolationListSerializer(many=True)
+
+
+class FacilityShaffofShortSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "inspector",
+            "region",
+            "task_id",
+            "status",
+            "object_name",
+        )
+
+
+class InspectorShaffofShortSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
+    class Meta:
+        model = User
+        fields = ("id", "region", "full_name", "phone_number")
+
+
+class ViolationShaffofSerializer(serializers.ModelSerializer):
+    facility = FacilityShaffofShortSerializer(read_only=True)
+    inspector = InspectorShaffofShortSerializer(read_only=True)
+
+    class Meta:
+        model = Violation
+        fields = (
+            "id",
+            "facility",
+            "inspector",
+            "video",
+            "image",
+            "description",
+            "violation_type",
+            "violation_status",
+            "created_at",
+        )

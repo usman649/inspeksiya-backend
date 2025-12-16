@@ -43,4 +43,9 @@ urlpatterns = [
         views.ViolationOperatorViolationCalendarListAPIView.as_view(),
         name="violation-operator-violation-calendar",
     ),
+    path(
+        "shaffof/",
+        views.ViolationShaffofListAPIView.as_view(),
+        name="violation-shaffof-list",
+    ),
 ]
