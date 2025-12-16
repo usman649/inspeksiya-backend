@@ -203,7 +203,18 @@ class UserGetSerializer(serializers.ModelSerializer):
         return obj.user_contracts.exists()
 
 class MeSerializer(serializers.ModelSerializer):
-    old_password = serializers.CharField(required=False, allow_blank=True)
+    old_password = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        style={"input_type": "password"},
+    )
+    password = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+        style={"input_type": "password"},
+    )
 
     class Meta:
         model = User
@@ -221,14 +232,25 @@ class MeSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         old_password = validated_data.pop("old_password", None)
         new_password = validated_data.pop("password", None)
+        if "username" in validated_data:
+            validated_data["username"] = validated_data["username"].lower().strip()
+        if "phone_number" in validated_data and validated_data["phone_number"]:
+            validated_data["phone_number"] = validated_data["phone_number"].strip()
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
-        if instance.check_password(old_password):
+        if new_password is not None:
+            if not old_password:
+                raise serializers.ValidationError(
+                    {"old_password": "Old password is required."}
+                )
+
+            if not instance.check_password(old_password):
+                raise serializers.ValidationError(
+                    {"old_password": "Old password is incorrect."}
+                )
+
             instance.set_password(new_password)
-        else:
-            raise serializers.ValidationError(
-                {"old_password": "Old password is incorrect."}
-            )
+
         instance.save()
         return instance
 
@@ -375,38 +397,4 @@ class InspectorSyncSerializer(serializers.Serializer):
         instance.organization_name = validated_data.get("organization_name", "")
         instance.save()
 
-        return instance
-
-
-
-
-class MeSerializer(serializers.ModelSerializer):
-
-    old_password = serializers.CharField(required=False, allow_blank=True)
-
-    class Meta:
-        model = User
-        fields = (
-            "id",
-            "username",
-            "old_password",
-            "password",
-            "full_name",
-            "phone_number",
-
-        )
-        write_only_fields = ("password", "old_password")
-
-    def update(self, instance, validated_data):
-        old_password = validated_data.pop("old_password", None)
-        new_password = validated_data.pop("password", None)
-        for attr, value in validated_data.items():
-            setattr(instance, attr, value)
-        if instance.check_password(old_password):
-            instance.set_password(new_password)
-        else:
-            raise serializers.ValidationError(
-                {"old_password": "Old password is incorrect."}
-            )
-        instance.save()
         return instance
