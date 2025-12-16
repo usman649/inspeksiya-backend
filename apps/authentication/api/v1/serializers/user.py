@@ -207,13 +207,11 @@ class MeSerializer(serializers.ModelSerializer):
         write_only=True,
         required=False,
         allow_blank=True,
-        style={"input_type": "password"},
     )
     password = serializers.CharField(
         write_only=True,
         required=False,
         allow_blank=True,
-        style={"input_type": "password"},
     )
 
     class Meta:
@@ -232,10 +230,6 @@ class MeSerializer(serializers.ModelSerializer):
     def update(self, instance, validated_data):
         old_password = validated_data.pop("old_password", None)
         new_password = validated_data.pop("password", None)
-        if "username" in validated_data:
-            validated_data["username"] = validated_data["username"].lower().strip()
-        if "phone_number" in validated_data and validated_data["phone_number"]:
-            validated_data["phone_number"] = validated_data["phone_number"].strip()
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
         if new_password is not None:
