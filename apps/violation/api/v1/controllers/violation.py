@@ -324,11 +324,16 @@ class ViolationShaffofListController(BaseController):
     def get_queryset(self):
         violation_type = self.request.query_params.get("type")
 
-        if violation_type == "operator_violation":
+        # 1-type is operator violations
+        if violation_type in [1, "1"]:
             self.response_serializer_class = OperatorViolationShaffofSerializer
             return OperatorViolation.objects.all()
 
-        return Violation.objects.all()
+        # 2-type is ai violations
+        elif violation_type in [2, "2"]:
+            return Violation.objects.all()
+
+        return []
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()

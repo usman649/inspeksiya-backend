@@ -1,6 +1,5 @@
 from rest_framework import serializers
 
-from apps.object.api.v1.serializers import RegionSerializer
 from apps.object.models import Facility
 from apps.violation.api.v1.serializers.operator_violation import (
     OperatorViolationListSerializer,
@@ -105,31 +104,29 @@ class ViolationOperatorViolationCalendarSerializer(serializers.Serializer):
 
 
 class FacilityShaffofShortSerializer(serializers.ModelSerializer):
-    region = RegionSerializer()
-
     class Meta:
         model = Facility
         fields = (
             "id",
-            "inspector",
-            "region",
+            "shaffof_id",
             "task_id",
-            "status",
-            "object_name",
         )
 
 
 class InspectorShaffofShortSerializer(serializers.ModelSerializer):
-    region = RegionSerializer()
+    shaffof_id = serializers.IntegerField(
+        source="user_additional_informations.shaffof_id"
+    )
 
     class Meta:
         model = User
-        fields = ("id", "region", "full_name", "phone_number")
+        fields = ("id", "shaffof_id", "full_name", "phone_number")
 
 
 class ViolationShaffofSerializer(serializers.ModelSerializer):
     facility = FacilityShaffofShortSerializer(read_only=True)
     inspector = InspectorShaffofShortSerializer(read_only=True)
+    files = serializers.SerializerMethodField()
 
     class Meta:
         model = Violation
@@ -137,10 +134,20 @@ class ViolationShaffofSerializer(serializers.ModelSerializer):
             "id",
             "facility",
             "inspector",
-            "video",
-            "image",
+            "files",
             "description",
             "violation_type",
             "violation_status",
             "created_at",
         )
+
+    def get_files(self, obj):
+        files = []
+
+        if obj.video:
+            files.append(obj.video.url)
+
+        if obj.image:
+            files.append(obj.image.url)
+
+        return files

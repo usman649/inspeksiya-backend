@@ -4,7 +4,6 @@ from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from apps.authentication.models import User
 from apps.object.api.v1.serializers.object import (
     FacilityDetailSerializer,
-    RegionSerializer,
 )
 from apps.object.models import Facility
 from apps.violation.models import OperatorViolation
@@ -60,31 +59,30 @@ class OperatorViolationUpdateSerializer(serializers.ModelSerializer):
 
 
 class FacilityShaffofShortSerializer(serializers.ModelSerializer):
-    region = RegionSerializer()
 
     class Meta:
         model = Facility
         fields = (
             "id",
-            "inspector",
-            "region",
             "task_id",
-            "status",
-            "object_name",
+            "shaffof_id",
         )
 
 
 class InspectorShaffofShortSerializer(serializers.ModelSerializer):
-    region = RegionSerializer()
+    shaffof_id = serializers.IntegerField(
+        source="user_additional_informations.shaffof_id"
+    )
 
     class Meta:
         model = User
-        fields = ("id", "region", "full_name", "phone_number")
+        fields = ("id", "shaffof_id", "full_name", "phone_number")
 
 
 class OperatorViolationShaffofSerializer(serializers.ModelSerializer):
     facility = FacilityShaffofShortSerializer()
     inspector = InspectorShaffofShortSerializer()
+    files = serializers.SerializerMethodField()
 
     class Meta:
         model = OperatorViolation
@@ -98,3 +96,8 @@ class OperatorViolationShaffofSerializer(serializers.ModelSerializer):
             "files",
             "created_at",
         )
+
+    def get_files(self, obj):
+        if obj.files:
+            return [obj.files.url]
+        return []

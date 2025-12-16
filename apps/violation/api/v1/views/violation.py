@@ -185,8 +185,8 @@ class ViolationShaffofListAPIView(APIView):
             openapi.Parameter(
                 name="type",
                 in_=openapi.IN_QUERY,
-                description="Filter violation by type ",
-                type=openapi.TYPE_STRING,
+                description="Filter violation by type",
+                type=openapi.TYPE_INTEGER,
             ),
         ],
     )
