@@ -1,18 +1,30 @@
 from rest_framework import serializers
 
-from apps.authentication.api.v1.serializers.user import UserGetSerializer
 from apps.authentication.models import User
-from apps.object.api.v1.serializers.object import (
-    FacilityDetailSerializer,
-)
 from apps.object.models import Facility
 from apps.violation.models import OperatorViolation
 from rest_framework.exceptions import ValidationError
 
 
+class InspectorOperatorViolationShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "full_name")
+
+
+class FacilityOperatorViolationShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "object_name",
+        )
+
+
 class OperatorViolationListSerializer(serializers.ModelSerializer):
-    inspector = UserGetSerializer(read_only=True)
-    facility = FacilityDetailSerializer(read_only=True)
+    inspector = InspectorOperatorViolationShortSerializer(read_only=True)
+    facility = FacilityOperatorViolationShortSerializer(read_only=True)
 
     class Meta:
         model = OperatorViolation
