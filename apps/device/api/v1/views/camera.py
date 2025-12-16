@@ -1,6 +1,6 @@
 from rest_framework.views import APIView
 from apps.core.swagger import auto_schema
-from apps.core.permissions import IsOperatorPermission
+from apps.core.permissions import IsOperatorPermission, IsRepublicOperatorPermission
 from apps.core.core import APIViewObject
 from apps.device.api.v1.controllers.camera import (
     CameraCreateListController,
@@ -11,7 +11,7 @@ from drf_yasg import openapi
 
 
 class CameraCreateListAPIView(APIView):
-    permission_classes = [IsOperatorPermission]
+    permission_classes = [IsRepublicOperatorPermission]
 
     @auto_schema(
         controller_map={201: CameraCreateListController},

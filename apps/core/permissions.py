@@ -14,6 +14,17 @@ class IsOperatorPermission(IsAuthenticated):
         )
 
 
+class IsRepublicOperatorPermission(IsAuthenticated):
+    def has_permission(self, request, view):
+        is_authenticated = super().has_permission(request, view)
+        if not is_authenticated:
+            return False
+        return request.user.get_role() in (
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        )
+
+
 class IsHrPermission(IsAuthenticated):
     def has_permission(self, request, view):
         is_authenticated = super().has_permission(request, view)
@@ -24,7 +35,7 @@ class IsHrPermission(IsAuthenticated):
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_HR,
             User.UserRoles.OPERATOR,
-            User.UserRoles.COMPLAINANT
+            User.UserRoles.COMPLAINANT,
         )
 
 
