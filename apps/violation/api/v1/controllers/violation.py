@@ -9,6 +9,10 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationRegionCountListSerializer,
     ViolationTypeCountListSerializer,
     ViolationOperatorViolationCalendarSerializer,
+    ViolationShaffofSerializer,
+)
+from apps.violation.api.v1.serializers.operator_violation import (
+    OperatorViolationShaffofSerializer,
 )
 from apps.violation.models import Violation, OperatorViolation
 from django.db.models import Count, F, Case, When, IntegerField
@@ -311,4 +315,28 @@ class ViolationOperatorViolationCalendarController(BaseController):
         return self.get_response_object(
             data,
             context={"request": self.request},
+        )
+
+
+class ViolationShaffofListController(BaseController):
+    response_serializer_class = ViolationShaffofSerializer
+
+    def get_queryset(self):
+        violation_type = self.request.query_params.get("type")
+
+        # 1-type is operator violations
+        if violation_type in [1, "1"]:
+            self.response_serializer_class = OperatorViolationShaffofSerializer
+            return OperatorViolation.objects.all()
+
+        # 2-type is ai violations
+        elif violation_type in [2, "2"]:
+            return Violation.objects.all()
+
+        return []
+
+    def _execute(self, *args, **kwargs):
+        violations = self.get_queryset()
+        return self.get_paginated_response(
+            violations, context={"request": self.request}
         )
