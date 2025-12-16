@@ -1,6 +1,7 @@
 from rest_framework import serializers
 
 from apps.authentication.models import User
+from apps.object.api.v1.serializers import RegionSerializer
 from apps.object.models import Facility
 from apps.violation.models import OperatorViolation
 from rest_framework.exceptions import ValidationError
@@ -13,12 +14,15 @@ class InspectorOperatorViolationShortSerializer(serializers.ModelSerializer):
 
 
 class FacilityOperatorViolationShortSerializer(serializers.ModelSerializer):
+    region = RegionSerializer()
+
     class Meta:
         model = Facility
         fields = (
             "id",
             "name",
             "object_name",
+            "region",
         )
 
 
