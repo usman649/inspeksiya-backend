@@ -2,6 +2,7 @@ from rest_framework import serializers
 from apps.device.models import Camera, Image
 from django.conf import settings
 from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
+from apps.core.exceptions import ValidationError
 
 
 class BaseCameraSerializer(serializers.ModelSerializer):
@@ -24,6 +25,14 @@ class CameraCreateUpdateSerializer(BaseCameraSerializer):
     class Meta(BaseCameraSerializer.Meta):
         model = BaseCameraSerializer.Meta.model
         fields = BaseCameraSerializer.Meta.fields + ("verification_code",)
+
+    def validate_device_no(self, value):
+        if Camera.objects.filter(device_no=value).exists():
+            raise ValidationError(
+                message="Camera with this device number already exists",
+                message_key="device_no",
+            )
+        return value
 
 
 class ImageSerializer(serializers.ModelSerializer):
