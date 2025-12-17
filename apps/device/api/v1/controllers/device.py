@@ -330,12 +330,14 @@ class BodyCameraController(BaseController):
 
         device_nos = ",".join(str(cam.device_no) for cam in body_cameras)
         device_to_inspector = {cam.device_no: cam.inspector for cam in body_cameras}
+        device_to_id = {cam.device_no: cam.id for cam in body_cameras}
 
         response_data = DeviceBusinessLogic.locations_service(jsession, device_nos)
 
         for device in response_data:
             di = int(device.get("di"))
             device["inspector"] = device_to_inspector.get(di)
+            device["id"] = device_to_id.get(di)
 
         return self.get_paginated_response(
             response_data, context={"request": self.request}
