@@ -12,7 +12,6 @@ from apps.device.api.v1.serializers.camera import (
 from apps.device.models import Camera
 from apps.device.api.v1.filters.device_filter import CameraFilter
 from rest_framework.exceptions import ValidationError
-from django.utils.translation import gettext_lazy as _
 
 
 class CameraCreateListController(BaseCRUDController):
@@ -22,11 +21,11 @@ class CameraCreateListController(BaseCRUDController):
     def post(self, *args, **kwargs) -> Response:
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
-        device_no = serializer.data.get("device_no")
+        device_no = serializer.validated_data.get("device_no")
         camera = Camera.objects.filter(device_no=device_no).first()
         if camera:
             raise ValidationError(
-                detail={"message": _("Camera with this device number already exists")}
+                detail={"message": "Camera with this device number already exists"}
             )
         camera = serializer.save()
         return self.get_response_object(
@@ -65,11 +64,11 @@ class CameraUpdateDetailDeleteController(BaseCRUDController):
             data=self.request.data, instance=self.camera_obj, partial=True
         )
         serializer.is_valid(raise_exception=True)
-        device_no = self.request.data.get("device_no")
+        device_no = serializer.validated_data.get("device_no")
         camera = Camera.objects.filter(device_no=device_no).first()
         if camera:
             raise ValidationError(
-                detail={"message": _("Camera with this device number already exists")}
+                detail={"message": "Camera with this device number already exists"}
             )
         camera_obj = serializer.save()
         return self.get_response_object(camera_obj, context={"request": self.request})
