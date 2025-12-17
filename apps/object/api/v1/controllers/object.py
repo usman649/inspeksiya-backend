@@ -229,6 +229,8 @@ class FacilityListController(BaseCRUDController):
                 Facility.objects.filter(facility_application_type="facility")
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
                 .prefetch_related("files", "responsible_organizations")
+            ).annotate(
+                cameras_count=Sum("cameras__channel", filter=Q(cameras__is_active=True))
             )
         else:
             facility_objects = (
@@ -237,6 +239,8 @@ class FacilityListController(BaseCRUDController):
                 )
                 .select_related("inspector", "city", "inspector__inspector_body_cam")
                 .prefetch_related("files", "responsible_organizations")
+            ).annotate(
+                cameras_count=Sum("cameras__channel", filter=Q(cameras__is_active=True))
             )
         return facility_objects
 
