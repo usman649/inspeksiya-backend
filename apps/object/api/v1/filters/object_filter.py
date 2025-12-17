@@ -243,6 +243,7 @@ class CommissioningApplicationFilter(django_filters.FilterSet):
     def filter_archived(self, queryset, name, value):
         base_status = CommissioningApplication.CommissioningApplicationStatus
         statuses = [
+            base_status.PERMIT_ISSUED,
             base_status.INSPECTION_REJECTED,
             base_status.ORGANIZATION_REJECTED,
             base_status.CANCELED,

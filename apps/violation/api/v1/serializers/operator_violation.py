@@ -40,6 +40,7 @@ class OperatorViolationListSerializer(serializers.ModelSerializer):
             "operator_violation_status",
             "description",
             "files",
+            'created_at'
         )
 
 

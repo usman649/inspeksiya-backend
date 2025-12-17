@@ -229,8 +229,8 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     inspector = UserGetSerializer(read_only=True)
     supervisors = FacilitySupervisorSerializer(many=True, read_only=True)
     name = serializers.SerializerMethodField()
-    is_camera = serializers.SerializerMethodField()
     customer = CustomerListSerializer()
+    cameras_count = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Facility
@@ -249,15 +249,12 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "location_building",
             "status",
             "funding_source",
-            "is_camera",
+            "cameras_count",
             "customer",
         )
 
     def get_name(self, obj):
         return obj.name or obj.object_name
-
-    def get_is_camera(self, obj):
-        return obj.cameras.filter(is_active=True).count() >= 1
 
 
 class ConclutionSerializer(serializers.ModelSerializer):
