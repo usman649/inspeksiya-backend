@@ -28,6 +28,8 @@ from apps.object.api.v1.controllers.object import (
     CommissioningApplicationListController,
     CommissioningApplicationDetailController,
     CustomerListController,
+    FacilityCustomerCreateController,
+    FacilityCustomUpdateDeleteController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -37,7 +39,11 @@ from apps.object.models import (
     CommissioningApplication,
     Customer,
 )
-from apps.core.permissions import IsComplainantPermission, IsOperatorPermission
+from apps.core.permissions import (
+    IsComplainantPermission,
+    IsOperatorPermission,
+    IsRepublicOperatorPermission,
+)
 from apps.object.models import Conclution
 
 
@@ -228,6 +234,12 @@ class FacilityListAPIView(APIView):
                 name="is_archived",
                 in_=openapi.IN_QUERY,
                 description="Archived facilities",
+                type=openapi.TYPE_BOOLEAN,
+            ),
+            openapi.Parameter(
+                name="is_shaffof",
+                in_=openapi.IN_QUERY,
+                description="Custom facilities filter",
                 type=openapi.TYPE_BOOLEAN,
             ),
         ],
@@ -759,3 +771,41 @@ class CustomerListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return CustomerListController(request=request).execute()
+
+
+class FacilityCustomCreateAPIView(APIView):
+    permission_classes = [IsRepublicOperatorPermission]
+    model = Facility
+
+    @auto_schema(
+        controller_map={200: FacilityCustomerCreateController},
+        tags=["Facility"],
+    )
+    def post(self, request, *args, **kwargs):
+        return FacilityCustomerCreateController(request=request).execute()
+
+
+class FacilityCustomUpdateDeleteAPIView(APIViewObject):
+    permission_classes = [IsRepublicOperatorPermission]
+    model = Facility
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: FacilityCustomUpdateDeleteController},
+        operation_description="Facility custom update",
+        tags=["Facility"],
+    )
+    def patch(self, request, *args, **kwargs):
+        return FacilityCustomUpdateDeleteController(
+            request=request, facility_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={204: FacilityCustomUpdateDeleteController},
+        operation_description="Facility custom delete",
+        tags=["Facility"],
+    )
+    def delete(self, request, *args, **kwargs):
+        return FacilityCustomUpdateDeleteController(
+            request=request, facility_obj=self.get_object()
+        ).execute()

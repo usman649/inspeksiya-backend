@@ -40,6 +40,7 @@ from apps.object.api.v1.serializers.object import (
     CommissioningApplicationListSerializer,
     CommissioningApplicationDetailSerializer,
     CustomerListSerializer,
+    FacilityCustomerCreateUpdateSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -58,7 +59,7 @@ from apps.object.models import (
 from apps.violation.models import Violation
 from rest_framework.response import Response
 from django.db.models import Count, Sum, F, Q
-from apps.core.exceptions import ConclutionEndedAtTimeException
+from apps.core.exceptions import ConclutionEndedAtTimeException, ValidationError
 from datetime import datetime
 import csv
 from io import StringIO
@@ -1011,4 +1012,55 @@ class CustomerListController(BaseController):
         customers = CustomerFilter(self.request.query_params, queryset=customers).qs
         return self.get_response(
             customers, many=True, context={"request": self.request}
+        )
+
+
+class FacilityCustomerCreateController(BaseController):
+    serializer_class = FacilityCustomerCreateUpdateSerializer
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        facility = serializer.save()
+        return self.get_response_object(
+            facility,
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class FacilityCustomUpdateDeleteController(BaseCRUDController):
+    serializer_class = FacilityCustomerCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_obj: Facility):
+        super().__init__(request)
+        self.facility_obj = facility_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        facility_obj = self.facility_obj
+        is_shaffof = facility_obj.is_shaffof
+        if is_shaffof:
+            raise ValidationError(
+                message="Facility that is from shaffof can not be updated"
+            )
+        serializer = self.serializer_class(
+            instance=facility_obj,
+            data=self.request.data,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(facility_obj, context={"request": self.request})
+
+    def delete(self, *args, **kwargs) -> Response:
+        facility_obj = self.facility_obj
+        is_shaffof = facility_obj.is_shaffof
+        if is_shaffof:
+            raise ValidationError(
+                message="Facility that is from shaffof can not be deleted"
+            )
+        facility_obj.delete()
+        return self.get_response_object(
+            context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
