@@ -251,6 +251,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "funding_source",
             "cameras_count",
             "customer",
+            "is_shaffof",
         )
 
     def get_name(self, obj):
@@ -638,3 +639,26 @@ class CommissioningApplicationBlockSerializer(serializers.ModelSerializer):
             "length",
             "end_date",
         )
+
+
+class FacilityCustomerCreateUpdateSerializer(serializers.ModelSerializer):
+    is_shaffof = serializers.BooleanField(
+        read_only=True,
+    )
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "inspector",
+            "region",
+            "city",
+            "task_id",
+            "customer",
+            "is_shaffof",
+        )
+
+    def create(self, validated_data):
+        validated_data["is_shaffof"] = False
+        return super().create(validated_data)

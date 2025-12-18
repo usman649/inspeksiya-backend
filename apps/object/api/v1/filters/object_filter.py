@@ -26,6 +26,7 @@ class FacilityFilter(django_filters.FilterSet):
     funding_source = django_filters.NumberFilter(method="filter_funding_source")
     is_camera = django_filters.BooleanFilter(method="filter_is_camera")
     customer = django_filters.NumberFilter(field_name="customer__id")
+    is_shaffof = django_filters.BooleanFilter(field_name="is_shaffof")
 
     class Meta:
         model = Facility
