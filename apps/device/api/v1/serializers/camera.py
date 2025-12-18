@@ -27,7 +27,11 @@ class CameraCreateUpdateSerializer(BaseCameraSerializer):
         fields = BaseCameraSerializer.Meta.fields + ("verification_code",)
 
     def validate_device_no(self, value):
-        if Camera.objects.filter(device_no=value, is_active=True).exists():
+        camera = self.instance
+        qs = Camera.objects.filter(device_no=value, is_active=True)
+        if camera:
+            qs = qs.exclude(id=camera.id)
+        if qs.exists():
             raise ValidationError(
                 message="Camera with this device number already exists",
                 message_key="device_no",
