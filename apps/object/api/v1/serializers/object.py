@@ -231,6 +231,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField()
     customer = CustomerListSerializer()
     cameras_count = serializers.IntegerField(read_only=True)
+    city = CitySerializer()
 
     class Meta:
         model = Facility
