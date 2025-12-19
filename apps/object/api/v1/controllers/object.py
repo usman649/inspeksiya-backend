@@ -40,7 +40,7 @@ from apps.object.api.v1.serializers.object import (
     CommissioningApplicationListSerializer,
     CommissioningApplicationDetailSerializer,
     CustomerListSerializer,
-    FacilityCustomerCreateUpdateSerializer,
+    FacilityCustomCreateUpdateSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -1016,7 +1016,7 @@ class CustomerListController(BaseController):
 
 
 class FacilityCustomerCreateController(BaseController):
-    serializer_class = FacilityCustomerCreateUpdateSerializer
+    serializer_class = FacilityCustomCreateUpdateSerializer
 
     def _execute(self, *args, **kwargs):
         serializer = self.serializer_class(data=self.request.data)
@@ -1030,7 +1030,7 @@ class FacilityCustomerCreateController(BaseController):
 
 
 class FacilityCustomUpdateDeleteController(BaseCRUDController):
-    serializer_class = FacilityCustomerCreateUpdateSerializer
+    serializer_class = FacilityCustomCreateUpdateSerializer
 
     def __init__(self, request: Request, facility_obj: Facility):
         super().__init__(request)
@@ -1038,11 +1038,6 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
 
     def patch(self, *args, **kwargs) -> Response:
         facility_obj = self.facility_obj
-        is_shaffof = facility_obj.is_shaffof
-        if is_shaffof:
-            raise ValidationError(
-                message="Facility that is from shaffof can not be updated"
-            )
         serializer = self.serializer_class(
             instance=facility_obj,
             data=self.request.data,

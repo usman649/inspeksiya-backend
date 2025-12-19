@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from apps.core.exceptions import (
     ConclutionCommentExistException,
     ConclutionCommentWriteTimeException,
+    ValidationError,
 )
 
 
@@ -642,7 +643,7 @@ class CommissioningApplicationBlockSerializer(serializers.ModelSerializer):
         )
 
 
-class FacilityCustomerCreateUpdateSerializer(serializers.ModelSerializer):
+class FacilityCustomCreateUpdateSerializer(serializers.ModelSerializer):
     is_shaffof = serializers.BooleanField(
         read_only=True,
     )
@@ -657,9 +658,25 @@ class FacilityCustomerCreateUpdateSerializer(serializers.ModelSerializer):
             "city",
             "task_id",
             "customer",
+            "status",
             "is_shaffof",
         )
 
     def create(self, validated_data):
         validated_data["is_shaffof"] = False
         return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        is_shaffof = instance.is_shaffof
+        if is_shaffof:
+            raise ValidationError(
+                message="Facility that is from shaffof can not be updated"
+            )
+        if instance.status in [
+            Facility.FacilityStatusType.FINISHED,
+            Facility.FacilityStatusType.CANCELLED,
+        ]:
+            raise ValidationError(
+                message="Cannot update facility with finished or cancelled status."
+            )
+        return super().update(instance, validated_data)
