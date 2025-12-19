@@ -168,8 +168,19 @@ class ObjectsQuantityController(BaseController):
                         Facility.FacilityApplicationType.FACILITY
                     )
                 )
-                .annotate(facility_quantity=Count("facilities_region", distinct=True))
-                .values("name", "region_choices", "facility_quantity")
+                .annotate(
+                    facility_quantity=Count("facilities_region", distinct=True),
+                    facility_camera_quantity=Sum(
+                        "facilities_region__cameras__channel",
+                        filter=Q(facilities_region__cameras__is_active=True),
+                    ),
+                )
+                .values(
+                    "name",
+                    "region_choices",
+                    "facility_quantity",
+                    "facility_camera_quantity",
+                )
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
@@ -188,8 +199,19 @@ class ObjectsQuantityController(BaseController):
                         Facility.FacilityApplicationType.FACILITY
                     )
                 )
-                .annotate(facility_quantity=Count("facilities_region", distinct=True))
-                .values("name", "region_choices", "facility_quantity")
+                .annotate(
+                    facility_quantity=Count("facilities_region", distinct=True),
+                    facility_camera_quantity=Sum(
+                        "facilities_region__cameras__channel",
+                        filter=Q(facilities_region__cameras__is_active=True),
+                    ),
+                )
+                .values(
+                    "name",
+                    "region_choices",
+                    "facility_quantity",
+                    "facility_camera_quantity",
+                )
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
@@ -203,11 +225,14 @@ class ObjectsQuantityController(BaseController):
                 .count()
             )
         regions_data = list(total_objects)
-        total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
+        total_facilities = total_objects.aggregate(
+            total=Sum("facility_quantity"), total_camera=Sum("facility_camera_quantity")
+        )
         facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total") or 0,
+                "facility_camera_quantity": total_facilities.get("total_camera") or 0,
                 "facility_with_camera": facility_with_camera,
                 "regions_facility_quantity": regions_data,
             },
@@ -1054,6 +1079,13 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
         if is_shaffof:
             raise ValidationError(
                 message="Facility that is from shaffof can not be deleted"
+            )
+        if facility_obj.status in [
+            Facility.FacilityStatusType.FINISHED,
+            Facility.FacilityStatusType.CANCELLED,
+        ]:
+            raise ValidationError(
+                message="Cannot delete facility with finished or cancelled status."
             )
         facility_obj.delete()
         return self.get_response_object(
