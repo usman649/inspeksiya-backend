@@ -88,3 +88,20 @@ class Image(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return f"Image {self.id}"
+
+
+class TabletData(CreatedUpdatedAbstractModel):
+    class ConnectionStatus(models.TextChoices):
+        HAS_INTERNET = "has_internet", _("Has internet")
+        NO_INTERNET = "no_internet", _("No internet")
+
+    device_id = models.CharField(max_length=255)
+    lat = models.CharField()
+    long = models.CharField()
+    battery_percentage = models.PositiveSmallIntegerField()
+    connection_status = models.CharField(
+        choices=ConnectionStatus.choices, default=ConnectionStatus.HAS_INTERNET
+    )
+
+    def __str__(self):
+        return str(self.id)

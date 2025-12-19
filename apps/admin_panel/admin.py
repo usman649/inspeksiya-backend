@@ -21,7 +21,7 @@ from apps.object.models import (
     Customer,
 )
 from apps.core.models import Event
-from apps.device.models import BodyCamera, Camera, Tablet, Image
+from apps.device.models import BodyCamera, Camera, Tablet, Image, TabletData
 from apps.violation.models import Violation, OperatorViolation
 from apps.admin_panel.filter import FacilityTypeGroupFilter
 
@@ -219,3 +219,10 @@ admin.site.register(FacilityBlocks)
 class CustomerAdmin(admin.ModelAdmin):
     list_display = ("id", "phone_number", "identification_number", "organization_name")
     search_fields = ("id", "phone_number", "identification_number", "organization_name")
+
+
+@admin.register(TabletData)
+class TabletData(admin.ModelAdmin):
+    list_display = ("id", "device_id", "battery_percentage", "connection_status")
+    list_filter = ("connection_status",)
+    search_fields = ("device_id",)

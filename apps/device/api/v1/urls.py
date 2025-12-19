@@ -52,4 +52,12 @@ urlpatterns = [
         name="body-camera-detach",
     ),
     path("body-camera/list/", views.BodyCameraAPIView.as_view(), name="body-camera"),
+    path(
+        "tablet-data/", views.TabletDataListAPIView.as_view(), name="tablet-data-list"
+    ),
+    path(
+        "tablet-data/create",
+        views.TabletDataCreateAPIView.as_view(),
+        name="tablet-data-create",
+    ),
 ]
