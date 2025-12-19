@@ -107,4 +107,14 @@ urlpatterns = [
         name="commissioning-application-detail",
     ),
     path("customer/", views.CustomerListAPIView.as_view(), name="customer-list"),
+    path(
+        "custom/",
+        views.FacilityCustomCreateAPIView.as_view(),
+        name="facility-custom-create",
+    ),
+    path(
+        "custom/<int:id>/",
+        views.FacilityCustomUpdateDeleteAPIView.as_view(),
+        name="facility-custom-update-delete",
+    ),
 ]

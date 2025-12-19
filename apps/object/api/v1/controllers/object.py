@@ -40,6 +40,7 @@ from apps.object.api.v1.serializers.object import (
     CommissioningApplicationListSerializer,
     CommissioningApplicationDetailSerializer,
     CustomerListSerializer,
+    FacilityCustomCreateUpdateSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -58,7 +59,8 @@ from apps.object.models import (
 from apps.violation.models import Violation
 from rest_framework.response import Response
 from django.db.models import Count, Sum, F, Q
-from apps.core.exceptions import ConclutionEndedAtTimeException
+from django.db.models.functions import Coalesce
+from apps.core.exceptions import ConclutionEndedAtTimeException, ValidationError
 from datetime import datetime
 import csv
 from io import StringIO
@@ -167,8 +169,22 @@ class ObjectsQuantityController(BaseController):
                         Facility.FacilityApplicationType.FACILITY
                     )
                 )
-                .annotate(facility_quantity=Count("facilities_region", distinct=True))
-                .values("name", "region_choices", "facility_quantity")
+                .annotate(
+                    facility_quantity=Count("facilities_region", distinct=True),
+                    facility_camera_quantity=Coalesce(
+                        Sum(
+                            "facilities_region__cameras__channel",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                        ),
+                        0,
+                    ),
+                )
+                .values(
+                    "name",
+                    "region_choices",
+                    "facility_quantity",
+                    "facility_camera_quantity",
+                )
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
@@ -187,8 +203,22 @@ class ObjectsQuantityController(BaseController):
                         Facility.FacilityApplicationType.FACILITY
                     )
                 )
-                .annotate(facility_quantity=Count("facilities_region", distinct=True))
-                .values("name", "region_choices", "facility_quantity")
+                .annotate(
+                    facility_quantity=Count("facilities_region", distinct=True),
+                    facility_camera_quantity=Coalesce(
+                        Sum(
+                            "facilities_region__cameras__channel",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                        ),
+                        0,
+                    ),
+                )
+                .values(
+                    "name",
+                    "region_choices",
+                    "facility_quantity",
+                    "facility_camera_quantity",
+                )
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
@@ -202,11 +232,14 @@ class ObjectsQuantityController(BaseController):
                 .count()
             )
         regions_data = list(total_objects)
-        total_facilities = total_objects.aggregate(total=Sum("facility_quantity"))
+        total_facilities = total_objects.aggregate(
+            total=Sum("facility_quantity"), total_camera=Sum("facility_camera_quantity")
+        )
         facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total") or 0,
+                "facility_camera_quantity": total_facilities.get("total_camera") or 0,
                 "facility_with_camera": facility_with_camera,
                 "regions_facility_quantity": regions_data,
             },
@@ -1011,4 +1044,57 @@ class CustomerListController(BaseController):
         customers = CustomerFilter(self.request.query_params, queryset=customers).qs
         return self.get_response(
             customers, many=True, context={"request": self.request}
+        )
+
+
+class FacilityCustomerCreateController(BaseController):
+    serializer_class = FacilityCustomCreateUpdateSerializer
+
+    def _execute(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        facility = serializer.save()
+        return self.get_response_object(
+            facility,
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
+        )
+
+
+class FacilityCustomUpdateDeleteController(BaseCRUDController):
+    serializer_class = FacilityCustomCreateUpdateSerializer
+
+    def __init__(self, request: Request, facility_obj: Facility):
+        super().__init__(request)
+        self.facility_obj = facility_obj
+
+    def patch(self, *args, **kwargs) -> Response:
+        facility_obj = self.facility_obj
+        serializer = self.serializer_class(
+            instance=facility_obj,
+            data=self.request.data,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(facility_obj, context={"request": self.request})
+
+    def delete(self, *args, **kwargs) -> Response:
+        facility_obj = self.facility_obj
+        is_shaffof = facility_obj.is_shaffof
+        if is_shaffof:
+            raise ValidationError(
+                message="Facility that is from shaffof can not be deleted"
+            )
+        if facility_obj.status in [
+            Facility.FacilityStatusType.FINISHED,
+            Facility.FacilityStatusType.CANCELLED,
+        ]:
+            raise ValidationError(
+                message="Cannot delete facility with finished or cancelled status."
+            )
+        facility_obj.delete()
+        return self.get_response_object(
+            context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )

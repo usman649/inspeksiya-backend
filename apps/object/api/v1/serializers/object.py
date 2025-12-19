@@ -19,6 +19,7 @@ from datetime import datetime, timedelta
 from apps.core.exceptions import (
     ConclutionCommentExistException,
     ConclutionCommentWriteTimeException,
+    ValidationError,
 )
 
 
@@ -231,6 +232,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
     name = serializers.SerializerMethodField()
     customer = CustomerListSerializer()
     cameras_count = serializers.IntegerField(read_only=True)
+    city = CitySerializer()
 
     class Meta:
         model = Facility
@@ -251,6 +253,7 @@ class FacilityShortSerializer(serializers.ModelSerializer):
             "funding_source",
             "cameras_count",
             "customer",
+            "is_shaffof",
         )
 
     def get_name(self, obj):
@@ -638,3 +641,42 @@ class CommissioningApplicationBlockSerializer(serializers.ModelSerializer):
             "length",
             "end_date",
         )
+
+
+class FacilityCustomCreateUpdateSerializer(serializers.ModelSerializer):
+    is_shaffof = serializers.BooleanField(
+        read_only=True,
+    )
+
+    class Meta:
+        model = Facility
+        fields = (
+            "id",
+            "name",
+            "inspector",
+            "region",
+            "city",
+            "task_id",
+            "customer",
+            "status",
+            "is_shaffof",
+        )
+
+    def create(self, validated_data):
+        validated_data["is_shaffof"] = False
+        return super().create(validated_data)
+
+    def update(self, instance, validated_data):
+        is_shaffof = instance.is_shaffof
+        if is_shaffof:
+            raise ValidationError(
+                message="Facility that is from shaffof can not be updated"
+            )
+        if instance.status in [
+            Facility.FacilityStatusType.FINISHED,
+            Facility.FacilityStatusType.CANCELLED,
+        ]:
+            raise ValidationError(
+                message="Cannot update facility with finished or cancelled status."
+            )
+        return super().update(instance, validated_data)

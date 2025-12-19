@@ -23,7 +23,8 @@ class FacilityMapController(BaseController):
         ]:
             return (
                 Facility.objects.filter(
-                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY,
+                    is_shaffof=True,
                 ).annotate(
                     camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
                     has_camera=Case(
@@ -35,7 +36,8 @@ class FacilityMapController(BaseController):
             )
         return (
             Facility.objects.filter(
-                facility_application_type=Facility.FacilityApplicationType.FACILITY
+                facility_application_type=Facility.FacilityApplicationType.FACILITY,
+                is_shaffof=True,
             )
             .filter(region=user.region)
             .annotate(
