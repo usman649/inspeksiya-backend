@@ -59,6 +59,7 @@ from apps.object.models import (
 from apps.violation.models import Violation
 from rest_framework.response import Response
 from django.db.models import Count, Sum, F, Q
+from django.db.models.functions import Coalesce
 from apps.core.exceptions import ConclutionEndedAtTimeException, ValidationError
 from datetime import datetime
 import csv
@@ -170,9 +171,12 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    facility_camera_quantity=Sum(
-                        "facilities_region__cameras__channel",
-                        filter=Q(facilities_region__cameras__is_active=True),
+                    facility_camera_quantity=Coalesce(
+                        Sum(
+                            "facilities_region__cameras__channel",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                        ),
+                        0,
                     ),
                 )
                 .values(
@@ -201,9 +205,12 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    facility_camera_quantity=Sum(
-                        "facilities_region__cameras__channel",
-                        filter=Q(facilities_region__cameras__is_active=True),
+                    facility_camera_quantity=Coalesce(
+                        Sum(
+                            "facilities_region__cameras__channel",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                        ),
+                        0,
                     ),
                 )
                 .values(
