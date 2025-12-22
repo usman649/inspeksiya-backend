@@ -10,6 +10,7 @@ from apps.device.api.v1.controllers.device import (
     BodyCameraAttachController,
     BodyCameraDetachController,
     BodyCameraController,
+    BodyCameraSyncController,
 )
 from apps.core.swagger import auto_schema
 from drf_yasg import openapi
@@ -198,3 +199,15 @@ class BodyCameraAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return BodyCameraController(request=request).execute()
+
+
+class BodyCameraSyncAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: BodyCameraSyncController},
+        tags=["BodyCamera"],
+        operation_description="Body camera sync",
+    )
+    def post(self, request, *args, **kwargs):
+        return BodyCameraSyncController(request=request).execute()

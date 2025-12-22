@@ -60,4 +60,9 @@ urlpatterns = [
         views.TabletDataCreateAPIView.as_view(),
         name="tablet-data-create",
     ),
+    path(
+        "body-camera/sync/",
+        views.BodyCameraSyncAPIView.as_view(),
+        name="body-camera-sync",
+    ),
 ]
