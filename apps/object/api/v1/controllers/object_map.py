@@ -31,6 +31,9 @@ class FacilityMapController(BaseController):
                         When(camera_count__gt=0, then=True),
                         default=False,
                     ),
+                    facility_camera_count=Count(
+                        "id", filter=Q(cameras__is_active=True), distinct=True
+                    ),
                 ),
                 Camera.objects.filter(is_active=True),
             )
@@ -46,6 +49,9 @@ class FacilityMapController(BaseController):
                     When(camera_count__gt=0, then=True),
                     default=False,
                 ),
+                facility_camera_count=Count(
+                    "id", filter=Q(cameras__is_active=True), distinct=True
+                ),
             ),
             Camera.objects.filter(facility__region=user.region, is_active=True),
         )
@@ -60,6 +66,9 @@ class FacilityMapController(BaseController):
         ).qs
 
         total_channels = sum(camera.channel or 0 for camera in filterset_camera)
+        total_facilities = sum(
+            facility.facility_camera_count or 0 for facility in filterset_facility
+        )
 
         return Response(
             data={
@@ -69,6 +78,7 @@ class FacilityMapController(BaseController):
                 "statistics": {
                     "total": len(filterset_facility),
                     "camera_quantity": total_channels,
+                    "facility_camera_count": total_facilities,
                 },
             }
         )

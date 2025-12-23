@@ -4,7 +4,7 @@ from apps.authentication.models import User
 
 
 class BodyCameraParamSerializer(serializers.Serializer):
-    status = serializers.IntegerField(min_value=0, max_value=1, required=False)
+    status = serializers.BooleanField(required=False)
 
 
 class BodyCameraQuantitySerializer(serializers.Serializer):
