@@ -84,7 +84,7 @@ class BodyCameraListAPIView(APIView):
                 name="status",
                 in_=openapi.IN_QUERY,
                 description="Body camera statis (is_active)",
-                type=openapi.TYPE_INTEGER,
+                type=openapi.TYPE_BOOLEAN,
             ),
             openapi.Parameter(
                 name="region",
