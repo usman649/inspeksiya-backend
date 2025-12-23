@@ -10,6 +10,7 @@ from apps.device.api.v1.serializers import (
     BodyCameraAttachSerializer,
     BodyCameraListSerializer,
     BodyCameraDetachSerializer,
+    BodyCameraSyncSerializer,
 )
 from apps.device.api.v1.filters.device_filter import BodyCameraFilter
 from rest_framework.response import Response
@@ -345,4 +346,17 @@ class BodyCameraController(BaseController):
 
         return self.get_paginated_response(
             response_data, context={"request": self.request}
+        )
+
+
+class BodyCameraSyncController(BaseCRUDController):
+    serializer_class = BodyCameraSyncSerializer
+
+    def post(self, *args, **kwargs):
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return self.get_response_object(
+            context={"request": self.request},
+            status_code=status.HTTP_201_CREATED,
         )
