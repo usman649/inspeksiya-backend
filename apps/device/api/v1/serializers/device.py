@@ -1,6 +1,9 @@
 from rest_framework import serializers
 
-from apps.core.exceptions import ValidationError
+from apps.core.exceptions import (
+    BodyCameraNotFoundException,
+    BodyCameraAlreadyExistsException,
+)
 from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from apps.device.models import BodyCamera
 from apps.authentication.models import User
@@ -125,9 +128,9 @@ class BodyCameraSyncSerializer(serializers.ModelSerializer):
         jsession = DeviceBusinessLogic.login_service()
         response_data = DeviceBusinessLogic.locations_service(jsession, device_no)
         if not response_data:
-            raise ValidationError(message="Body camera does not exist")
+            raise BodyCameraNotFoundException(message="Body camera does not exist")
         body_camera = BodyCamera.objects.filter(device_no=device_no).first()
         if body_camera:
-            raise ValidationError(message="Body camera already exists")
+            raise BodyCameraAlreadyExistsException(message="Body camera already exists")
         body_camera = BodyCamera.objects.create(device_no=device_no)
         return body_camera
