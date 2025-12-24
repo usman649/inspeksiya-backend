@@ -950,42 +950,171 @@ class ConclutionExcelController(BaseController):
             qs = Conclution.objects.filter(facility__region=user.region)
         return qs
 
+    def get_language(self):
+        language = self.request.META.get("HTTP_ACCEPT_LANGUAGE", "").strip()
+        return language or "en"
+
+    def get_excel_translations(self, language):
+        translations = {
+            "en": {
+                "headers": [
+                    "Conclusion ID",
+                    "Created At",
+                    "Ended At",
+                    "Inspector Name",
+                    "Compliance Name",
+                    "Facility Name",
+                    "Facility Status",
+                    "Region",
+                    "City",
+                    "Application Number",
+                    "Comment",
+                ],
+                "filename": "conclusion.xls",
+            },
+            "ru": {
+                "headers": [
+                    "ID заключения",
+                    "Дата создания",
+                    "Дата окончания",
+                    "Имя инспектора",
+                    "Название компленса",
+                    "Название объекта",
+                    "Статус объекта",
+                    "Регион",
+                    "Город",
+                    "Номер заявки",
+                    "Комментарий",
+                ],
+                "filename": "заключение.xls",
+            },
+            "uz": {
+                "headers": [
+                    "Xulosa ID",
+                    "Yaratilgan sana",
+                    "Tugagan sana",
+                    "Inspektor nomi",
+                    "Kompleyns nomi",
+                    "Ob'ekt nomi",
+                    "Ob'ekt holati",
+                    "Hudud",
+                    "Shahar",
+                    "Ariza raqami",
+                    "Izoh",
+                ],
+                "filename": "xulosa.xls",
+            },
+            "uz-Cyrl": {
+                "headers": [
+                    "Хулоса ID",
+                    "Яратилган сана",
+                    "Тугаган сана",
+                    "Инспектор номи",
+                    "Комплаенс номи",
+                    "Объект номи",
+                    "Объект ҳолати",
+                    "Ҳудуд",
+                    "Шаҳар",
+                    "Ариза рақами",
+                    "Изоҳ",
+                ],
+                "filename": "хулоса.xls",
+            },
+        }
+
+        return translations.get(language, translations["en"])
+
+    def get_facility_status_translations(self, language):
+        status_translations = {
+            "en": {
+                "in_process": "In Process",
+                "freezed": "Freezed",
+                "stopped": "Stopped",
+                "finished": "Finished",
+                "cancelled": "Cancelled",
+            },
+            "ru": {
+                "in_process": "В процессе",
+                "freezed": "Заморожен",
+                "stopped": "Остановлен",
+                "finished": "Завершен",
+                "cancelled": "Отменен",
+            },
+            "uz": {
+                "in_process": "Jarayonda",
+                "freezed": "Muzlatilgan",
+                "stopped": "To'xtatilgan",
+                "finished": "Yakunlangan",
+                "cancelled": "Bekor qilingan",
+            },
+            "uz-Cyrl": {
+                "in_process": "Жараёнда",
+                "freezed": "Музлатилган",
+                "stopped": "Тўхтатилган",
+                "finished": "Якунланган",
+                "cancelled": "Бекор қилинган",
+            },
+        }
+
+        return status_translations.get(language, status_translations["en"])
+
+    def get_translated_status(self, facility, language):
+        if not facility or not facility.status:
+            return "-"
+
+        status_translations = self.get_facility_status_translations(language)
+        return status_translations.get(facility.status)
+
     def _execute(self, *args, **kwargs):
         conclutions = ConclutionFilter(
-            self.request.query_params, queryset=self.get_queryset()
+            self.request.query_params,
+            queryset=self.get_queryset().select_related(
+                "inspector",
+                "compliance",
+                "facility",
+                "facility__region",
+                "facility__city",
+            ),
         ).qs
+
+        language = self.get_language()
+        translation = self.get_excel_translations(language)
 
         output = StringIO()
         writer = csv.writer(output, delimiter="\t")
 
-        writer.writerow(
-            [
-                "Inspectors",
-                "Compliances",
-                "Facilities",
-                "Regions",
-                "Comments",
-                "Ended_at",
-            ]
-        )
+        writer.writerow(translation["headers"])
 
         for conclution in conclutions:
             writer.writerow(
                 [
-                    (conclution.inspector.full_name if conclution.inspector else "-"),
-                    (conclution.compliance.full_name if conclution.compliance else "-"),
-                    (conclution.facility if conclution.facility else "-"),
+                    conclution.id,
                     (
-                        conclution.facility.region.name
-                        if conclution.facility.region
+                        conclution.created_at.strftime("%Y-%m-%d %H:%M:%S")
+                        if conclution.created_at
                         else "-"
                     ),
-                    conclution.comment or "-",
                     (
                         conclution.ended_at.strftime("%Y-%m-%d %H:%M:%S")
                         if conclution.ended_at
                         else "-"
                     ),
+                    (conclution.inspector.full_name if conclution.inspector else "-"),
+                    (conclution.compliance.full_name if conclution.compliance else "-"),
+                    (conclution.facility.name if conclution.facility else "-"),
+                    self.get_translated_status(conclution.facility, language),
+                    (
+                        conclution.facility.region.name
+                        if conclution.facility and conclution.facility.region
+                        else "-"
+                    ),
+                    (
+                        conclution.facility.city.name
+                        if conclution.facility and conclution.facility.city
+                        else "-"
+                    ),
+                    (conclution.facility.task_id if conclution.facility else "-"),
+                    conclution.comment or "-",
                 ]
             )
 

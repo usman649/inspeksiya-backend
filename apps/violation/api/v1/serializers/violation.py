@@ -66,7 +66,7 @@ class FacilityViolationShortSerializer(serializers.ModelSerializer):
 
 class ViolationListSerializer(serializers.ModelSerializer):
     facility = FacilityViolationShortSerializer(read_only=True)
-    inspector = InspectorViolationShortSerializer(read_only=True)
+    inspector = serializers.SerializerMethodField()
 
     class Meta:
         model = Violation
@@ -82,6 +82,11 @@ class ViolationListSerializer(serializers.ModelSerializer):
             "violation_ai_data",
             "created_at",
         )
+
+    def get_inspector(self, obj):
+        if obj.facility and obj.facility.inspector:
+            return InspectorViolationShortSerializer(obj.facility.inspector).data
+        return None
 
 
 class ViolationRegionCountListSerializer(serializers.Serializer):
