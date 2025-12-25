@@ -230,3 +230,21 @@ class BodyCameraTrackingException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class BodyCameraNotFoundException(BaseAPIException):
+    status_code = status.HTTP_404_NOT_FOUND
+    default_message = _("Body camera does not exist")
+    default_message_key = "body_camera_not_found"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class BodyCameraAlreadyExistsException(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("Body camera already exists")
+    default_message_key = "body_camera_exists"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)

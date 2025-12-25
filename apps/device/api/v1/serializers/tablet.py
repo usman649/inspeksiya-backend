@@ -1,6 +1,6 @@
 from rest_framework import serializers
 
-from apps.device.models import Tablet
+from apps.device.models import Tablet, TabletData
 from apps.authentication.models import User
 
 
@@ -20,3 +20,16 @@ class TabletCreateUpdateSerializer(serializers.Serializer):
         choices=Tablet.TabletType.choices, default=Tablet.TabletType.SAMSUNG
     )
     given_at = serializers.DateField()
+
+
+class TabletDataListCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = TabletData
+        fields = (
+            "id",
+            "device_id",
+            "long",
+            "lat",
+            "battery_percentage",
+            "connection_status",
+        )

@@ -1,10 +1,16 @@
 from rest_framework import serializers
+
+from apps.core.exceptions import (
+    BodyCameraNotFoundException,
+    BodyCameraAlreadyExistsException,
+)
+from apps.device.api.v1.business_logic import DeviceBusinessLogic
 from apps.device.models import BodyCamera
 from apps.authentication.models import User
 
 
 class BodyCameraParamSerializer(serializers.Serializer):
-    status = serializers.IntegerField(min_value=0, max_value=1, required=False)
+    status = serializers.BooleanField(required=False)
 
 
 class BodyCameraQuantitySerializer(serializers.Serializer):
@@ -110,3 +116,21 @@ class BodyCameraAttachSerializer(serializers.Serializer):
 
 class BodyCameraDetachSerializer(serializers.Serializer):
     body_camera = serializers.IntegerField()
+
+
+class BodyCameraSyncSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = BodyCamera
+        fields = ("device_no",)
+
+    def create(self, validated_data):
+        device_no = validated_data.get("device_no")
+        jsession = DeviceBusinessLogic.login_service()
+        response_data = DeviceBusinessLogic.locations_service(jsession, device_no)
+        if not response_data:
+            raise BodyCameraNotFoundException(message="Body camera does not exist")
+        body_camera = BodyCamera.objects.filter(device_no=device_no).first()
+        if body_camera:
+            raise BodyCameraAlreadyExistsException(message="Body camera already exists")
+        body_camera = BodyCamera.objects.create(device_no=device_no)
+        return body_camera

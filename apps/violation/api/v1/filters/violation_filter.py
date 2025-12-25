@@ -3,7 +3,7 @@ from apps.violation.models import Violation
 
 
 class ViolationFilter(django_filters.FilterSet):
-    inspector = django_filters.NumberFilter(field_name="inspector__id")
+    inspector = django_filters.NumberFilter(field_name="facility__inspector__id")
     facility = django_filters.NumberFilter(field_name="facility__id")
     violation_type = django_filters.ChoiceFilter(
         field_name="violation_type", choices=Violation.ViolationType.choices
