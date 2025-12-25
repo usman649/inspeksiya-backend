@@ -614,6 +614,12 @@ class ApplicationNewStatusCountListController(BaseController):
             base_status.PERMIT_ISSUED,
             base_status.SENT_TO_DEPARTMENT,
         ]
+        archived_statuses = [
+            base_status.PERMIT_ISSUED,
+            base_status.INSPECTION_REJECTED,
+            base_status.ORGANIZATION_REJECTED,
+            base_status.CANCELED,
+        ]
         qs = self.get_queryset()
 
         counts = dict(
@@ -623,8 +629,7 @@ class ApplicationNewStatusCountListController(BaseController):
         )
 
         commissioning_count = CommissioningApplication.objects.filter(
-            status__in=statuses
-        ).count()
+            status__in=statuses).exclude(status__in=archived_statuses).count()
 
         counts["commissioning"] = commissioning_count
 
