@@ -10,21 +10,26 @@ from apps.violation.api.v1.serializers.violation import (
     ViolationTypeCountListSerializer,
     ViolationOperatorViolationCalendarSerializer,
     ViolationShaffofSerializer,
+    ViolationReportPageSerializer,
 )
 from apps.violation.api.v1.serializers.operator_violation import (
     OperatorViolationShaffofSerializer,
 )
 from apps.violation.models import Violation, OperatorViolation
-from django.db.models import Count, F, Case, When, IntegerField
+from django.db.models import Count, F, Case, When, IntegerField, Q
 from urllib.request import Request
 from apps.violation.api.v1.filters.violation_filter import (
     ViolationFilter,
     ViolationRegionFilter,
 )
 from apps.authentication.models import User
-from apps.object.models import Region
+from apps.object.models import Region, City
 from datetime import timedelta
 from django.utils import timezone
+from django.db.models.functions import Coalesce
+import csv
+from io import StringIO
+from django.http import HttpResponse
 
 
 class ViolationStatisticsController(BaseController):
@@ -340,3 +345,440 @@ class ViolationShaffofListController(BaseController):
         return self.get_paginated_response(
             violations, context={"request": self.request}
         )
+
+
+class ViolationReportPageController(BaseController):
+    response_serializer_class = ViolationReportPageSerializer
+
+    def get_city_statistics(self, region_id, user):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(user.region_id) != str(region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facility__region__name=F("name"),
+            facility__region__region_choices=F("region__region_choices"),
+            technical_safety=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.TECHNICAL_SAFETY
+                        )
+                    ),
+                ),
+                0,
+            ),
+            project_compliance=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.PROJECT_COMPLIANCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            waste_presence=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.WASTE_PRESENCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            equipment_count=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.EQUIPMENT_COUNT
+                        )
+                    ),
+                ),
+                0,
+            ),
+            car_wash=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.CAR_WASH
+                        )
+                    ),
+                ),
+                0,
+            ),
+            action_detected=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.ACTION_DETECTED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total=Coalesce(Count("facilities_city__facility_violation"), 0),
+        ).values(
+            "facility__region__name",
+            "facility__region__region_choices",
+            "technical_safety",
+            "project_compliance",
+            "waste_presence",
+            "equipment_count",
+            "car_wash",
+            "action_detected",
+            "total",
+        )
+
+    def get_region_statistics(self, user):
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facility__region__name=F("name"),
+            facility__region__region_choices=F("region_choices"),
+            technical_safety=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.TECHNICAL_SAFETY
+                        )
+                    ),
+                ),
+                0,
+            ),
+            project_compliance=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.PROJECT_COMPLIANCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            waste_presence=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.WASTE_PRESENCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            equipment_count=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.EQUIPMENT_COUNT
+                        )
+                    ),
+                ),
+                0,
+            ),
+            car_wash=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.CAR_WASH
+                        )
+                    ),
+                ),
+                0,
+            ),
+            action_detected=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.ACTION_DETECTED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total=Coalesce(Count("facilities_region__facility_violation"), 0),
+        ).values(
+            "facility__region__name",
+            "facility__region__region_choices",
+            "technical_safety",
+            "project_compliance",
+            "waste_presence",
+            "equipment_count",
+            "car_wash",
+            "action_detected",
+            "total",
+        )
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_city_statistics(region_id, user)
+
+        return self.get_region_statistics(user)
+
+    def _execute(self, *args, **kwargs):
+        violations = self.get_queryset()
+        return self.get_response(
+            violations, many=True, context={"request": self.request}
+        )
+
+
+class ViolationExcelReportPageController(BaseController):
+
+    def get_city_statistics(self, region_id, user):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(user.region_id) != str(region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facility__region__name=F("name"),
+            facility__region__region_choices=F("region__region_choices"),
+            technical_safety=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.TECHNICAL_SAFETY
+                        )
+                    ),
+                ),
+                0,
+            ),
+            project_compliance=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.PROJECT_COMPLIANCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            waste_presence=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.WASTE_PRESENCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            equipment_count=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.EQUIPMENT_COUNT
+                        )
+                    ),
+                ),
+                0,
+            ),
+            car_wash=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.CAR_WASH
+                        )
+                    ),
+                ),
+                0,
+            ),
+            action_detected=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_type=(
+                            Violation.ViolationType.ACTION_DETECTED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total=Coalesce(Count("facilities_city__facility_violation"), 0),
+        ).values(
+            "facility__region__name",
+            "facility__region__region_choices",
+            "technical_safety",
+            "project_compliance",
+            "waste_presence",
+            "equipment_count",
+            "car_wash",
+            "action_detected",
+            "total",
+        )
+
+    def get_region_statistics(self, user):
+        if user.role in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facility__region__name=F("name"),
+            facility__region__region_choices=F("region_choices"),
+            technical_safety=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.TECHNICAL_SAFETY
+                        )
+                    ),
+                ),
+                0,
+            ),
+            project_compliance=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.PROJECT_COMPLIANCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            waste_presence=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.WASTE_PRESENCE
+                        )
+                    ),
+                ),
+                0,
+            ),
+            equipment_count=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.EQUIPMENT_COUNT
+                        )
+                    ),
+                ),
+                0,
+            ),
+            car_wash=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.CAR_WASH
+                        )
+                    ),
+                ),
+                0,
+            ),
+            action_detected=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_type=(
+                            Violation.ViolationType.ACTION_DETECTED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total=Coalesce(Count("facilities_region__facility_violation"), 0),
+        ).values(
+            "facility__region__name",
+            "facility__region__region_choices",
+            "technical_safety",
+            "project_compliance",
+            "waste_presence",
+            "equipment_count",
+            "car_wash",
+            "action_detected",
+            "total",
+        )
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_city_statistics(region_id, user)
+
+        return self.get_region_statistics(user)
+
+    def _execute(self, *args, **kwargs):
+        violations = self.get_queryset()
+
+        output = StringIO()
+        writer = csv.writer(output)
+
+        writer.writerow(
+            [
+                "Name",
+                "Technical Safety",
+                "Project Compliance",
+                "Waste Presence",
+                "Equipment Count",
+                "Car Wash",
+                "Action Detected",
+                "Total",
+            ]
+        )
+
+        for item in violations:
+            writer.writerow(
+                [
+                    item.get("facility__region__name", "-"),
+                    item.get("technical_safety"),
+                    item.get("project_compliance"),
+                    item.get("waste_presence"),
+                    item.get("equipment_count"),
+                    item.get("car_wash"),
+                    item.get("action_detected"),
+                    item.get("total"),
+                ]
+            )
+
+        response = HttpResponse(
+            output.getvalue(), content_type="text/csv; charset=utf-8"
+        )
+        response["Content-Disposition"] = 'attachment; filename="violations_report.csv"'
+
+        return response
