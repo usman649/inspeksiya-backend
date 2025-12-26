@@ -156,3 +156,15 @@ class ViolationShaffofSerializer(serializers.ModelSerializer):
             files.append(obj.image.url)
 
         return files
+
+
+class ViolationReportPageSerializer(serializers.Serializer):
+    name = serializers.CharField(source="facility__region__name")
+    region_choices = serializers.CharField(source="facility__region__region_choices")
+    technical_safety = serializers.IntegerField()
+    project_compliance = serializers.IntegerField()
+    waste_presence = serializers.IntegerField()
+    equipment_count = serializers.IntegerField()
+    car_wash = serializers.IntegerField()
+    action_detected = serializers.IntegerField()
+    total = serializers.IntegerField()

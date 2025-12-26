@@ -48,4 +48,24 @@ urlpatterns = [
         views.ViolationShaffofListAPIView.as_view(),
         name="violation-shaffof-list",
     ),
+    path(
+        "report-page/violation/",
+        views.ViolationReportPageAPIView.as_view(),
+        name="violation-report-page",
+    ),
+    path(
+        "report-page/operator-violation/",
+        views.OperatorViolationReportPageAPIView.as_view(),
+        name="operator-violation-report-page",
+    ),
+    path(
+        "report-page/violation/excel/",
+        views.ViolationExcelReportPageAPIView.as_view(),
+        name="violation-excel-report-page",
+    ),
+    path(
+        "report-page/operator-violation/excel/",
+        views.OperatorViolationExcelReportPageAPIView.as_view(),
+        name="operator-violation-excel-report-page",
+    ),
 ]
