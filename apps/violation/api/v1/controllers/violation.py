@@ -356,7 +356,7 @@ class ViolationReportPageController(BaseController):
             User.UserRoles.SUPERADMIN,
         ]:
             if str(user.region_id) != str(region_id):
-                return City.objects.none()
+                return []
 
         queryset = City.objects.filter(region_id=region_id)
 
