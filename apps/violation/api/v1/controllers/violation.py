@@ -350,7 +350,7 @@ class ViolationShaffofListController(BaseController):
 class ViolationReportPageController(BaseController):
     response_serializer_class = ViolationReportPageSerializer
 
-    def _get_city_statistics(self, region_id, user):
+    def get_city_statistics(self, region_id, user):
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -442,7 +442,7 @@ class ViolationReportPageController(BaseController):
             "total",
         )
 
-    def _get_region_statistics(self, user):
+    def get_region_statistics(self, user):
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -538,9 +538,9 @@ class ViolationReportPageController(BaseController):
         region_id = self.request.query_params.get("region")
 
         if region_id:
-            return self._get_city_statistics(region_id, user)
+            return self.get_city_statistics(region_id, user)
 
-        return self._get_region_statistics(user)
+        return self.get_region_statistics(user)
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()
@@ -551,7 +551,7 @@ class ViolationReportPageController(BaseController):
 
 class ViolationExcelReportPageController(BaseController):
 
-    def _get_city_statistics(self, region_id, user):
+    def get_city_statistics(self, region_id, user):
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -643,7 +643,7 @@ class ViolationExcelReportPageController(BaseController):
             "total",
         )
 
-    def _get_region_statistics(self, user):
+    def get_region_statistics(self, user):
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -739,9 +739,9 @@ class ViolationExcelReportPageController(BaseController):
         region_id = self.request.query_params.get("region")
 
         if region_id:
-            return self._get_city_statistics(region_id, user)
+            return self.get_city_statistics(region_id, user)
 
-        return self._get_region_statistics(user)
+        return self.get_region_statistics(user)
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()

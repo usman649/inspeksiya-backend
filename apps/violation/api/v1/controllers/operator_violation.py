@@ -90,7 +90,7 @@ class OperatorViolationUpdateController(BaseCRUDController):
 class OperatorViolationReportPageController(BaseController):
     response_serializer_class = OperatorViolationReportPageSerializer
 
-    def _get_city_statistics(self, region_id, user):
+    def get_city_statistics(self, region_id, user):
         CITY_VIOLATION_PATH = (
             "facilities_city__facility_operator_violation__operator_violation_type"
         )
@@ -168,7 +168,7 @@ class OperatorViolationReportPageController(BaseController):
             "total",
         )
 
-    def _get_region_statistics(self, user):
+    def get_region_statistics(self, user):
         REGION_VIOLATION_PATH = (
             "facilities_region__facility_operator_violation__operator_violation_type"
         )
@@ -249,9 +249,9 @@ class OperatorViolationReportPageController(BaseController):
         region_id = self.request.query_params.get("region")
 
         if region_id:
-            return self._get_city_statistics(region_id, user)
+            return self.get_city_statistics(region_id, user)
 
-        return self._get_region_statistics(user)
+        return self.get_region_statistics(user)
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()
@@ -262,7 +262,7 @@ class OperatorViolationReportPageController(BaseController):
 
 class OperatorViolationExcelReportPageController(BaseController):
 
-    def _get_city_statistics(self, region_id, user):
+    def get_city_statistics(self, region_id, user):
         CITY_VIOLATION_PATH = (
             "facilities_city__facility_operator_violation__operator_violation_type"
         )
@@ -340,7 +340,7 @@ class OperatorViolationExcelReportPageController(BaseController):
             "total",
         )
 
-    def _get_region_statistics(self, user):
+    def get_region_statistics(self, user):
         REGION_VIOLATION_PATH = (
             "facilities_region__facility_operator_violation__operator_violation_type"
         )
@@ -421,9 +421,9 @@ class OperatorViolationExcelReportPageController(BaseController):
         region_id = self.request.query_params.get("region")
 
         if region_id:
-            return self._get_city_statistics(region_id, user)
+            return self.get_city_statistics(region_id, user)
 
-        return self._get_region_statistics(user)
+        return self.get_region_statistics(user)
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()
