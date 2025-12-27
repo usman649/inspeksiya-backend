@@ -27,9 +27,9 @@ from apps.object.models import Region, City
 from datetime import timedelta
 from django.utils import timezone
 from django.db.models.functions import Coalesce
-import csv
-from io import StringIO
+from openpyxl import Workbook
 from django.http import HttpResponse
+from io import BytesIO
 
 
 class ViolationStatisticsController(BaseController):
@@ -429,7 +429,52 @@ class ViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_city__facility_violation"), 0),
+            total_types=Coalesce(Count("facilities_city__facility_violation"), 0),
+            new=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.NEW
+                        )
+                    ),
+                ),
+                0,
+            ),
+            violation=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.VIOLATION
+                        )
+                    ),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.CANCELED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.TECH_PROBLEM
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(Count("facilities_city__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -439,7 +484,12 @@ class ViolationReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "violation",
+            "canceled",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_region_statistics(self, user):
@@ -520,7 +570,52 @@ class ViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_region__facility_violation"), 0),
+            total_types=Coalesce(Count("facilities_region__facility_violation"), 0),
+            new=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.NEW
+                        )
+                    ),
+                ),
+                0,
+            ),
+            violation=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.VIOLATION
+                        )
+                    ),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.CANCELED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.TECH_PROBLEM
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(Count("facilities_region__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -530,7 +625,12 @@ class ViolationReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "violation",
+            "canceled",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_queryset(self):
@@ -630,7 +730,52 @@ class ViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_city__facility_violation"), 0),
+            total_types=Coalesce(Count("facilities_city__facility_violation"), 0),
+            new=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.NEW
+                        )
+                    ),
+                ),
+                0,
+            ),
+            violation=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.VIOLATION
+                        )
+                    ),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.CANCELED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                    filter=Q(
+                        facilities_city__facility_violation__violation_status=(
+                            Violation.ViolationStatus.TECH_PROBLEM
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(Count("facilities_city__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -640,7 +785,12 @@ class ViolationExcelReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "violation",
+            "canceled",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_region_statistics(self, user):
@@ -721,7 +871,52 @@ class ViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_region__facility_violation"), 0),
+            total_types=Coalesce(Count("facilities_region__facility_violation"), 0),
+            new=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.NEW
+                        )
+                    ),
+                ),
+                0,
+            ),
+            violation=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.VIOLATION
+                        )
+                    ),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.CANCELED
+                        )
+                    ),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                    filter=Q(
+                        facilities_region__facility_violation__violation_status=(
+                            Violation.ViolationStatus.TECH_PROBLEM
+                        )
+                    ),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(Count("facilities_region__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -731,7 +926,12 @@ class ViolationExcelReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "violation",
+            "canceled",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_queryset(self):
@@ -745,40 +945,74 @@ class ViolationExcelReportPageController(BaseController):
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()
+        type_param = self.request.query_params.get("type", "status")
 
-        output = StringIO()
-        writer = csv.writer(output)
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Operator Violations Report"
 
-        writer.writerow(
-            [
-                "Name",
-                "Technical Safety",
-                "Project Compliance",
-                "Waste Presence",
-                "Equipment Count",
-                "Car Wash",
-                "Action Detected",
-                "Total",
-            ]
-        )
-
-        for item in violations:
-            writer.writerow(
+        if type_param == "type":
+            ws.append(
                 [
-                    item.get("facility__region__name", "-"),
-                    item.get("technical_safety"),
-                    item.get("project_compliance"),
-                    item.get("waste_presence"),
-                    item.get("equipment_count"),
-                    item.get("car_wash"),
-                    item.get("action_detected"),
-                    item.get("total"),
+                    "Name",
+                    "Technical Safety",
+                    "Project Compliance",
+                    "Waste Presence",
+                    "Equipment Count",
+                    "Car Wash",
+                    "Action Detected",
+                    "Total Types",
                 ]
             )
 
+            for item in violations:
+                ws.append(
+                    [
+                        item.get("facility__region__name", "-"),
+                        item.get("technical_safety", 0),
+                        item.get("project_compliance", 0),
+                        item.get("waste_presence", 0),
+                        item.get("equipment_count", 0),
+                        item.get("car_wash", 0),
+                        item.get("action_detected", 0),
+                        item.get("total_types", 0),
+                    ]
+                )
+        else:
+            ws.append(
+                [
+                    "Name",
+                    "New",
+                    "Violation",
+                    "Canceled",
+                    "Tech Problem",
+                    "Total Statuses",
+                ]
+            )
+
+            for item in violations:
+                ws.append(
+                    [
+                        item.get("facility__region__name", "-"),
+                        item.get("new", 0),
+                        item.get("violation", 0),
+                        item.get("canceled", 0),
+                        item.get("tech_problem", 0),
+                        item.get("total_statuses", 0),
+                    ]
+                )
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
         response = HttpResponse(
-            output.getvalue(), content_type="text/csv; charset=utf-8"
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
         )
-        response["Content-Disposition"] = 'attachment; filename="violations_report.csv"'
+        response["Content-Disposition"] = (
+            'attachment; filename="violations_report.xlsx"'
+        )
 
         return response
