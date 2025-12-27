@@ -16,9 +16,9 @@ from rest_framework import status
 from urllib.request import Request
 from django.db.models import Q, Count, F
 from django.db.models.functions import Coalesce
-import csv
-from io import StringIO
+from openpyxl import Workbook
 from django.http import HttpResponse
+from io import BytesIO
 
 
 class OperatorViolationListController(BaseController):
@@ -101,6 +101,15 @@ class OperatorViolationReportPageController(BaseController):
         CAR_WASH = OperatorViolation.OperatorViolationType.CAR_WASH
         ACTION_DETECTED = OperatorViolation.OperatorViolationType.ACTION_DETECTED
 
+        CITY_VIOLATION_STATUS_PATH = (
+            "facilities_city__facility_operator_violation__operator_violation_status"
+        )
+        NEW = OperatorViolation.OperatorViolationStatus.NEW
+        IN_PROCESS = OperatorViolation.OperatorViolationStatus.IN_PROCESS
+        CANCELED = OperatorViolation.OperatorViolationStatus.CANCELED
+        RESOLVED = OperatorViolation.OperatorViolationStatus.RESOLVED
+        TECH_PROBLEM = OperatorViolation.OperatorViolationStatus.TECH_PROBLEM
+
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -155,7 +164,47 @@ class OperatorViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_city__facility_operator_violation"), 0),
+            total_types=Coalesce(
+                Count("facilities_city__facility_operator_violation"), 0
+            ),
+            new=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: NEW}),
+                ),
+                0,
+            ),
+            in_process=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: IN_PROCESS}),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: CANCELED}),
+                ),
+                0,
+            ),
+            resolved=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: RESOLVED}),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: TECH_PROBLEM}),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(
+                Count("facilities_city__facility_operator_violation"), 0
+            ),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -165,7 +214,13 @@ class OperatorViolationReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "in_process",
+            "canceled",
+            "resolved",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_region_statistics(self, user):
@@ -178,6 +233,15 @@ class OperatorViolationReportPageController(BaseController):
         EQUIPMENT_COUNT = OperatorViolation.OperatorViolationType.EQUIPMENT_COUNT
         CAR_WASH = OperatorViolation.OperatorViolationType.CAR_WASH
         ACTION_DETECTED = OperatorViolation.OperatorViolationType.ACTION_DETECTED
+
+        REGION_VIOLATION_STATUS_PATH = (
+            "facilities_region__facility_operator_violation__operator_violation_status"
+        )
+        NEW = OperatorViolation.OperatorViolationStatus.NEW
+        IN_PROCESS = OperatorViolation.OperatorViolationStatus.IN_PROCESS
+        CANCELED = OperatorViolation.OperatorViolationStatus.CANCELED
+        RESOLVED = OperatorViolation.OperatorViolationStatus.RESOLVED
+        TECH_PROBLEM = OperatorViolation.OperatorViolationStatus.TECH_PROBLEM
 
         queryset = (
             Region.objects.all()
@@ -231,7 +295,47 @@ class OperatorViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_region__facility_operator_violation"), 0),
+            total_types=Coalesce(
+                Count("facilities_region__facility_operator_violation"), 0
+            ),
+            new=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: NEW}),
+                ),
+                0,
+            ),
+            in_process=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: IN_PROCESS}),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: CANCELED}),
+                ),
+                0,
+            ),
+            resolved=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: RESOLVED}),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: TECH_PROBLEM}),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(
+                Count("facilities_region__facility_operator_violation"), 0
+            ),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -241,7 +345,13 @@ class OperatorViolationReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "in_process",
+            "canceled",
+            "resolved",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_queryset(self):
@@ -273,6 +383,15 @@ class OperatorViolationExcelReportPageController(BaseController):
         CAR_WASH = OperatorViolation.OperatorViolationType.CAR_WASH
         ACTION_DETECTED = OperatorViolation.OperatorViolationType.ACTION_DETECTED
 
+        CITY_VIOLATION_STATUS_PATH = (
+            "facilities_city__facility_operator_violation__operator_violation_status"
+        )
+        NEW = OperatorViolation.OperatorViolationStatus.NEW
+        IN_PROCESS = OperatorViolation.OperatorViolationStatus.IN_PROCESS
+        CANCELED = OperatorViolation.OperatorViolationStatus.CANCELED
+        RESOLVED = OperatorViolation.OperatorViolationStatus.RESOLVED
+        TECH_PROBLEM = OperatorViolation.OperatorViolationStatus.TECH_PROBLEM
+
         if user.role not in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -327,7 +446,47 @@ class OperatorViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_city__facility_operator_violation"), 0),
+            total_types=Coalesce(
+                Count("facilities_city__facility_operator_violation"), 0
+            ),
+            new=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: NEW}),
+                ),
+                0,
+            ),
+            in_process=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: IN_PROCESS}),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: CANCELED}),
+                ),
+                0,
+            ),
+            resolved=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: RESOLVED}),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                    filter=Q(**{CITY_VIOLATION_STATUS_PATH: TECH_PROBLEM}),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(
+                Count("facilities_city__facility_operator_violation"), 0
+            ),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -337,7 +496,13 @@ class OperatorViolationExcelReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "in_process",
+            "canceled",
+            "resolved",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_region_statistics(self, user):
@@ -350,6 +515,15 @@ class OperatorViolationExcelReportPageController(BaseController):
         EQUIPMENT_COUNT = OperatorViolation.OperatorViolationType.EQUIPMENT_COUNT
         CAR_WASH = OperatorViolation.OperatorViolationType.CAR_WASH
         ACTION_DETECTED = OperatorViolation.OperatorViolationType.ACTION_DETECTED
+
+        REGION_VIOLATION_STATUS_PATH = (
+            "facilities_region__facility_operator_violation__operator_violation_status"
+        )
+        NEW = OperatorViolation.OperatorViolationStatus.NEW
+        IN_PROCESS = OperatorViolation.OperatorViolationStatus.IN_PROCESS
+        CANCELED = OperatorViolation.OperatorViolationStatus.CANCELED
+        RESOLVED = OperatorViolation.OperatorViolationStatus.RESOLVED
+        TECH_PROBLEM = OperatorViolation.OperatorViolationStatus.TECH_PROBLEM
 
         queryset = (
             Region.objects.all()
@@ -403,7 +577,47 @@ class OperatorViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total=Coalesce(Count("facilities_region__facility_operator_violation"), 0),
+            total_types=Coalesce(
+                Count("facilities_region__facility_operator_violation"), 0
+            ),
+            new=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: NEW}),
+                ),
+                0,
+            ),
+            in_process=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: IN_PROCESS}),
+                ),
+                0,
+            ),
+            canceled=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: CANCELED}),
+                ),
+                0,
+            ),
+            resolved=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: RESOLVED}),
+                ),
+                0,
+            ),
+            tech_problem=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                    filter=Q(**{REGION_VIOLATION_STATUS_PATH: TECH_PROBLEM}),
+                ),
+                0,
+            ),
+            total_statuses=Coalesce(
+                Count("facilities_region__facility_operator_violation"), 0
+            ),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -413,7 +627,13 @@ class OperatorViolationExcelReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total",
+            "total_types",
+            "new",
+            "in_process",
+            "canceled",
+            "resolved",
+            "tech_problem",
+            "total_statuses",
         )
 
     def get_queryset(self):
@@ -427,42 +647,76 @@ class OperatorViolationExcelReportPageController(BaseController):
 
     def _execute(self, *args, **kwargs):
         violations = self.get_queryset()
+        type_param = self.request.query_params.get("type", "status")
 
-        output = StringIO()
-        writer = csv.writer(output)
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Operator Violations Report"
 
-        writer.writerow(
-            [
-                "Name",
-                "Technical Safety",
-                "Project Compliance",
-                "Waste Presence",
-                "Equipment Count",
-                "Car Wash",
-                "Action Detected",
-                "Total",
-            ]
-        )
-
-        for item in violations:
-            writer.writerow(
+        if type_param == "type":
+            ws.append(
                 [
-                    item.get("facility__region__name", "-"),
-                    item.get("technical_safety"),
-                    item.get("project_compliance"),
-                    item.get("waste_presence"),
-                    item.get("equipment_count"),
-                    item.get("car_wash"),
-                    item.get("action_detected"),
-                    item.get("total"),
+                    "Name",
+                    "Technical Safety",
+                    "Project Compliance",
+                    "Waste Presence",
+                    "Equipment Count",
+                    "Car Wash",
+                    "Action Detected",
+                    "Total Types",
                 ]
             )
 
+            for item in violations:
+                ws.append(
+                    [
+                        item.get("facility__region__name", "-"),
+                        item.get("technical_safety", 0),
+                        item.get("project_compliance", 0),
+                        item.get("waste_presence", 0),
+                        item.get("equipment_count", 0),
+                        item.get("car_wash", 0),
+                        item.get("action_detected", 0),
+                        item.get("total_types", 0),
+                    ]
+                )
+        else:
+            ws.append(
+                [
+                    "Name",
+                    "New",
+                    "In Process",
+                    "Canceled",
+                    "Resolved",
+                    "Tech Problem",
+                    "Total Statuses",
+                ]
+            )
+
+            for item in violations:
+                ws.append(
+                    [
+                        item.get("facility__region__name", "-"),
+                        item.get("new", 0),
+                        item.get("in_process", 0),
+                        item.get("canceled", 0),
+                        item.get("resolved", 0),
+                        item.get("tech_problem", 0),
+                        item.get("total_statuses", 0),
+                    ]
+                )
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
         response = HttpResponse(
-            output.getvalue(), content_type="text/csv; charset=utf-8"
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
         )
         response["Content-Disposition"] = (
-            'attachment; filename="operator_violations_report.csv"'
+            'attachment; filename="operator_violations_report.xlsx"'
         )
 
         return response

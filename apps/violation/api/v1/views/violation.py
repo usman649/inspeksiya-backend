@@ -209,7 +209,13 @@ class ViolationReportPageAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Get all cities according to region",
                 type=openapi.TYPE_INTEGER,
-            )
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -229,7 +235,13 @@ class ViolationExcelReportPageAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Get all cities according to region",
                 type=openapi.TYPE_INTEGER,
-            )
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):

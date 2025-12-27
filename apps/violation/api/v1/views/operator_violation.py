@@ -113,7 +113,13 @@ class OperatorViolationReportPageAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Get all cities according to region",
                 type=openapi.TYPE_INTEGER,
-            )
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get operator violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
@@ -133,7 +139,13 @@ class OperatorViolationExcelReportPageAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Get all cities according to region",
                 type=openapi.TYPE_INTEGER,
-            )
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get operator violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
