@@ -429,7 +429,7 @@ class ViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_types=Coalesce(Count("facilities_city__facility_violation"), 0),
+            total=Coalesce(Count("facilities_city__facility_violation"), 0),
             new=Coalesce(
                 Count(
                     "facilities_city__facility_violation",
@@ -474,7 +474,6 @@ class ViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_statuses=Coalesce(Count("facilities_city__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -484,12 +483,11 @@ class ViolationReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total_types",
+            "total",
             "new",
             "violation",
             "canceled",
             "tech_problem",
-            "total_statuses",
         )
 
     def get_region_statistics(self, user):
@@ -570,7 +568,7 @@ class ViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_types=Coalesce(Count("facilities_region__facility_violation"), 0),
+            total=Coalesce(Count("facilities_region__facility_violation"), 0),
             new=Coalesce(
                 Count(
                     "facilities_region__facility_violation",
@@ -615,7 +613,6 @@ class ViolationReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_statuses=Coalesce(Count("facilities_region__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -625,12 +622,11 @@ class ViolationReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total_types",
+            "total",
             "new",
             "violation",
             "canceled",
             "tech_problem",
-            "total_statuses",
         )
 
     def get_queryset(self):
@@ -730,7 +726,7 @@ class ViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_types=Coalesce(Count("facilities_city__facility_violation"), 0),
+            total=Coalesce(Count("facilities_city__facility_violation"), 0),
             new=Coalesce(
                 Count(
                     "facilities_city__facility_violation",
@@ -775,7 +771,6 @@ class ViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_statuses=Coalesce(Count("facilities_city__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -785,12 +780,11 @@ class ViolationExcelReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total_types",
+            "total",
             "new",
             "violation",
             "canceled",
             "tech_problem",
-            "total_statuses",
         )
 
     def get_region_statistics(self, user):
@@ -871,7 +865,7 @@ class ViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_types=Coalesce(Count("facilities_region__facility_violation"), 0),
+            total=Coalesce(Count("facilities_region__facility_violation"), 0),
             new=Coalesce(
                 Count(
                     "facilities_region__facility_violation",
@@ -916,7 +910,6 @@ class ViolationExcelReportPageController(BaseController):
                 ),
                 0,
             ),
-            total_statuses=Coalesce(Count("facilities_region__facility_violation"), 0),
         ).values(
             "facility__region__name",
             "facility__region__region_choices",
@@ -926,12 +919,11 @@ class ViolationExcelReportPageController(BaseController):
             "equipment_count",
             "car_wash",
             "action_detected",
-            "total_types",
+            "total",
             "new",
             "violation",
             "canceled",
             "tech_problem",
-            "total_statuses",
         )
 
     def get_queryset(self):
@@ -961,7 +953,7 @@ class ViolationExcelReportPageController(BaseController):
                     "Equipment Count",
                     "Car Wash",
                     "Action Detected",
-                    "Total Types",
+                    "Total",
                 ]
             )
 
@@ -975,7 +967,7 @@ class ViolationExcelReportPageController(BaseController):
                         item.get("equipment_count", 0),
                         item.get("car_wash", 0),
                         item.get("action_detected", 0),
-                        item.get("total_types", 0),
+                        item.get("total", 0),
                     ]
                 )
         else:
@@ -986,7 +978,7 @@ class ViolationExcelReportPageController(BaseController):
                     "Violation",
                     "Canceled",
                     "Tech Problem",
-                    "Total Statuses",
+                    "Total",
                 ]
             )
 
@@ -998,7 +990,7 @@ class ViolationExcelReportPageController(BaseController):
                         item.get("violation", 0),
                         item.get("canceled", 0),
                         item.get("tech_problem", 0),
-                        item.get("total_statuses", 0),
+                        item.get("total", 0),
                     ]
                 )
 

@@ -168,13 +168,12 @@ class ViolationReportPageSerializer(serializers.Serializer):
     equipment_count = serializers.IntegerField()
     car_wash = serializers.IntegerField()
     action_detected = serializers.IntegerField()
-    total_types = serializers.IntegerField()
+    total = serializers.IntegerField()
 
     new = serializers.IntegerField()
     violation = serializers.IntegerField()
     canceled = serializers.IntegerField()
     tech_problem = serializers.IntegerField()
-    total_statuses = serializers.IntegerField()
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -186,7 +185,6 @@ class ViolationReportPageSerializer(serializers.Serializer):
                 "violation",
                 "canceled",
                 "tech_problem",
-                "total_statuses",
             ]
         else:
             fields_to_remove = [
@@ -196,7 +194,6 @@ class ViolationReportPageSerializer(serializers.Serializer):
                 "equipment_count",
                 "car_wash",
                 "action_detected",
-                "total_types",
             ]
 
         for field_name in fields_to_remove:
