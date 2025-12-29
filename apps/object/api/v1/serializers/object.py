@@ -680,3 +680,9 @@ class FacilityCustomCreateUpdateSerializer(serializers.ModelSerializer):
                 message="Cannot update facility with finished or cancelled status."
             )
         return super().update(instance, validated_data)
+
+
+class ConclutionReportPageSerializer(serializers.Serializer):
+    name = serializers.CharField()
+    region_choices = serializers.CharField()
+    total = serializers.IntegerField()
