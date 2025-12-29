@@ -30,6 +30,8 @@ from apps.object.api.v1.controllers.object import (
     CustomerListController,
     FacilityCustomerCreateController,
     FacilityCustomUpdateDeleteController,
+    ConclutionReportPageController,
+    ConclutionExcelReportPageController,
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -809,3 +811,43 @@ class FacilityCustomUpdateDeleteAPIView(APIViewObject):
         return FacilityCustomUpdateDeleteController(
             request=request, facility_obj=self.get_object()
         ).execute()
+
+
+class ConclutionReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ConclutionReportPageController},
+        operation_description="Conlcution report page",
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get cities according to region",
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionReportPageController(request=request).execute()
+
+
+class ConclutionExcelReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ConclutionExcelReportPageController},
+        operation_description="Conlcution excel report page",
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get cities according to region",
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionExcelReportPageController(request=request).execute()

@@ -41,6 +41,7 @@ from apps.object.api.v1.serializers.object import (
     CommissioningApplicationDetailSerializer,
     CustomerListSerializer,
     FacilityCustomCreateUpdateSerializer,
+    ConclutionReportPageSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -55,6 +56,7 @@ from apps.object.models import (
     Conclution,
     CommissioningApplication,
     Customer,
+    City,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
@@ -68,6 +70,9 @@ from django.http import HttpResponse
 from django.conf import settings
 import requests
 import logging
+from openpyxl import Workbook
+from io import BytesIO
+
 
 logger = logging.getLogger(__name__)
 
@@ -621,9 +626,9 @@ class ApplicationNewStatusCountListController(BaseController):
             .values_list("facility_application_type", "total")
         )
 
-        commissioning_count = (CommissioningApplication.objects.filter(
+        commissioning_count = CommissioningApplication.objects.filter(
             status__in=statuses
-        ).count())
+        ).count()
 
         counts["commissioning"] = commissioning_count
 
@@ -1226,3 +1231,117 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
+
+
+class ConclutionReportPageController(BaseController):
+    response_serializer_class = ConclutionReportPageSerializer
+
+    def get_city_statistics(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            region_choices=F("region__region_choices"),
+            total=Coalesce(Count("facilities_city__conclution_facility"), 0),
+        )
+
+    def get_region_statistics(self, user):
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            facilities__region__region_choices=F("region_choices"),
+            total=Coalesce(Count("facilities_region__conclution_facility"), 0),
+        )
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_city_statistics(user=user, region_id=region_id)
+
+        return self.get_region_statistics(user=user)
+
+    def _execute(self, *args, **kwargs):
+        conclutions = self.get_queryset()
+        return self.get_response(
+            conclutions, many=True, context={"request": self.request}
+        )
+
+
+class ConclutionExcelReportPageController(BaseController):
+
+    def get_city_statistics(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            region_choices=F("region__region_choices"),
+            total=Coalesce(Count("facilities_city__conclution_facility"), 0),
+        ).values("name", "total")
+
+    def get_region_statistics(self, user):
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            facilities__region__region_choices=F("region_choices"),
+            total=Coalesce(Count("facilities_region__conclution_facility"), 0),
+        ).values("name", "total")
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_city_statistics(user=user, region_id=region_id)
+
+        return self.get_region_statistics(user=user)
+
+    def _execute(self, *args, **kwargs):
+        conclutions = self.get_queryset()
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Conclusion report"
+
+        ws.append(["Name", "Total"])
+
+        for conclution in conclutions:
+            ws.append([conclution.get("name", "-"), conclution.get("total", 0)])
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = (
+            'attachment; filename="conclusion_report.xlsx"'
+        )
+
+        return response

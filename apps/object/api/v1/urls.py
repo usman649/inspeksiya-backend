@@ -117,4 +117,14 @@ urlpatterns = [
         views.FacilityCustomUpdateDeleteAPIView.as_view(),
         name="facility-custom-update-delete",
     ),
+    path(
+        "report-page/conclution/",
+        views.ConclutionReportPageAPIView.as_view(),
+        name="conclution-report-page",
+    ),
+    path(
+        "report-page/conclution/excel",
+        views.ConclutionExcelReportPageAPIView.as_view(),
+        name="conclution-excel-report-page",
+    ),
 ]
