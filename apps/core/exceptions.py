@@ -248,3 +248,12 @@ class BodyCameraAlreadyExistsException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class BodyCameraAlreadyAttachedException(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("Body camera already attached")
+    default_message_key = "body_camera_attached"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)

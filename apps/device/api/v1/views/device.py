@@ -6,7 +6,7 @@ from apps.device.api.v1.controllers.device import (
     BodyCameraStatisticsController,
     CameraStatisticsController,
     BodyCameraDetailController,
-    BodyCameraUpdateCreateController,
+    BodyCameraUpdateController,
     BodyCameraAttachController,
     BodyCameraDetachController,
     BodyCameraController,
@@ -37,16 +37,20 @@ class BodyCameraDetailAPIView(APIViewObject):
         return BodyCameraDetailController(request=request).execute()
 
 
-class BodyCameraUpdateAPIView(APIView):
+class BodyCameraUpdateAPIView(APIViewObject):
     permission_classes = [IsHrPermission]
+    model = BodyCamera
+    lookup_field = "id"
 
     @auto_schema(
-        controller_map={200: BodyCameraUpdateCreateController},
+        controller_map={200: BodyCameraUpdateController},
         tags=["BodyCamera"],
-        operation_description="BodyCamera update or create",
+        operation_description="BodyCamera update",
     )
     def patch(self, request, *args, **kwargs):
-        return BodyCameraUpdateCreateController(request=request).execute()
+        return BodyCameraUpdateController(
+            request=request, body_camera=self.get_object()
+        ).execute()
 
 
 class CameraStatisticsAPIView(APIView):
