@@ -23,19 +23,16 @@ class CameraCreateListController(BaseCRUDController):
         serializer.is_valid(raise_exception=True)
         camera = serializer.save()
 
-        try:
-            log_data = {
-                "user": self.request.user.id,
-                "log_type": "facility_camera",
-                "method": "post",
-                "action": "add",
-                "payload": {"id": camera.id},
-            }
-            log_serializer = LogSerializer(data=log_data)
-            if log_serializer.is_valid():
-                log_serializer.save()
-        except Exception:
-            pass
+        log_data = {
+            "user": self.request.user.id,
+            "log_type": "facility_camera",
+            "method": "post",
+            "action": "add",
+            "payload": {"id": camera.id},
+        }
+        log_serializer = LogSerializer(data=log_data)
+        if log_serializer.is_valid():
+            log_serializer.save()
 
         return self.get_response_object(
             camera,
