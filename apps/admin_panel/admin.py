@@ -20,7 +20,7 @@ from apps.object.models import (
     CommissioningApplication,
     Customer,
 )
-from apps.core.models import Event
+from apps.core.models import Event, Log
 from apps.device.models import BodyCamera, Camera, Tablet, Image, TabletData
 from apps.violation.models import Violation, OperatorViolation
 from apps.admin_panel.filter import FacilityTypeGroupFilter
@@ -226,3 +226,9 @@ class TabletData(admin.ModelAdmin):
     list_display = ("id", "device_id", "battery_percentage", "connection_status")
     list_filter = ("connection_status",)
     search_fields = ("device_id",)
+
+
+@admin.register(Log)
+class LogAdmin(admin.ModelAdmin):
+    list_display = ("id", "method", "action")
+    list_filter = ("method", "action")
