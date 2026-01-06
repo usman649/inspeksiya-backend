@@ -108,7 +108,7 @@ class LogListController(BaseController):
         if user.role in [
             User.UserRoles.SUPERADMIN,
         ]:
-            logs = Log.objects.all()
+            logs = Log.objects.all().order_by("-created_at")
         else:
             logs = Log.objects.exclude(method=Log.Method.ERROR)
         logs = LogFilter(self.request.query_params, queryset=logs).qs
