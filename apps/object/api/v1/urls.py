@@ -1,7 +1,6 @@
 from django.urls import path
 from apps.object.api.v1 import views
 
-
 urlpatterns = [
     path("", views.FacilityListAPIView.as_view(), name="facility-list"),
     path("<int:id>/", views.FacilityCRUDAPIView.as_view(), name="facility-detail"),
@@ -127,4 +126,6 @@ urlpatterns = [
         views.ConclutionExcelReportPageAPIView.as_view(),
         name="conclution-excel-report-page",
     ),
+    path("applications/result/", views.ApplicationResultView.as_view(), name="application-result"),
+    path("application/result/excel/", views.ApplicationResultExcelView.as_view(), name="application-excel-result"),
 ]
