@@ -686,3 +686,41 @@ class ConclutionReportPageSerializer(serializers.Serializer):
     name = serializers.CharField()
     region_choices = serializers.CharField()
     total = serializers.IntegerField()
+
+
+
+class ApplicationStatusSerializer(serializers.Serializer):
+    #type
+    name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+    registration = serializers.IntegerField(required=False)
+    re_registration = serializers.IntegerField(required=False)
+    commissioning = serializers.IntegerField(required=False)
+    total = serializers.IntegerField(required=False)
+
+    #status
+    new = serializers.IntegerField(required=False)
+    inspector = serializers.IntegerField(required=False)
+    register = serializers.IntegerField(required=False)
+    accepted = serializers.IntegerField(required=False)
+    rejected = serializers.IntegerField(required=False)
+    cancelled = serializers.IntegerField(required=False)
+    inspector_director = serializers.IntegerField(required=False)
+    re_total = serializers.IntegerField(required=False)
+
+    #commissioning
+    com_new = serializers.IntegerField(required=False)
+    assign_object = serializers.IntegerField(required=False)
+    sent_to_organization = serializers.IntegerField(required=False)
+    at_inspector = serializers.IntegerField(required=False)
+    boss_reviewing = serializers.IntegerField(required=False)
+    permit_issued = serializers.IntegerField(required=False)
+    sent_to_department = serializers.IntegerField(required=False)
+    inspection_rejected = serializers.IntegerField(required=False)
+    organization_rejected = serializers.IntegerField(required=False)
+    canceled = serializers.IntegerField(required=False)
+    com_total = serializers.IntegerField(required=False)
+
+
+
+
