@@ -1,3 +1,7 @@
+from apps.core.exceptions import (
+    BodyCameraAlreadyAttachedException,
+    BodyCameraNotFoundException,
+)
 from apps.device.api.v1.serializers import (
     BodyCameraSerializer,
     BodyCameraCreateUpdateSerializer,
@@ -23,7 +27,6 @@ from urllib.request import Request
 from apps.authentication.models import User
 from rest_framework import status, exceptions
 from django.db.models import Sum
-from rest_framework.exceptions import ValidationError
 
 
 class BodyCameraDetailController(BaseController):
@@ -40,58 +43,77 @@ class BodyCameraDetailController(BaseController):
         )
 
 
-class BodyCameraUpdateCreateController(BaseController):
+class BodyCameraUpdateController(BaseCRUDController):
     response_serializer_class = BodyCameraShortSerializer
     serializer_class = BodyCameraCreateUpdateSerializer
 
-    def _execute(self, *args, **kwargs):
+    def __init__(self, request, body_camera):
+        super().__init__(request)
+        self.body_camera = body_camera
+
+    def build_inspector_detail(self, inspector):
+        region = inspector.region
+
+        return {
+            "id": inspector.id,
+            "full_name": inspector.full_name,
+            "region": region.name if region else None,
+            "region_choices": region.region_choices if region else None,
+        }
+
+    def patch(self, *args, **kwargs):
         serializer = self.serializer_class(
-            data=self.request.data, context={"request": self.request}
+            data=self.request.data,
+            instance=self.body_camera,
+            context={"request": self.request},
+            partial=True,
         )
         serializer.is_valid(raise_exception=True)
 
-        device_no = serializer.validated_data.get("device_no")
+        device_no = self.request.data.get("device_no")
+        new_inspector = serializer.validated_data.get("inspector")
 
-        existing_camera = BodyCamera.objects.filter(device_no=device_no).first()
-        if existing_camera:
-            assigned_user = existing_camera.inspector
-            if assigned_user:
-                raise ValidationError(
-                    {
-                        "errors": {"device_no": "This device_no already exists"},
-                        "response": {
-                            "full_name": assigned_user.full_name,
-                            "region": (
-                                assigned_user.region.region_choices
-                                if assigned_user.region
-                                else None
-                            ),
-                        },
-                    }
-                )
-            else:
-                raise ValidationError(
-                    {
-                        "errors": {
-                            "device_no": "This device_no already exists "
-                            "but is not assigned to any user."
-                        },
-                        "response": None,
-                    }
-                )
+        body_camera = BodyCamera.objects.filter(device_no=device_no).first()
 
-        instance, _ = BodyCamera.objects.update_or_create(
-            inspector=serializer.validated_data.get("inspector"),
-            defaults={
-                "device_no": serializer.validated_data.get("device_no"),
-                "body_camera_type": serializer.validated_data.get("body_camera_type"),
-                "given_at": serializer.validated_data.get("given_at"),
-            },
+        if not body_camera:
+            raise BodyCameraNotFoundException(message="Body camera not found")
+
+        existing_camera = (
+            BodyCamera.objects.filter(device_no=device_no)
+            .exclude(id=self.body_camera.id)
+            .first()
         )
+        if existing_camera and existing_camera.inspector:
+            raise BodyCameraAlreadyAttachedException(
+                detail={
+                    "inspector": self.build_inspector_detail(existing_camera.inspector)
+                }
+            )
+
+        if self.body_camera.inspector and new_inspector:
+            if self.body_camera.inspector_id != new_inspector.id:
+                raise BodyCameraAlreadyAttachedException(
+                    detail={
+                        "inspector": self.build_inspector_detail(
+                            self.body_camera.inspector
+                        )
+                    }
+                )
+
+        if new_inspector:
+            attached_camera = (
+                BodyCamera.objects.filter(inspector=new_inspector)
+                .exclude(id=self.body_camera.id)
+                .first()
+            )
+            if attached_camera:
+                raise BodyCameraAlreadyAttachedException(
+                    detail={"inspector": self.build_inspector_detail(new_inspector)}
+                )
+
+        response = serializer.save()
         return self.get_response_object(
-            instance,
-            context={"request": self.request},
-            status_code=status.HTTP_200_OK,
+            response, status_code=status.HTTP_200_OK, context={"request": self.request}
         )
 
 

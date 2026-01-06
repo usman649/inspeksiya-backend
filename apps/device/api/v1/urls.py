@@ -26,7 +26,7 @@ urlpatterns = [
         name="body-camera-detail",
     ),
     path(
-        "body-camera/",
+        "body-camera/update/<int:id>/",
         views.BodyCameraUpdateAPIView.as_view(),
         name="body-camera-update",
     ),
