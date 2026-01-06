@@ -13,4 +13,5 @@ class LogSerializer(serializers.ModelSerializer):
             "action",
             "integration_name",
             "payload",
+            "created_at",
         )
