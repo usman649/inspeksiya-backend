@@ -126,6 +126,6 @@ urlpatterns = [
         views.ConclutionExcelReportPageAPIView.as_view(),
         name="conclution-excel-report-page",
     ),
-    path("applications/result/", views.ApplicationResultView.as_view(), name="application-result"),
-    path("application/result/excel/", views.ApplicationResultExcelView.as_view(), name="application-excel-result"),
+    path("report-page/application/", views.ApplicationResultView.as_view(), name="report-page-application"),
+    path("report-page/excel/", views.ApplicationResultExcelView.as_view(), name="report-page-excel"),
 ]

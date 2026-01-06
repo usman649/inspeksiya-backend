@@ -706,7 +706,6 @@ class ApplicationStatusSerializer(serializers.Serializer):
     rejected = serializers.IntegerField(required=False)
     cancelled = serializers.IntegerField(required=False)
     inspector_director = serializers.IntegerField(required=False)
-    re_total = serializers.IntegerField(required=False)
 
     #commissioning
     com_new = serializers.IntegerField(required=False)
@@ -719,7 +718,6 @@ class ApplicationStatusSerializer(serializers.Serializer):
     inspection_rejected = serializers.IntegerField(required=False)
     organization_rejected = serializers.IntegerField(required=False)
     canceled = serializers.IntegerField(required=False)
-    com_total = serializers.IntegerField(required=False)
 
 
 

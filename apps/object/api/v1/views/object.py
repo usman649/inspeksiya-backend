@@ -861,7 +861,7 @@ class ApplicationResultView(APIView):
 
     @auto_schema(
         controller_map={200: ApplicationResultController},
-        tags=["Application"],
+        tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
                 name="region",
@@ -886,7 +886,7 @@ class ApplicationResultExcelView(APIView):
 
     @auto_schema(
         controller_map={200: ApplicationResultExcelController},
-        tags=["Application"],
+        tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
                 name="region",

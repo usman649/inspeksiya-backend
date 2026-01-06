@@ -8,6 +8,7 @@ class UserSerializer(serializers.ModelSerializer):
         model = User
         fields = ("id", "full_name", "role", "region_choices")
 
+
 class LogSerializer(serializers.ModelSerializer):
     user = UserSerializer(read_only=True)
     class Meta:
@@ -22,3 +23,5 @@ class LogSerializer(serializers.ModelSerializer):
             "payload",
             "created_at",
         )
+
+
