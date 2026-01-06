@@ -2,6 +2,7 @@ from apps.core.models import Log
 from rest_framework import serializers
 
 
+
 class LogSerializer(serializers.ModelSerializer):
     class Meta:
         model = Log
@@ -15,3 +16,5 @@ class LogSerializer(serializers.ModelSerializer):
             "payload",
             "created_at",
         )
+
+

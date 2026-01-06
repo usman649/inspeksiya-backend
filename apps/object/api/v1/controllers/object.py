@@ -1579,7 +1579,7 @@ class ApplicationResultController(BaseController):
                     0,
                 ),
             ).annotate(
-                com_total=F("new") + F("assign_object") + F("sent_to_organizations") + F("at_inspector") + F(
+                total=F("new") + F("assign_object") + F("sent_to_organizations") + F("at_inspector") + F(
                     "at_operator")
                           + F("boss_reviewing") + F("permit_issued") + F("sent_to_department") + F(
                     "inspection_rejected") +
@@ -1598,7 +1598,7 @@ class ApplicationResultController(BaseController):
                 "inspection_rejected",
                 "organization_rejected",
                 "canceled",
-                "com_total",
+                "total",
 
             )
 
@@ -1692,7 +1692,7 @@ class ApplicationResultController(BaseController):
                     0,
                 ),
             ).annotate(
-                re_total=F("new") + F("inspector") + F("register") + F("accepted") + F("rejected") + F("cancelled")
+                total=F("new") + F("inspector") + F("register") + F("accepted") + F("rejected") + F("cancelled")
                          + F("inspector_director")
 
             ).values(
@@ -1704,7 +1704,7 @@ class ApplicationResultController(BaseController):
                 "rejected",
                 "cancelled",
                 "inspector_director",
-                "re_total",
+                "total",
             )
 
     def get_application_city_result(self, user, region_id, application_type):
@@ -1841,7 +1841,7 @@ class ApplicationResultController(BaseController):
                 ),
 
             ).annotate(
-                com_total=F("new") + F("assign_object") + F("sent_to_organizations") + F("at_inspector") + F(
+                total=F("new") + F("assign_object") + F("sent_to_organizations") + F("at_inspector") + F(
                     "at_operator")
                           + F("boss_reviewing") + F("permit_issued") + F("sent_to_department") + F(
                     "inspection_rejected") +
@@ -1860,7 +1860,7 @@ class ApplicationResultController(BaseController):
                 "inspection_rejected",
                 "organization_rejected",
                 "canceled",
-                "com_total",
+                "total",
 
             )
 
@@ -1954,7 +1954,7 @@ class ApplicationResultController(BaseController):
                     0,
                 ),
             ).annotate(
-                re_total=F("new") + F("inspector") + F("register") + F("accepted") + F("rejected") + F("cancelled")
+                total=F("new") + F("inspector") + F("register") + F("accepted") + F("rejected") + F("cancelled")
                        + F("inspector_director")
 
             ).values(
@@ -1966,7 +1966,7 @@ class ApplicationResultController(BaseController):
                 "rejected",
                 "cancelled",
                 "inspector_director",
-                "re_total",
+                "total",
             )
 
     def get_queryset(self):
