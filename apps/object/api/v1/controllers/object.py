@@ -1453,6 +1453,7 @@ class ApplicationResultController(BaseController):
                 **dynamic_annotations
             ).values(
                 'name',
+                'region_choices',
                 'total',
                 *dynamic_annotations.keys()
             )
@@ -1477,6 +1478,7 @@ class ApplicationResultController(BaseController):
                 **dynamic_annotations
             ).values(
                 'name',
+                'region_choices',
                 'total',
                 *dynamic_annotations.keys()
             )
@@ -1489,20 +1491,24 @@ class ApplicationResultController(BaseController):
 
         if application_type == "commissioning":
 
+
             all_statuses = CommissioningApplication.CommissioningApplicationStatus.values
 
             dynamic_annotations = {
-                status.lower(): Count(
+                status.lower():
+                    Count(
                     'commissioning_application_city',
                     filter=Q(commissioning_application_city__status=status)
                 )
                 for status in all_statuses
             }
             return queryset.annotate(
+                region_choices=F("region__region_choices"),
                 total=Count('commissioning_application_city'),
                 **dynamic_annotations
             ).values(
                 'name',
+                'region_choices',
                 'total',
                 *dynamic_annotations.keys()
             )
@@ -1527,6 +1533,7 @@ class ApplicationResultController(BaseController):
                 **dynamic_annotations
             ).values(
                 'name',
+                'region_choices',
                 'total',
                 *dynamic_annotations.keys()
             )
