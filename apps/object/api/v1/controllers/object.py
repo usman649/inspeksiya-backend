@@ -1408,34 +1408,22 @@ class ApplicationResultController(BaseController):
 
         return queryset.annotate(
             registration=Coalesce(
-                Count(
-                    "facilities_region",
-                    filter=Q(
-                        facilities_region__facility_application_type=
-                        Facility.FacilityApplicationType.REGISTRATION
-                    ),
-                ),
-                0,
+                Count("facilities_region", filter=Q(
+                    facilities_region__facility_application_type=Facility.FacilityApplicationType.REGISTRATION
+                )),
+                0
             ),
             re_registration=Coalesce(
-                Count(
-                    "facilities_region",
-                    filter=Q(
-                        facilities_region__facility_application_type=
-                        Facility.FacilityApplicationType.RE_REGISTRATION
-                    ),
-                ),
-                0,
+                Count("facilities_region", filter=Q(
+                    facilities_region__facility_application_type=Facility.FacilityApplicationType.RE_REGISTRATION
+                )), 0
             ),
-
             commissioning=Coalesce(
-                Count(
-                    "commissioning_application_region",
-                ),
-                0,
-            ),
+                Count("commissioning_application_region"),
+                0
+            )
         ).annotate(
-            total=F("registration") + F("re_registration") + F("commissioning")
+            total=Coalesce(F("registration") + F("re_registration") + F("commissioning"), 0)
         ).values(
             "name",
             "region_choices",
@@ -1443,7 +1431,6 @@ class ApplicationResultController(BaseController):
             "re_registration",
             "commissioning",
             "total",
-
         )
 
     def get_application_region_result(self, user, application_type):
