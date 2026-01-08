@@ -1,4 +1,6 @@
 from apps.core.controllers import BaseController, BaseCRUDController
+from apps.core.models import Log
+from apps.core.utils import make_payload_values_for_update, save_log
 from apps.device.models import Tablet, TabletData
 from rest_framework import status
 from apps.device.api.v1.serializers.tablet import (
@@ -13,6 +15,12 @@ class TabletCreateUpdateController(BaseController):
     serializer_class = TabletCreateUpdateSerializer
 
     def _execute(self, *args, **kwargs):
+
+        old = {}
+        old_object = Tablet.objects.filter(inspector=self.request.data.get("inspector")).first()
+        if old_object:
+            old = self.serializer_class(old_object).data
+
         serializer = self.serializer_class(
             data=self.request.data, context={"request": self.request}
         )
@@ -27,6 +35,25 @@ class TabletCreateUpdateController(BaseController):
                 "given_at": serializer.validated_data.get("given_at"),
             },
         )
+
+        if created:
+            payload = {
+                "device_no": instance.device_no,
+                "inspector_id": instance.inspector.id,
+                "inspector_name": instance.inspector.full_name,
+                "data": self.serializer_class(instance).data
+            }
+            save_log(user=self.request.user.id, log_type=Log.LogType.TABLET, method=Log.Method.POST, action=Log.Action.ASSIGN_TABLET, payload=payload)
+        else:
+            new = self.serializer_class(instance).data
+            payload = {
+                "device_no": instance.device_no,
+                "inspector_id": instance.inspector.id,
+                "inspector_name": instance.inspector.full_name,
+                "values": make_payload_values_for_update(old, new)
+            }
+            save_log(user=self.request.user.id, log_type=Log.LogType.TABLET, method=Log.Method.PATCH, action=Log.Action.ASSIGN_TABLET, payload=payload)
+
         return self.get_response_object(
             instance,
             context={"request": self.request},

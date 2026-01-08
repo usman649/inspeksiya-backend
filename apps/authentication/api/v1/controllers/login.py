@@ -16,6 +16,8 @@ from apps.authentication.api.v1.serializers.user import (
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
+from apps.core.models import Log
+from apps.core.utils import make_payload_values_for_update, save_log
 
 
 class InspektorStatisticsController(BaseController):
@@ -80,6 +82,7 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
         )
 
     def patch(self, *args, **kwargs) -> Response:
+        old_serializer_data = self.serializer_class(self.user_obj).data
         serializer = self.serializer_class(
             data=self.request.data,
             instance=self.user_obj,
@@ -88,6 +91,13 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         user_obj = serializer.save()
+        
+        payload = {
+            "id": user_obj.id,
+            "values": make_payload_values_for_update(old_serializer_data, serializer.data)
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH, action=Log.Action.UPDATE, payload=payload)
+
         return self.get_response_object(
             user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
         )
@@ -155,6 +165,14 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
             )
 
         target_user.delete()
+        user_data = self.serializer_class(target_user).data
+        user_data['id'] = user_id
+        del user_data['password']
+        payload = {
+            "data": user_data
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.DELETE, action=Log.Action.DELETE, payload=payload)
+
         return self.get_response_object(
             status_code=status.HTTP_204_NO_CONTENT,
             context={"request": self.request},
@@ -260,9 +278,15 @@ class UserCreateListController(BaseCRUDController):
             user = serializer.save(region=self.request.user.region)
         else:
             user = serializer.save()
-
+        
+        payload = {
+            "data": serializer.data
+        }
         if additional_data:
             self._create_additional_info(user, additional_data)
+            payload['data']['additional_info'] = additional_data
+
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.POST, action=Log.Action.ADD, payload=payload)
 
         return self.get_response_object(
             user, status_code=status.HTTP_201_CREATED, context={"request": self.request}
