@@ -6,7 +6,7 @@ from apps.core.api.v1.filters.base import LogFilter
 from apps.core.api.v1.serializers.event import (
     EventCreatUpdateSerializer,
 )
-from apps.core.api.v1.serializers.log import LogSerializer
+from apps.core.api.v1.serializers.log import LogListSerializer
 from apps.core.controllers import BaseCRUDController
 from apps.core.controllers.controllers import BaseController
 from apps.core.models import Event, Log
@@ -101,7 +101,7 @@ class EventUpdateDeleteController(BaseCRUDController):
 
 
 class LogListController(BaseController):
-    response_serializer_class = LogSerializer
+    response_serializer_class = LogListSerializer
 
     def _execute(self, *args, **kwargs):
         user = self.request.user
