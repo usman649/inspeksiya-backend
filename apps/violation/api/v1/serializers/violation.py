@@ -61,6 +61,7 @@ class FacilityViolationShortSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "object_name",
+            "task_id",
         )
 
 

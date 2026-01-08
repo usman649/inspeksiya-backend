@@ -124,6 +124,18 @@ class LogListAPIView(APIView):
                 description="Log filter by method",
                 type=openapi.TYPE_STRING,
             ),
+            openapi.Parameter(
+                name="start_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by start date",
+                type=openapi.FORMAT_DATETIME,
+            ),
+            openapi.Parameter(
+                name="end_date",
+                in_=openapi.IN_QUERY,
+                description="Conclution filter by end date",
+                type=openapi.FORMAT_DATETIME,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):
