@@ -231,11 +231,16 @@ class UserMeController(BaseCRUDController):
         update_user = serializer.save()
 
         new = serializer.data
-        payload = {
-            "values": make_payload_values_for_update(old, new)
-        }
+        values = make_payload_values_for_update(old, new)
+        for item in values:
+            if item["field_name"] == "password":
+                item["old"] = "***"
+                item["new"] = "***"
+            break
+
+        payload = {"values": values}
         save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH, action=Log.Action.UPDATE, payload=payload)
-        
+
         return self.get_response_object(
             update_user,
             status_code=status.HTTP_200_OK,
@@ -287,9 +292,10 @@ class UserCreateListController(BaseCRUDController):
         else:
             user = serializer.save()
         
-        payload = {
-            "data": serializer.data
-        }
+        data = serializer.data
+        if data.get('password'):
+            del data['password']
+        payload = {"data": data}
         if additional_data:
             self._create_additional_info(user, additional_data)
             payload['data']['additional_info'] = additional_data
