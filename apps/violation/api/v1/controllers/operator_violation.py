@@ -59,6 +59,15 @@ class OperatorViolationCreateController(BaseController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.OPERATOR_VIOLATION,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            user=self.request.user.id,
+            payload={"data": new},
+        )
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
