@@ -1526,6 +1526,7 @@ class ApplicationResultController(BaseController):
                 for status in all_statuses
             }
             return queryset.annotate(
+                region_choices=F("region__region_choices"),
                 total=Count(
                     'facilities_city',
                     filter=Q(facilities_city__facility_application_type=application_type)
