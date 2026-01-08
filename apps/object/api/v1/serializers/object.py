@@ -696,7 +696,6 @@ class ApplicationStatusSerializer(serializers.Serializer):
     registration = serializers.IntegerField(required=False)
     re_registration = serializers.IntegerField(required=False)
     commissioning = serializers.IntegerField(required=False)
-    total = serializers.IntegerField(required=False)
 
     #status
     new = serializers.IntegerField(required=False)
@@ -708,9 +707,8 @@ class ApplicationStatusSerializer(serializers.Serializer):
     inspector_director = serializers.IntegerField(required=False)
 
     #commissioning
-    com_new = serializers.IntegerField(required=False)
     assign_object = serializers.IntegerField(required=False)
-    sent_to_organization = serializers.IntegerField(required=False)
+    sent_to_organizations = serializers.IntegerField(required=False)
     at_inspector = serializers.IntegerField(required=False)
     boss_reviewing = serializers.IntegerField(required=False)
     permit_issued = serializers.IntegerField(required=False)
@@ -718,6 +716,9 @@ class ApplicationStatusSerializer(serializers.Serializer):
     inspection_rejected = serializers.IntegerField(required=False)
     organization_rejected = serializers.IntegerField(required=False)
     canceled = serializers.IntegerField(required=False)
+    at_operator = serializers.IntegerField(required=False)
+    total = serializers.IntegerField(required=False)
+
 
 
 
