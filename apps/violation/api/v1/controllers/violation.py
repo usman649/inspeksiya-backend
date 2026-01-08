@@ -151,7 +151,10 @@ class ViolationUpdateDetailController(BaseCRUDController):
             method=Log.Method.PATCH,
             action=Log.Action.UPDATE,
             user=self.request.user.id,
-            payload={"values": make_payload_values_for_update(old=old, new=new)},
+            payload={
+                "id": self.violation.id,
+                "values": make_payload_values_for_update(old=old, new=new),
+            },
         )
         return self.get_response_object(
             self.violation, context={"request": self.request}

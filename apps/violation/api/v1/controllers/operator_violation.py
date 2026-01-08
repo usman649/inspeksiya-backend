@@ -99,7 +99,10 @@ class OperatorViolationUpdateController(BaseCRUDController):
             method=Log.Method.PATCH,
             action=Log.Action.UPDATE,
             user=self.request.user.id,
-            payload={"values": make_payload_values_for_update(old=old, new=new)},
+            payload={
+                "id": self.operator_violation_obj.id,
+                "values": make_payload_values_for_update(old=old, new=new),
+            },
         )
 
         return self.get_response_object(
