@@ -1,5 +1,7 @@
 from rest_framework import status
 from apps.core.controllers import BaseCRUDController, BaseController
+from apps.core.utils import save_log, make_payload_values_for_update
+from apps.core.models import Log
 from apps.violation.api.v1.serializers.violation import (
     ViolationCreateSerializer,
     ViolationListSerializer,
@@ -106,6 +108,16 @@ class ViolationCreateListController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         violation = serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.AI_VIOLATION,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            integration_name="AI server",
+            payload={"data": new},
+        )
+
         return self.get_response_object(
             violation,
             context={"request": self.request},
@@ -122,6 +134,7 @@ class ViolationUpdateDetailController(BaseCRUDController):
         self.violation = violation
 
     def patch(self, *args, **kwargs):
+        old = self.serializer_class(self.violation).data
         data = self.request.data
         serializer = self.serializer_class(
             data=data,
@@ -131,6 +144,15 @@ class ViolationUpdateDetailController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.AI_VIOLATION,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            user=self.request.user.id,
+            payload={"values": make_payload_values_for_update(old=old, new=new)},
+        )
         return self.get_response_object(
             self.violation, context={"request": self.request}
         )

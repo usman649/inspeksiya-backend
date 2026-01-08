@@ -19,6 +19,8 @@ from django.db.models.functions import Coalesce
 from openpyxl import Workbook
 from django.http import HttpResponse
 from io import BytesIO
+from apps.core.utils import save_log, make_payload_values_for_update
+from apps.core.models import Log
 
 
 class OperatorViolationListController(BaseController):
@@ -57,6 +59,15 @@ class OperatorViolationCreateController(BaseController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.OPERATOR_VIOLATION,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            user=self.request.user.id,
+            payload={"data": new},
+        )
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
@@ -72,6 +83,7 @@ class OperatorViolationUpdateController(BaseCRUDController):
         self.operator_violation_obj = operator_violation_obj
 
     def _execute(self, *args, **kwargs):
+        old = self.serializer_class(self.operator_violation_obj).data
         serializer = self.serializer_class(
             data=self.request.data,
             instance=self.operator_violation_obj,
@@ -80,6 +92,16 @@ class OperatorViolationUpdateController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         update_operator_violation = serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.OPERATOR_VIOLATION,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            user=self.request.user.id,
+            payload={"values": make_payload_values_for_update(old=old, new=new)},
+        )
+
         return self.get_response_object(
             update_operator_violation,
             status_code=status.HTTP_200_OK,
