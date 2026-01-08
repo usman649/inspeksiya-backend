@@ -148,6 +148,19 @@ class ConclutionShaffofFinishedController(BaseController):
 
         conclution.ended_at = datetime.now()
         conclution.save(update_fields=["ended_at"])
+        
+        payload = {
+            "id": conclution.id,
+            "values": [
+                {
+                    "field_name": "ended_at",
+                    "old": None,
+                    "new": str(conclution.ended_at)
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.CONCLUSION, action=Log.Action.UPDATE, method=Log.Method.PATCH, payload=payload)
+
         return self.get_response_object(context={"request": self.request})
 
 
