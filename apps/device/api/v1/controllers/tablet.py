@@ -47,6 +47,7 @@ class TabletCreateUpdateController(BaseController):
         else:
             new = self.serializer_class(instance).data
             payload = {
+                "id": instance.id,
                 "device_no": instance.device_no,
                 "inspector_id": instance.inspector.id,
                 "inspector_name": instance.inspector.full_name,

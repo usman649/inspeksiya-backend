@@ -5,6 +5,8 @@ from apps.core.exceptions import (
     BodyCameraNotFoundException,
     InspectorNotFoundException,
 )
+from apps.core.models import Log
+from apps.core.utils import save_log, make_payload_values_for_update
 from apps.device.api.v1.serializers import (
     BodyCameraSerializer,
     BodyCameraCreateUpdateSerializer,
@@ -261,6 +263,21 @@ class BodyCameraAttachController(BaseController):
         body_camera.inspector = inspector
         body_camera.save()
 
+        payload = {
+            "id": body_camera.id,
+            "device_no": body_camera.device_no,
+            "inspector_id": body_camera.inspector.id,
+            "inspector_name": body_camera.inspector.full_name,
+            "values": [
+                {
+                    "field_name": "inspector",
+                    "old": None,
+                    "new": inspector.id
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.BODY_CAMERA, action=Log.Action.ASSIGN_BODY_CAMERA, method=Log.Method.PATCH, payload=payload)
+
         return self.get_response_object(body_camera, context={"request": self.request})
 
 
@@ -274,8 +291,22 @@ class BodyCameraDetachController(BaseController):
         if not body_camera:
             raise exceptions.NotFound("Body camera not found")
 
+        inspector = body_camera.inspector
         body_camera.inspector = None
         body_camera.save()
+
+        payload = {
+            "device_no": body_camera.device_no,
+            "inspector_name": inspector.full_name,
+            "values": [
+                {
+                    "field_name": "inspector",
+                    "old": inspector.id,
+                    "new": None
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.BODY_CAMERA, method=Log.Method.PATCH, action=Log.Action.DETACH_INSPECTOR, payload=payload)
 
         return self.get_response_object(context={"request": self.request})
 
@@ -326,6 +357,10 @@ class BodyCameraSyncController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        payload = {"data": serializer.data}
+        save_log(integration_name="Body Camera Server", log_type=Log.LogType.BODY_CAMERA, method=Log.Method.POST, action=Log.Action.SYNC_BODY_CAMERA, payload=payload)
+
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
