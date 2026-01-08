@@ -220,6 +220,7 @@ class UserMeController(BaseCRUDController):
         )
 
     def patch(self, *args, **kwargs) -> Response:
+        old = self.serializer_class(self.request.user).data
         serializer = self.serializer_class(
             data=self.request.data,
             instance=self.request.user,
@@ -228,6 +229,13 @@ class UserMeController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         update_user = serializer.save()
+
+        new = serializer.data
+        payload = {
+            "values": make_payload_values_for_update(old, new)
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH, action=Log.Action.UPDATE, payload=payload)
+        
         return self.get_response_object(
             update_user,
             status_code=status.HTTP_200_OK,
