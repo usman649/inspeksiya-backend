@@ -298,6 +298,7 @@ class BodyCameraDetachController(BaseController):
         payload = {
             "device_no": body_camera.device_no,
             "inspector_name": inspector.full_name,
+            "inspector_id": inspector.id,
             "values": [
                 {
                     "field_name": "inspector",
