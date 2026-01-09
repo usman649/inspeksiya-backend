@@ -105,7 +105,9 @@ class ViolationCreateListController(BaseCRUDController):
         return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):
-        serializer = self.serializer_class(data=self.request.data)
+        serializer = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
         serializer.is_valid(raise_exception=True)
         violation = serializer.save()
 
