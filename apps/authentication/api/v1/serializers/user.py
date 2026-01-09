@@ -392,3 +392,19 @@ class InspectorSyncSerializer(serializers.Serializer):
         instance.save()
 
         return instance
+
+class UserResultSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+
+    super_admin = serializers.IntegerField(required=False)
+    hr = serializers.IntegerField(required=False)
+    republic_hr = serializers.IntegerField(required=False)
+    operator = serializers.IntegerField(required=False)
+    republic_operator = serializers.IntegerField(required=False)
+    inspector = serializers.IntegerField(required=False)
+    republic_inspector = serializers.IntegerField(required=False)
+    complainant = serializers.IntegerField(required=False)
+    republic_complainant = serializers.IntegerField(required=False)
+
+    total = serializers.IntegerField(required=False)

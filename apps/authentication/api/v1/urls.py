@@ -32,4 +32,11 @@ urlpatterns = [
         views.InspektorStatisticsAPIView.as_view(),
         name="inspektor-statistics",
     ),
+    path("report-page/user/",
+         views.UserResultView.as_view(),
+         name="report-page-user"),
+    path("report-page/user/exel/",
+         views.UserResultExelView.as_view(),
+         name="report-page-user-exel"),
+
 ]

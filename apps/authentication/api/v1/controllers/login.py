@@ -1,7 +1,12 @@
+from django.contrib.auth.mixins import UserPassesTestMixin
+from django.db.models.functions import Coalesce
+from django.db.models import Count, F, Q
+from io import BytesIO
+from openpyxl import Workbook
+from django.http import HttpResponse
 from apps.authentication.api.v1.filters.user_filter import UserFilter
 from rest_framework import status
 from rest_framework.response import Response
-
 
 from apps.authentication.api.v1.business_logic.user_manager import UserManager
 from apps.authentication.api.v1.serializers.user import (
@@ -13,11 +18,13 @@ from apps.authentication.api.v1.serializers.user import (
     UserAdditionalInformationSerializer,
     UserSerializerCreateUpdateWithoutShaffof,
     MeSerializer,
+    UserResultSerializer,
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
 from apps.core.models import Log
 from apps.core.utils import make_payload_values_for_update, save_log
+from apps.object.models import Region, City
 
 
 class InspektorStatisticsController(BaseController):
@@ -91,12 +98,13 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         user_obj = serializer.save()
-        
+
         payload = {
             "id": user_obj.id,
             "values": make_payload_values_for_update(old_serializer_data, serializer.data)
         }
-        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH, action=Log.Action.UPDATE, payload=payload)
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH,
+                 action=Log.Action.UPDATE, payload=payload)
 
         return self.get_response_object(
             user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
@@ -144,7 +152,7 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
             )
 
         if target_user.role not in allowed_deletable_roles.get(
-            current_user.role, set()
+                current_user.role, set()
         ):
             return Response(
                 {"message": "not_access"}, status=status.HTTP_405_METHOD_NOT_ALLOWED
@@ -156,8 +164,8 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
         }
         allowed_targets = allowed_region_roles.get(current_user.role, set())
         if (
-            target_user.role in allowed_targets
-            and target_user.region != current_user.region
+                target_user.role in allowed_targets
+                and target_user.region != current_user.region
         ):
             return Response(
                 {"message": "not_belong_to_delete"},
@@ -171,7 +179,8 @@ class UserByIDADetailUpdateDeleteController(BaseCRUDController):
         payload = {
             "data": user_data
         }
-        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.DELETE, action=Log.Action.DELETE, payload=payload)
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.DELETE,
+                 action=Log.Action.DELETE, payload=payload)
 
         return self.get_response_object(
             status_code=status.HTTP_204_NO_CONTENT,
@@ -239,7 +248,8 @@ class UserMeController(BaseCRUDController):
             break
 
         payload = {"values": values}
-        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH, action=Log.Action.UPDATE, payload=payload)
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.PATCH,
+                 action=Log.Action.UPDATE, payload=payload)
 
         return self.get_response_object(
             update_user,
@@ -291,7 +301,7 @@ class UserCreateListController(BaseCRUDController):
             user = serializer.save(region=self.request.user.region)
         else:
             user = serializer.save()
-        
+
         data = serializer.data
         if data.get('password'):
             del data['password']
@@ -300,7 +310,8 @@ class UserCreateListController(BaseCRUDController):
             self._create_additional_info(user, additional_data)
             payload['data']['additional_info'] = additional_data
 
-        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.POST, action=Log.Action.ADD, payload=payload)
+        save_log(user=self.request.user.id, log_type=Log.LogType.USER, method=Log.Method.POST, action=Log.Action.ADD,
+                 payload=payload)
 
         return self.get_response_object(
             user, status_code=status.HTTP_201_CREATED, context={"request": self.request}
@@ -357,3 +368,129 @@ class UserCreateListController(BaseCRUDController):
         users = users.exclude(id=current_user.id)
 
         return self.get_paginated_response(users, context={"request": self.request})
+
+
+class UserResultController(BaseController):
+    response_serializer_class = UserResultSerializer
+
+    def get_user_region(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return []
+
+        all_status = User.UserRoles.values
+        dynamic_annotations = {
+            status.lower(): Count(
+                "user_region",
+                filter=Q(
+                    user_region__role=status,
+                ),
+            )
+            for status in all_status
+        }
+        return (
+            Region.objects.all()
+            .annotate(
+                total=Count(
+                    "user_region",
+                ),
+                **dynamic_annotations,
+            )
+            .values("region_choices", "total", *dynamic_annotations.keys())
+        )
+
+    def get_user_city(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+        all_statuses = User.UserRoles.values
+
+        dynamic_annotations = {
+            status.lower(): Count(
+                "user_city",
+                filter=Q(
+                    user_city__role=status),
+            )
+            for status in all_statuses
+        }
+        return queryset.annotate(
+            total=Count("user_city"),
+            **dynamic_annotations,
+        ).values("name", "total", *dynamic_annotations.keys())
+
+
+
+
+
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+        if region_id:
+            return self.get_user_city(user=user, region_id=region_id)
+        return self.get_user_region(user=user, region_id=region_id)
+
+    def _execute(self, *args, **kwargs):
+        user = self.get_queryset()
+        return self.get_response(
+            user, many=True, context={"request": self.request}
+        )
+
+
+class UserResultExcelController(UserResultController):
+
+    def _execute(self, *args, **kwargs):
+        data = self.get_queryset()
+        region_id = self.request.query_params.get("region")
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Users Report"
+
+        ws.append([
+            "Name",
+            "Super Admin",
+            "HR",
+            "Republic HR",
+            "Operator",
+            "Republic Operator",
+            "Inspector",
+            "Republic Inspector",
+            "Complainant",
+            "Republic Complainant",
+            "Total",
+        ])
+
+        for item in data:
+            ws.append([
+                item.get("name") or item.get("region_choices", "-"),
+                item.get("super_admin", 0),
+                item.get("hr", 0),
+                item.get("republic_hr", 0),
+                item.get("operator", 0),
+                item.get("republic_operator", 0),
+                item.get("inspector", 0),
+                item.get("republic_inspector", 0),
+                item.get("complainant", 0),
+                item.get("republic_complainant", 0),
+                item.get("total", 0),
+            ])
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = 'attachment; filename="users_report.xlsx"'
+
+        return response

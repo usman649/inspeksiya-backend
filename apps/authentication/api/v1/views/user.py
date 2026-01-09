@@ -12,7 +12,7 @@ from apps.authentication.api.v1.controllers.login import (
     UserByIDADetailUpdateDeleteController,
     InspektorStatisticsController,
     InspektorStatisticsController,
-    UserMeDetailController,
+    UserMeDetailController, UserResultController, UserResultExcelController,
 )
 from apps.core.exceptions import ObjectNotFoundException
 from apps.core.permissions import IsHrPermission, IsOperatorPermission
@@ -164,3 +164,42 @@ class UserMeAPIView(APIViewObject):
     )
     def patch(self, *args, **kwargs) -> Response:
         return UserMeController(request=self.request).execute()
+
+
+class UserResultView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200:UserResultController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="User information filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+
+        ]
+    )
+
+    def get(self, request, *args, **kwargs):
+        return UserResultController(request=request).execute()
+
+class UserResultExelView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200:UserResultExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="User information filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+
+        ]
+    )
+
+    def get(self, request, *args, **kwargs):
+        return UserResultExcelController(request=request).execute()
