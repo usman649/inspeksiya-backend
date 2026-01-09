@@ -56,7 +56,9 @@ class OperatorViolationCreateController(BaseController):
     serializer_class = OperatorViolationCreateSerializer
 
     def _execute(self, *args, **kwargs):
-        serializer = self.serializer_class(data=self.request.data)
+        serializer = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
         serializer.is_valid(raise_exception=True)
         serializer.save()
 
