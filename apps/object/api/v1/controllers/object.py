@@ -1,6 +1,8 @@
 from urllib.request import Request
 
 from io import BytesIO
+
+from celery.utils.functional import pass1
 from openpyxl import Workbook
 
 from rest_framework import status
@@ -17,6 +19,7 @@ from apps.object.api.v1.filters.object_filter import (
     CommissioningApplicationFilter,
     CustomerFilter,
 )
+from apps.object.api.v1.serializers import FacilityStatusSerializer
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
     FacilityDetailSerializer,
@@ -1764,3 +1767,317 @@ class ApplicationResultExcelController(ApplicationResultController):
         )
 
         return response
+
+
+class FacilityResultV1Controller(BaseController):
+    response_serializer_class = FacilityStatusSerializer
+
+    def get_facility(self, user):
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facility_count=Coalesce(
+                Count(
+                    "facilities_region",
+                    filter=Q(
+                        facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    )
+                )
+            , 0
+            )
+        ).values("region_choices", "facility_count")
+
+    def get_region_facility(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facility_count=Coalesce(
+                Count(
+                    "facilities_city",
+                    filter=Q(
+                        facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    )
+                )
+            , 0
+            )
+        ).values("name", "facility_count")
+
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_region_facility(user, region_id)
+        return self.get_facility(user)
+
+    def _execute(self, *args, **kwargs):
+        facilities = self.get_queryset()
+        return self.get_response(
+            facilities, many=True, context={"request": self.request}
+        )
+
+class FacilityResultV1ExcelController(FacilityResultV1Controller):
+    def _execute(self, *args, **kwargs):
+        data = list(self.get_queryset())
+        region_id = self.request.query_params.get("region")
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Facilities Report"
+
+        if region_id:
+            ws.append(
+                [
+                    "City",
+                    "Facility Count",
+                ]
+            )
+            for item in data:
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("facility_count", 0),
+                    ]
+                )
+            filename = f'region_{region_id}_facilities_report.xlsx'
+        else:
+            ws.append(
+                [
+                    "Region",
+                    "Facility Count",
+                ]
+            )
+            for item in data:
+                ws.append(
+                    [
+                        item.get("region_choices", "-"),
+                        item.get("facility_count", 0),
+                    ]
+                )
+            filename = 'regions_facilities_report.xlsx'
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+
+        return response
+
+
+class FacilityResultV2Controller(BaseController):
+    response_serializer_class = FacilityStatusSerializer
+
+    def get_city_facilty(self, user, city_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(city_id) != str(user.city_id):
+                return []
+
+        queryset = City.objects.filter(id=city_id,
+                                facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                                       )
+
+        return (
+            queryset.annotate(
+                facility=F("facilities_city__name"),
+                facility_id=F("facilities_city__id"),
+                violation=Coalesce(
+                    Count(
+                        "facilities_city__facility_operator_violation",
+                    )
+                , 0
+                ),
+                ai_violation=Coalesce(
+                    Count(
+                        "facilities_city__facility_violation",
+                    )
+                , 0
+                ),
+                camera=Coalesce(
+                    Count(
+                        "facilities_city__cameras"
+                    )
+                ,0
+                ),
+            )
+            .values(
+                "facility",
+                "facility_id",
+                "violation",
+                "ai_violation",
+                "camera"
+            )
+        )
+
+    def get_region_facility(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = Region.objects.filter(id=region_id,
+                            facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                                         )
+
+        return (
+            queryset.annotate(
+                facility=F("facilities_region__name"),
+                facility_id=F("facilities_region__id"),
+                violation=Coalesce(
+                    Count(
+                        "facilities_region__facility_operator_violation",
+                    )
+                    , 0
+                ),
+                ai_violation=Coalesce(
+                    Count(
+                        "facilities_region__facility_violation",
+                    )
+                    , 0
+                ),
+                camera=Coalesce(
+                    Count(
+                        "facilities_region__cameras"
+                    )
+                    , 0
+                ),
+            )
+            .values(
+                "facility",
+                "facility_id",
+                "violation",
+                "ai_violation",
+                "camera"
+            )
+        )
+
+
+    def get_all_facility(self, user):
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            queryset = Facility.objects.filter(facility_application_type=Facility.FacilityApplicationType.FACILITY)
+        else:
+            queryset = Facility.objects.filter(region_id=user.region_id, facility_application_type=Facility.FacilityApplicationType.FACILITY)
+
+
+        return (
+            queryset.annotate(
+                facility=F("name"),
+                facility_id=F("id"),
+                violation=Coalesce(
+                    Count(
+                        "facility_operator_violation",
+                    )
+                    , 0
+                ),
+                ai_violation=Coalesce(
+                    Count(
+                        "facility_violation",
+                    )
+                    , 0
+                ),
+                camera=Coalesce(
+                    Count(
+                        "cameras",
+                    )
+                    , 0
+                ),
+            )
+            .values(
+                "facility_id",
+                "facility",
+                "violation",
+                "ai_violation",
+                "camera"
+            )
+        )
+
+
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+        city_id = self.request.query_params.get("city")
+
+        if region_id:
+            return self.get_region_facility(user, region_id)
+        if city_id:
+            return self.get_city_facilty(user, city_id)
+        return self.get_all_facility(user)
+
+    def _execute(self, *args, **kwargs):
+        facilities = self.get_queryset()
+        return self.get_response(
+            facilities, many=True, context={"request": self.request}
+        )
+
+class FacilityResultV2ExcelController(FacilityResultV2Controller):
+    def _execute(self, *args, **kwargs):
+        data = list(self.get_queryset())
+        region_id = self.request.query_params.get("region")
+        city_id = self.request.query_params.get("city")
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Facilities Report"
+
+        ws.append(
+            [
+                "Facility",
+                "Facility ID",
+                "Operator Violations",
+                "AI Violations",
+                "Cameras",
+            ]
+        )
+
+        for item in data:
+            ws.append(
+                [
+                    item.get("facility", "-"),
+                    item.get("facility_id", "-"),
+                    item.get("violation", 0),
+                    item.get("ai_violation", 0),
+                    item.get("camera", 0),
+                ]
+            )
+
+        if city_id:
+            filename = f'city_{city_id}_facilities_report.xlsx'
+        elif region_id:
+            filename = f'region_{region_id}_facilities_report.xlsx'
+        else:
+            filename = 'all_facilities_report.xlsx'
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+
+        return response
+
+

@@ -128,4 +128,8 @@ urlpatterns = [
     ),
     path("report-page/application/", views.ApplicationResultView.as_view(), name="report-page-application"),
     path("report-page/excel/", views.ApplicationResultExcelView.as_view(), name="report-page-excel"),
+    path("report-page/facility/v1/", views.FacilityResultV1View.as_view(), name="report-page-facility-v1"),
+    path("report-page/facility/v1/excel/", views.FacilityResultV1ExcelView.as_view(), name="report-page-facility-v1-excel"),
+    path("report-page/facility/v2/", views.FacilityResultV2View.as_view(), name="report-page-facility-v2"),
+    path("report-page/facility/v2/excel/", views.FacilityResultV2ExcelView.as_view(), name="report-page-facility-v2-excel"),
 ]
