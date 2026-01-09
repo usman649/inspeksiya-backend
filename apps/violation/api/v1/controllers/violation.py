@@ -155,6 +155,7 @@ class ViolationUpdateDetailController(BaseCRUDController):
             user=self.request.user.id,
             payload={
                 "id": self.violation.id,
+                "violation_type": old.get('violation_type', ''),
                 "values": make_payload_values_for_update(old=old, new=new),
             },
         )
