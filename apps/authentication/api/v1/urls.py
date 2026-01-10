@@ -39,4 +39,25 @@ urlpatterns = [
          views.UserResultExelView.as_view(),
          name="report-page-user-exel"),
 
+    path("report-page/operator-violation/count/",
+         views.OperatorViolationsView.as_view(),
+         name="report-page-operator-count-violations"),
+    path("report-page/operator-violation/count/exel/",
+         views.OperatorViolationsExelView.as_view(),
+         name="report-page-operator-count-violations-exel"),
+    path("report-page/inspector/facility/",
+         views.InspectorFacilityView.as_view(),
+         name="report-page-inspector-facility"),
+
+    path("report-page/inspector/facility/exel/",
+         views.InspectorFacilityExelView.as_view(),
+         name="report-page-inspector-facility-exel"),
+
+    path("report-page/conclusion/user/",
+         views.ConclusionUserView.as_view(),
+         name="report-page-conclusion-user"),
+    path("report-page/conclusion/user/exel/",
+         views.ConclusionUserExelView.as_view(),
+         name="report-page-conclusion-user"),
+
 ]

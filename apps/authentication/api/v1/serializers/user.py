@@ -408,3 +408,21 @@ class UserResultSerializer(serializers.Serializer):
     republic_complainant = serializers.IntegerField(required=False)
 
     total = serializers.IntegerField(required=False)
+
+
+class OperatorViolationsSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False)
+    full_name = serializers.CharField(required=False)
+    region_choices =serializers.CharField(required=False)
+    region_name = serializers.CharField(required=False)
+    name=serializers.CharField(required=False)
+    ai_violation = serializers.IntegerField(required=False)
+    operator_violation =serializers.IntegerField(required=False)
+
+class InspectorFacilitySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    full_name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+    city_name = serializers.CharField(required=False)
+    facility_count = serializers.IntegerField(required=False)
+    conclusion_count = serializers.IntegerField(required=False)
