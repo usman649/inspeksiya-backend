@@ -224,4 +224,8 @@ CELERY_BEAT_SCHEDULE = {
         "task": "apps.core.api.v1.tasks.clean_logs",
         "schedule": crontab(day_of_week=1, hour=2, minute=0),
     },
+    "fetch-body-cameras": {
+        "task": "fetch_body_cameras",
+        "schedule": crontab(hour=2, minute=0),
+    },
 }
