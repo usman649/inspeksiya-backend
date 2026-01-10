@@ -232,6 +232,15 @@ class BodyCameraTrackingException(BaseAPIException):
         super().__init__(*args, **kwargs)
 
 
+class BodyCameraGetException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Body camera external service get error")
+    default_message_key = "external_service_get_error"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
 class BodyCameraNotFoundException(BaseAPIException):
     status_code = status.HTTP_404_NOT_FOUND
     default_message = _("Body camera does not exist")
