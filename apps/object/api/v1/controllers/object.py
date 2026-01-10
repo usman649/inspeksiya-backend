@@ -1838,8 +1838,8 @@ class FacilityRegionCountReportPageController(BaseController):
 
     def _execute(self, *args, **kwargs):
         facilities = self.get_queryset()
-        return self.get_paginated_response(
-            facilities, context={"request": self.request}
+        return self.get_response(
+            facilities, many=True, context={"request": self.request}
         )
 
 class FacilityRegionCountReportPageExcelController(FacilityRegionCountReportPageController):
