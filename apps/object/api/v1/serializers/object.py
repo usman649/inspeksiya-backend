@@ -720,6 +720,16 @@ class ApplicationStatusSerializer(serializers.Serializer):
     total = serializers.IntegerField(required=False)
 
 
+class FacilityStatusSerializer(serializers.Serializer):
+    facility_id = serializers.IntegerField(required=False)
+    name = serializers.CharField(required=False)
+    facility = serializers.CharField(required=False)
+    facility_count = serializers.IntegerField(required=False)
+    region_choices = serializers.CharField(required=False)
+    violation = serializers.IntegerField(required=False)
+    ai_violation = serializers.IntegerField(required=False)
+    camera = serializers.IntegerField(required=False)
+
 
 
 
