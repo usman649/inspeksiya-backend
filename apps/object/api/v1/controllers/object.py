@@ -2,7 +2,6 @@ from urllib.request import Request
 
 from io import BytesIO
 
-from celery.utils.functional import pass1
 from openpyxl import Workbook
 
 from rest_framework import status
@@ -1769,7 +1768,7 @@ class ApplicationResultExcelController(ApplicationResultController):
         return response
 
 
-class FacilityResultV1Controller(BaseController):
+class FacilityRegionCountReportPageController(BaseController):
     response_serializer_class = FacilityStatusSerializer
 
     def get_facility(self, user):
@@ -1788,7 +1787,7 @@ class FacilityResultV1Controller(BaseController):
                 )
             , 0
             )
-        ).values("region_choices", "facility_count")
+        ).values("name", "region_choices", "facility_count")
 
     def get_region_facility(self, user, region_id):
         if user.role not in [
@@ -1827,7 +1826,7 @@ class FacilityResultV1Controller(BaseController):
             facilities, context={"request": self.request}
         )
 
-class FacilityResultV1ExcelController(FacilityResultV1Controller):
+class FacilityRegionCountReportPageExcelController(FacilityRegionCountReportPageController):
     def _execute(self, *args, **kwargs):
         data = list(self.get_queryset())
         region_id = self.request.query_params.get("region")
@@ -1848,7 +1847,7 @@ class FacilityResultV1ExcelController(FacilityResultV1Controller):
             ws.append(["Region", "Facility Count"])
             for item in data:
                 ws.append([
-                    item.get("region_choices", "-"),
+                    item.get("name", "-"),
                     item.get("facility_count", 0),
                 ])
             filename = "facility_report_by_region.xlsx"
@@ -1865,7 +1864,7 @@ class FacilityResultV1ExcelController(FacilityResultV1Controller):
         return response
 
 
-class FacilityResultV2Controller(BaseController):
+class FacilityViolationsCountReportPageController(BaseController):
     response_serializer_class = FacilityStatusSerializer
 
     def get_city_facilty(self, user, city_id):
@@ -2015,7 +2014,7 @@ class FacilityResultV2Controller(BaseController):
             facilities, context={"request": self.request}
         )
 
-class FacilityResultV2ExcelController(FacilityResultV2Controller):
+class FacilityViolationsCountReportPageExcelController(FacilityViolationsCountReportPageController):
     def _execute(self, *args, **kwargs):
         data = list(self.get_queryset())
         region_id = self.request.query_params.get("region")

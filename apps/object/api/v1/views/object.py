@@ -33,8 +33,8 @@ from apps.object.api.v1.controllers.object import (
     ConclutionReportPageController,
     ConclutionExcelReportPageController,
     FacilityCustomUpdateDeleteController, ApplicationResultController, ApplicationResultExcelController,
-    FacilityResultV1Controller, FacilityResultV2Controller, FacilityResultV1ExcelController,
-    FacilityResultV2ExcelController,
+    FacilityRegionCountReportPageExcelController, FacilityRegionCountReportPageController,
+    FacilityViolationsCountReportPageExcelController, FacilityViolationsCountReportPageController
 
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
@@ -907,10 +907,10 @@ class ApplicationResultExcelView(APIView):
         return ApplicationResultExcelController(request=request).execute()
 
 
-class FacilityResultV1View(APIView):
+class FacilityRegionCountReportPageView(APIView):
     permission_classes = [IsOperatorPermission]
     @auto_schema(
-        controller_map={200: FacilityResultV1Controller},
+        controller_map={200: FacilityRegionCountReportPageController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -922,12 +922,12 @@ class FacilityResultV1View(APIView):
         ]
     )
     def get(self, request, *args, **kwargs):
-        return FacilityResultV1Controller(request=request).execute()
+        return FacilityRegionCountReportPageController(request=request).execute()
 
-class FacilityResultV1ExcelView(APIView):
+class FacilityRegionCountReportPageExcelView(APIView):
     permission_classes = [IsOperatorPermission]
     @auto_schema(
-        controller_map={200: FacilityResultV1ExcelController},
+        controller_map={200: FacilityRegionCountReportPageExcelController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -939,11 +939,12 @@ class FacilityResultV1ExcelView(APIView):
         ]
     )
     def get(self, request, *args, **kwargs):
-        return FacilityResultV1ExcelController(request=request).execute()
-class FacilityResultV2View(APIView):
+        return FacilityRegionCountReportPageExcelController(request=request).execute()
+
+class FacilityViolationsCountReportPageView(APIView):
     permission_classes = [IsOperatorPermission]
     @auto_schema(
-        controller_map={200: FacilityResultV2Controller},
+        controller_map={200: FacilityViolationsCountReportPageController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -962,12 +963,12 @@ class FacilityResultV2View(APIView):
 
     )
     def get(self, request, *args, **kwargs):
-        return FacilityResultV2Controller(request=request).execute()
+        return FacilityViolationsCountReportPageController(request=request).execute()
 
-class FacilityResultV2ExcelView(APIView):
+class FacilityViolationsCountReportPageExcelView(APIView):
     permission_classes = [IsOperatorPermission]
     @auto_schema(
-        controller_map={200: FacilityResultV2ExcelController},
+        controller_map={200: FacilityViolationsCountReportPageExcelController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -986,4 +987,4 @@ class FacilityResultV2ExcelView(APIView):
 
     )
     def get(self, request, *args, **kwargs):
-        return FacilityResultV2ExcelController(request=request).execute()
+        return FacilityViolationsCountReportPageExcelController(request=request).execute()
