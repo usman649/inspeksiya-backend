@@ -1823,8 +1823,8 @@ class FacilityResultV1Controller(BaseController):
 
     def _execute(self, *args, **kwargs):
         facilities = self.get_queryset()
-        return self.get_response(
-            facilities, many=True, context={"request": self.request}
+        return self.get_paginated_response(
+            facilities, context={"request": self.request}
         )
 
 class FacilityResultV1ExcelController(FacilityResultV1Controller):
@@ -1837,35 +1837,21 @@ class FacilityResultV1ExcelController(FacilityResultV1Controller):
         ws.title = "Facilities Report"
 
         if region_id:
-            ws.append(
-                [
-                    "City",
-                    "Facility Count",
-                ]
-            )
+            ws.append(["City", "Facility Count"])
             for item in data:
-                ws.append(
-                    [
-                        item.get("name", "-"),
-                        item.get("facility_count", 0),
-                    ]
-                )
-            filename = f'region_{region_id}_facilities_report.xlsx'
+                ws.append([
+                    item.get("name", "-"),
+                    item.get("facility_count", 0),
+                ])
+            filename = f"region_{region_id}_facility_report.xlsx"
         else:
-            ws.append(
-                [
-                    "Region",
-                    "Facility Count",
-                ]
-            )
+            ws.append(["Region", "Facility Count"])
             for item in data:
-                ws.append(
-                    [
-                        item.get("region_choices", "-"),
-                        item.get("facility_count", 0),
-                    ]
-                )
-            filename = 'regions_facilities_report.xlsx'
+                ws.append([
+                    item.get("region_choices", "-"),
+                    item.get("facility_count", 0),
+                ])
+            filename = "facility_report_by_region.xlsx"
 
         output = BytesIO()
         wb.save(output)
@@ -1876,7 +1862,6 @@ class FacilityResultV1ExcelController(FacilityResultV1Controller):
             content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
-
         return response
 
 
@@ -2026,8 +2011,8 @@ class FacilityResultV2Controller(BaseController):
 
     def _execute(self, *args, **kwargs):
         facilities = self.get_queryset()
-        return self.get_response(
-            facilities, many=True, context={"request": self.request}
+        return self.get_paginated_response(
+            facilities, context={"request": self.request}
         )
 
 class FacilityResultV2ExcelController(FacilityResultV2Controller):
