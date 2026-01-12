@@ -202,6 +202,7 @@ class UserGetSerializer(serializers.ModelSerializer):
     def get_is_contracted(self, obj):
         return obj.user_contracts.exists()
 
+
 class MeSerializer(serializers.ModelSerializer):
     old_password = serializers.CharField(
         write_only=True,
@@ -247,6 +248,7 @@ class MeSerializer(serializers.ModelSerializer):
 
         instance.save()
         return instance
+
 
 class UserSelfUpdateSerializer(MeSerializer):
     class Meta(MeSerializer.Meta):
@@ -348,7 +350,7 @@ class InspectorSyncSerializer(serializers.Serializer):
 
         user = User.objects.create(
             username=f"{validated_data.get('login', full_name)}_"
-            f"{validated_data.get('pinfl', '')}",
+                     f"{validated_data.get('pinfl', '')}",
             full_name=full_name,
             phone_number=validated_data.get("phone", ""),
             region=validated_data.get("region", None),
@@ -392,3 +394,39 @@ class InspectorSyncSerializer(serializers.Serializer):
         instance.save()
 
         return instance
+
+
+class UserRoleCountSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+
+    super_admin = serializers.IntegerField(required=False)
+    hr = serializers.IntegerField(required=False)
+    republic_hr = serializers.IntegerField(required=False)
+    operator = serializers.IntegerField(required=False)
+    republic_operator = serializers.IntegerField(required=False)
+    inspector = serializers.IntegerField(required=False)
+    republic_inspector = serializers.IntegerField(required=False)
+    complainant = serializers.IntegerField(required=False)
+    republic_complainant = serializers.IntegerField(required=False)
+
+    total = serializers.IntegerField(required=False)
+
+
+class OperatorViolationsSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False)
+    full_name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+    region_name = serializers.CharField(required=False)
+    name = serializers.CharField(required=False)
+    ai_violation = serializers.IntegerField(required=False)
+    operator_violation = serializers.IntegerField(required=False)
+
+
+class InspectorFacilitySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    full_name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+    city_name = serializers.CharField(required=False)
+    facility_count = serializers.IntegerField(required=False)
+    conclusion_count = serializers.IntegerField(required=False)
