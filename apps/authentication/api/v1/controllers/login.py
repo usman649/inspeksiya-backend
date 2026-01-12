@@ -1,4 +1,3 @@
-from django.contrib.auth.mixins import UserPassesTestMixin
 from django.db.models.functions import Coalesce
 from django.db.models import Count, F, Q
 from io import BytesIO
@@ -18,8 +17,9 @@ from apps.authentication.api.v1.serializers.user import (
     UserAdditionalInformationSerializer,
     UserSerializerCreateUpdateWithoutShaffof,
     MeSerializer,
-    UserResultSerializer,
-    OperatorViolationsSerializer, InspectorFacilitySerializer
+    OperatorViolationsSerializer,
+    InspectorFacilitySerializer,
+    UserRoleCountSerializer
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
@@ -371,8 +371,8 @@ class UserCreateListController(BaseCRUDController):
         return self.get_paginated_response(users, context={"request": self.request})
 
 
-class UserResultController(BaseController):
-    response_serializer_class = UserResultSerializer
+class UserRoleCountController(BaseController):
+    response_serializer_class = UserRoleCountSerializer
 
     def get_user_region(self, user):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
@@ -439,7 +439,7 @@ class UserResultController(BaseController):
         )
 
 
-class UserResultExcelController(UserResultController):
+class UserRoleExcelController(UserRoleCountController):
 
     def _execute(self, *args, **kwargs):
         data = self.get_queryset()
@@ -503,7 +503,7 @@ class OperatorViolationsController(BaseController):
         return (
             queryset.annotate(
                 region_choices=F("region__region_choices"),
-                region_name = F("region__name"),
+                region_name=F("region__name"),
                 ai_violation=Count(
                     "inspector_violation",
 
@@ -649,10 +649,6 @@ class OperatorViolationsExcelController(OperatorViolationsController):
         return response
 
 
-
-
-
-
 class InspectorFacilityController(BaseController):
     response_serializer_class = InspectorFacilitySerializer
 
@@ -719,7 +715,7 @@ class InspectorFacilityController(BaseController):
         return self.get_paginated_response(result, context={"request": self.request})
 
 
-class InspectorFacilityExelController(InspectorFacilityController):
+class InspectorFacilityExcelController(InspectorFacilityController):
     def _execute(self, *args, **kwargs):
         user = self.request.user
         queryset = self.get_queryset()
@@ -758,7 +754,7 @@ class InspectorFacilityExelController(InspectorFacilityController):
         return response
 
 
-class ConclusionUserController(BaseController):
+class UserConclusionController(BaseController):
     response_serializer_class = InspectorFacilitySerializer
 
     def base_queryset(self):
@@ -819,7 +815,7 @@ class ConclusionUserController(BaseController):
         return self.get_paginated_response(result, context={"request": self.request})
 
 
-class ConclusionUserExelController(ConclusionUserController):
+class UserConclusionExcelController(UserConclusionController):
 
     def _execute(self, *args, **kwargs):
         user = self.request.user

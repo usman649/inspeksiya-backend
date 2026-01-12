@@ -13,14 +13,14 @@ from apps.authentication.api.v1.controllers.login import (
     InspektorStatisticsController,
     InspektorStatisticsController,
     UserMeDetailController,
-    UserResultController,
-    UserResultExcelController,
+    UserRoleCountController,
+    UserRoleExcelController,
     OperatorViolationsController,
     OperatorViolationsExcelController,
     InspectorFacilityController,
-    InspectorFacilityExelController,
-    ConclusionUserController,
-    ConclusionUserExelController
+    InspectorFacilityExcelController,
+    UserConclusionController,
+    UserConclusionExcelController
 )
 from apps.core.exceptions import ObjectNotFoundException
 from apps.core.permissions import IsHrPermission, IsOperatorPermission
@@ -174,11 +174,11 @@ class UserMeAPIView(APIViewObject):
         return UserMeController(request=self.request).execute()
 
 
-class UserResultView(APIView):
+class UserRoleCountView(APIView):
     permission_classes = [IsOperatorPermission]
 
     @auto_schema(
-        controller_map={200: UserResultController},
+        controller_map={200: UserRoleCountController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -191,14 +191,14 @@ class UserResultView(APIView):
         ]
     )
     def get(self, request, *args, **kwargs):
-        return UserResultController(request=request).execute()
+        return UserRoleCountController(request=request).execute()
 
 
-class UserResultExelView(APIView):
+class UserRoleExcelView(APIView):
     permission_classes = [IsOperatorPermission]
 
     @auto_schema(
-        controller_map={200: UserResultExcelController},
+        controller_map={200: UserRoleExcelController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -211,7 +211,7 @@ class UserResultExelView(APIView):
         ]
     )
     def get(self, request, *args, **kwargs):
-        return UserResultExcelController(request=request).execute()
+        return UserRoleExcelController(request=request).execute()
 
 
 class OperatorViolationsView(APIView):
@@ -242,7 +242,7 @@ class OperatorViolationsView(APIView):
         return OperatorViolationsController(request=request).execute()
 
 
-class OperatorViolationsExelView(APIView):
+class OperatorViolationsExcelView(APIView):
     permission_classes = [IsOperatorPermission]
 
     @auto_schema(
@@ -296,11 +296,11 @@ class InspectorFacilityView(APIView):
         return InspectorFacilityController(request=request).execute()
 
 
-class InspectorFacilityExelView(APIView):
+class InspectorFacilityExcelView(APIView):
     permission_classes = [IsOperatorPermission]
 
     @auto_schema(
-        controller_map={200: InspectorFacilityExelController},
+        controller_map={200: InspectorFacilityExcelController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -319,14 +319,14 @@ class InspectorFacilityExelView(APIView):
 
     )
     def get(self, request, *args, **kwargs):
-        return InspectorFacilityExelController(request=request).execute()
+        return InspectorFacilityExcelController(request=request).execute()
 
 
-class ConclusionUserView(APIView):
+class UserConclusionView(APIView):
     permission_classes = [IsOperatorPermission]
 
     @auto_schema(
-        controller_map={200: ConclusionUserController},
+        controller_map={200: UserConclusionController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -345,14 +345,14 @@ class ConclusionUserView(APIView):
 
     )
     def get(self, request, *args, **kwargs):
-        return ConclusionUserController(request=request).execute()
+        return UserConclusionController(request=request).execute()
 
 
-class ConclusionUserExelView(APIView):
+class UserConclusionExcelView(APIView):
     permission_classes = [IsOperatorPermission]
 
     @auto_schema(
-        controller_map={200: ConclusionUserExelController},
+        controller_map={200: UserConclusionExcelController},
         tags=["ReportPage"],
         manual_parameters=[
             openapi.Parameter(
@@ -371,4 +371,4 @@ class ConclusionUserExelView(APIView):
 
     )
     def get(self, request, *args, **kwargs):
-        return ConclusionUserExelController(request=request).execute()
+        return UserConclusionExcelController(request=request).execute()
