@@ -56,6 +56,7 @@ class Log(CreatedUpdatedAbstractModel):
         ASSIGN_BODY_CAMERA = "assign_body_camera", _("Assign_body_camera")
         ASSIGN_TABLET = "assign_tablet", _("Assign_tablet")
         INTEGRATION_ERROR = "integration_error", _("Integration_error")
+        INTEGRATION = "integration", _("Integration")
 
     user = models.ForeignKey(
         "authentication.User", on_delete=models.CASCADE, null=True, blank=True

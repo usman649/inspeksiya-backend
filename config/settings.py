@@ -226,6 +226,6 @@ CELERY_BEAT_SCHEDULE = {
     },
     "fetch-body-cameras": {
         "task": "fetch_body_cameras",
-        "schedule": crontab(hour=2, minute=0),
+        "schedule": crontab(hour=16, minute=21),
     },
 }
