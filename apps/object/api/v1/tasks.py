@@ -18,6 +18,8 @@ from apps.object.api.v1.serializers import (
 from apps.object.api.v1.business_logic.shaffof_integration import (
     ShaffofFacilityApplicationBusinessLogic,
 )
+from apps.core.utils import save_log, make_payload_values_for_update
+from apps.core.models import Log
 
 
 logger = logging.getLogger(__name__)
@@ -129,6 +131,8 @@ def process_commissioning_sync_task(self, type_value, task_id):
 def _update_facility(facility, shaffof_data):
     data = shaffof_data.get("data", {})
 
+    old = FacilityShaffofUpdateSerializer(facility).data
+
     if data.get("region"):
         data["region"] = data["region"].get("id")
 
@@ -227,6 +231,28 @@ def _update_facility(facility, shaffof_data):
     update_serializer.is_valid(raise_exception=True)
     update_serializer.save()
 
+    new = update_serializer.data
+
+    LOG_TYPE_BY_FACILITY_TYPE = {
+        "facility": Log.LogType.FACILITY,
+        "registration": Log.LogType.REGISTRATION,
+        "re_registration": Log.LogType.RE_REGISTRATION,
+    }
+
+    save_log(
+        log_type=LOG_TYPE_BY_FACILITY_TYPE.get(
+            facility.facility_application_type,
+            Log.LogType.FACILITY,
+        ),
+        method=Log.Method.PATCH,
+        action=Log.Action.INTEGRATION,
+        integration_name="Shaffof",
+        payload={
+            "id": facility.id,
+            "values": make_payload_values_for_update(old=old, new=new),
+        },
+    )
+
     logger.info(f"Facility updated - ID: {facility.id}")
     return {"updated": True, "facility_id": facility.id}
 
@@ -294,27 +320,52 @@ def _create_facility(shaffof_data, facility_type, task_id):
     create_serializer.is_valid(raise_exception=True)
     create_serializer.save()
 
+    additional_payload = dict(create_serializer.data)
+
     facility_id = create_serializer.data.get("id")
     logger.info(f"Facility created - ID: {facility_id}, task_id: {task_id}")
     if blocks:
+        created_blocks = []
         for block in blocks:
             block["facility"] = facility_id
             serializer_block = FacilityBlockSerializer(data=block)
             serializer_block.is_valid(raise_exception=True)
             serializer_block.save()
+            created_blocks.append(serializer_block.data)
+        additional_payload["blocks"] = created_blocks
 
     logger.info(f"No Created blocks for facility {facility_id}")
     if supervisors:
+        created_supervisors = []
         for supervisor in supervisors:
             supervisor["facility"] = facility_id
             serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
             serializer_supervisor.is_valid(raise_exception=True)
             serializer_supervisor.save()
+            created_supervisors.append(serializer_supervisor.data)
+        additional_payload["supervisors"] = created_supervisors
 
         logger.info(
             f"Created {len(supervisors)} supervisors for facility {facility_id}"
         )
     logger.info(f"No Created supervisors for facility {facility_id}")
+
+    LOG_TYPE_BY_FACILITY_TYPE = {
+        "facility": Log.LogType.FACILITY,
+        "registration": Log.LogType.REGISTRATION,
+        "re_registration": Log.LogType.RE_REGISTRATION,
+    }
+
+    save_log(
+        log_type=LOG_TYPE_BY_FACILITY_TYPE.get(
+            facility_type,
+            Log.LogType.FACILITY,
+        ),
+        method=Log.Method.POST,
+        action=Log.Action.INTEGRATION,
+        integration_name="Shaffof",
+        payload={"data": additional_payload},
+    )
 
     return {"created": True, "facility_id": facility_id}
 
@@ -356,6 +407,17 @@ def _find_inspektor_shaffof_id(supervisor_list):
 def _create_commissioning_application(shaffof_data, task_id):
     data = shaffof_data.get("data", {})
     blocks = data.pop("blocks", None)
+
+    commissioning_application = CommissioningApplication.objects.filter(
+        shaffof_id=data.get("id", None)
+    ).first()
+
+    old = None
+    if commissioning_application:
+        old = CommissioningApplicationSyncSerializer(
+            instance=commissioning_application
+        ).data
+
     statuses = {
         1: "new",
         3: "assign_object",
@@ -369,7 +431,9 @@ def _create_commissioning_application(shaffof_data, task_id):
         9: "organization_rejected",
         10: "canceled",
     }
-    status = statuses.get(data.get("status")) or "new"
+
+    status = statuses.get(data.get("status"), "new")
+
     payload = {
         **data,
         "task_id": task_id,
@@ -381,16 +445,48 @@ def _create_commissioning_application(shaffof_data, task_id):
     serializer = CommissioningApplicationSyncSerializer(data=payload)
     serializer.is_valid(raise_exception=True)
 
-    application, _ = CommissioningApplication.objects.update_or_create(
+    application, created = CommissioningApplication.objects.update_or_create(
         shaffof_id=serializer.validated_data["shaffof_id"],
         defaults=serializer.validated_data,
     )
 
+    new = CommissioningApplicationSyncSerializer(application).data
+
     if blocks:
+        created_blocks = []
         for block in blocks:
             block["commissioning_application"] = application.id
             serializer_block = CommissioningApplicationBlockSerializer(data=block)
             serializer_block.is_valid(raise_exception=True)
             serializer_block.save()
+            created_blocks.append(serializer_block.data)
+
+        new["blocks"] = created_blocks
+
+    if created:
+        new["id"] = application.id
+        save_log(
+            log_type=Log.LogType.COMMISSIONING,
+            method=Log.Method.POST,
+            action=Log.Action.INTEGRATION,
+            integration_name="Shaffof",
+            payload={"data": new},
+        )
+    else:
+        logger.info(old)
+        logger.info(new)
+        save_log(
+            log_type=Log.LogType.COMMISSIONING,
+            method=Log.Method.PATCH,
+            action=Log.Action.INTEGRATION,
+            integration_name="Shaffof",
+            payload={
+                "id": application.id,
+                "values": make_payload_values_for_update(
+                    old=old or {},
+                    new=new,
+                ),
+            },
+        )
 
     return application
