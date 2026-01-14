@@ -364,7 +364,7 @@ def _create_facility(shaffof_data, facility_type, task_id):
         method=Log.Method.POST,
         action=Log.Action.INTEGRATION,
         integration_name="Shaffof",
-        payload={"data": additional_payload},
+        payload={"data": [additional_payload]},
     )
 
     return {"created": True, "facility_id": facility_id}
@@ -470,7 +470,7 @@ def _create_commissioning_application(shaffof_data, task_id):
             method=Log.Method.POST,
             action=Log.Action.INTEGRATION,
             integration_name="Shaffof",
-            payload={"data": new},
+            payload={"data": [new]},
         )
     else:
         logger.info(old)
