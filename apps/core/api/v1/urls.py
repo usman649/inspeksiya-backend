@@ -14,4 +14,5 @@ urlpatterns = [
         views.EventUpdateDeleteAPIView.as_view(),
         name="events-update",
     ),
+    path("log/", views.LogListAPIView.as_view(), name="log-list"),
 ]

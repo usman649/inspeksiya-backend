@@ -34,6 +34,8 @@ class ViolationStatisticsSerializer(serializers.Serializer):
 
 
 class ViolationCreateSerializer(serializers.ModelSerializer):
+    violation_ai_data = serializers.JSONField(default=[])
+
     class Meta:
         model = Violation
         fields = (
@@ -61,6 +63,7 @@ class FacilityViolationShortSerializer(serializers.ModelSerializer):
             "id",
             "name",
             "object_name",
+            "task_id",
         )
 
 
@@ -156,3 +159,45 @@ class ViolationShaffofSerializer(serializers.ModelSerializer):
             files.append(obj.image.url)
 
         return files
+
+
+class ViolationReportPageSerializer(serializers.Serializer):
+    name = serializers.CharField(source="facility__region__name")
+    region_choices = serializers.CharField(source="facility__region__region_choices")
+
+    technical_safety = serializers.IntegerField()
+    project_compliance = serializers.IntegerField()
+    waste_presence = serializers.IntegerField()
+    equipment_count = serializers.IntegerField()
+    car_wash = serializers.IntegerField()
+    action_detected = serializers.IntegerField()
+    total = serializers.IntegerField()
+
+    new = serializers.IntegerField()
+    violation = serializers.IntegerField()
+    canceled = serializers.IntegerField()
+    tech_problem = serializers.IntegerField()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        type_param = request.query_params.get("type", "status") if request else "status"
+        if type_param == "type":
+            fields_to_remove = [
+                "new",
+                "violation",
+                "canceled",
+                "tech_problem",
+            ]
+        else:
+            fields_to_remove = [
+                "technical_safety",
+                "project_compliance",
+                "waste_presence",
+                "equipment_count",
+                "car_wash",
+                "action_detected",
+            ]
+
+        for field_name in fields_to_remove:
+            self.fields.pop(field_name)

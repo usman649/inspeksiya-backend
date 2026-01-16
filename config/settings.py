@@ -220,4 +220,12 @@ CELERY_BEAT_SCHEDULE = {
         "task": "create_daily_camera_snapshots",
         "schedule": crontab(hour=10, minute=00),
     },
+    "clean-logs": {
+        "task": "apps.core.api.v1.tasks.clean_logs",
+        "schedule": crontab(hour=1, minute=0),
+    },
+    "fetch-body-cameras": {
+        "task": "fetch_body_cameras",
+        "schedule": crontab(hour=2, minute=0),
+    },
 }

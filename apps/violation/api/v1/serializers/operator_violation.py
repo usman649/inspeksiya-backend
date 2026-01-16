@@ -23,6 +23,7 @@ class FacilityOperatorViolationShortSerializer(serializers.ModelSerializer):
             "name",
             "object_name",
             "region",
+            "task_id",
         )
 
 
@@ -40,7 +41,7 @@ class OperatorViolationListSerializer(serializers.ModelSerializer):
             "operator_violation_status",
             "description",
             "files",
-            'created_at'
+            "created_at",
         )
 
 
@@ -118,3 +119,47 @@ class OperatorViolationShaffofSerializer(serializers.ModelSerializer):
         if obj.files:
             return [obj.files.url]
         return []
+
+
+class OperatorViolationReportPageSerializer(serializers.Serializer):
+    name = serializers.CharField(source="facility__region__name")
+    region_choices = serializers.CharField(source="facility__region__region_choices")
+
+    technical_safety = serializers.IntegerField()
+    project_compliance = serializers.IntegerField()
+    waste_presence = serializers.IntegerField()
+    equipment_count = serializers.IntegerField()
+    car_wash = serializers.IntegerField()
+    action_detected = serializers.IntegerField()
+    total = serializers.IntegerField()
+
+    new = serializers.IntegerField()
+    in_process = serializers.IntegerField()
+    canceled = serializers.IntegerField()
+    resolved = serializers.IntegerField()
+    tech_problem = serializers.IntegerField()
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        request = self.context.get("request")
+        type_param = request.query_params.get("type", "status") if request else "status"
+        if type_param == "type":
+            fields_to_remove = [
+                "new",
+                "in_process",
+                "canceled",
+                "resolved",
+                "tech_problem",
+            ]
+        else:
+            fields_to_remove = [
+                "technical_safety",
+                "project_compliance",
+                "waste_presence",
+                "equipment_count",
+                "car_wash",
+                "action_detected",
+            ]
+
+        for field_name in fields_to_remove:
+            self.fields.pop(field_name)

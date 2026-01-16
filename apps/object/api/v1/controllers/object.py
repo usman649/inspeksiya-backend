@@ -1,5 +1,9 @@
 from urllib.request import Request
 
+from io import BytesIO
+
+from openpyxl import Workbook
+
 from rest_framework import status
 
 from apps.authentication.models import User
@@ -14,6 +18,7 @@ from apps.object.api.v1.filters.object_filter import (
     CommissioningApplicationFilter,
     CustomerFilter,
 )
+from apps.object.api.v1.serializers import FacilityStatusSerializer
 from apps.object.api.v1.serializers.object import (
     FacilityShortSerializer,
     FacilityDetailSerializer,
@@ -40,7 +45,9 @@ from apps.object.api.v1.serializers.object import (
     CommissioningApplicationListSerializer,
     CommissioningApplicationDetailSerializer,
     CustomerListSerializer,
+    ConclutionReportPageSerializer,
     FacilityCustomCreateUpdateSerializer,
+    ApplicationStatusSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -55,12 +62,16 @@ from apps.object.models import (
     Conclution,
     CommissioningApplication,
     Customer,
+    City,
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
 from django.db.models import Count, Sum, F, Q
 from django.db.models.functions import Coalesce
-from apps.core.exceptions import ConclutionEndedAtTimeException, ValidationError
+from apps.core.exceptions import (
+    ConclutionEndedAtTimeException,
+    ValidationError,
+)
 from datetime import datetime
 import csv
 from io import StringIO
@@ -68,6 +79,8 @@ from django.http import HttpResponse
 from django.conf import settings
 import requests
 import logging
+from apps.core.utils import save_log, make_payload_values_for_update
+from apps.core.models import Log
 
 logger = logging.getLogger(__name__)
 
@@ -104,6 +117,16 @@ class ConclutionCreateListController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.CONCLUSION,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            integration_name="Shaffof",
+            payload={"data": new},
+        )
+
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
@@ -127,6 +150,19 @@ class ConclutionShaffofFinishedController(BaseController):
 
         conclution.ended_at = datetime.now()
         conclution.save(update_fields=["ended_at"])
+        
+        payload = {
+            "id": conclution.id,
+            "values": [
+                {
+                    "field_name": "ended_at",
+                    "old": None,
+                    "new": str(conclution.ended_at)
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.CONCLUSION, action=Log.Action.UPDATE, method=Log.Method.PATCH, payload=payload)
+
         return self.get_response_object(context={"request": self.request})
 
 
@@ -144,6 +180,7 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         )
 
     def patch(self, *args, **kwargs):
+        old = self.serializer_class(self.conclution).data
         serializer = self.serializer_class(
             instance=self.conclution,
             data=self.request.data,
@@ -152,6 +189,16 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.CONCLUSION,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            user=self.request.user.id,
+            payload={"values": make_payload_values_for_update(old=old, new=new)},
+        )
+
         return self.get_response_object(
             self.conclution, context={"request": self.request}
         )
@@ -621,9 +668,9 @@ class ApplicationNewStatusCountListController(BaseController):
             .values_list("facility_application_type", "total")
         )
 
-        commissioning_count = (CommissioningApplication.objects.filter(
+        commissioning_count = CommissioningApplication.objects.filter(
             status__in=statuses
-        ).count())
+        ).count()
 
         counts["commissioning"] = commissioning_count
 
@@ -1182,6 +1229,14 @@ class FacilityCustomerCreateController(BaseController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         facility = serializer.save()
+        save_log(
+            log_type=Log.LogType.FACILITY,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            user=self.request.user.id,
+            payload={"data": serializer.data},
+        )
+
         return self.get_response_object(
             facility,
             context={"request": self.request},
@@ -1198,6 +1253,8 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
 
     def patch(self, *args, **kwargs) -> Response:
         facility_obj = self.facility_obj
+        old = self.serializer_class(facility_obj).data
+
         serializer = self.serializer_class(
             instance=facility_obj,
             data=self.request.data,
@@ -1206,15 +1263,31 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.FACILITY,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            user=self.request.user.id,
+            payload={
+                "id": facility_obj.id,
+                "values": make_payload_values_for_update(old, new),
+            },
+        )
+
         return self.get_response_object(facility_obj, context={"request": self.request})
 
     def delete(self, *args, **kwargs) -> Response:
         facility_obj = self.facility_obj
+        old = self.serializer_class(facility_obj).data
+
         is_shaffof = facility_obj.is_shaffof
         if is_shaffof:
             raise ValidationError(
                 message="Facility that is from shaffof can not be deleted"
             )
+
         if facility_obj.status in [
             Facility.FacilityStatusType.FINISHED,
             Facility.FacilityStatusType.CANCELLED,
@@ -1222,7 +1295,789 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
             raise ValidationError(
                 message="Cannot delete facility with finished or cancelled status."
             )
+
         facility_obj.delete()
+
+        save_log(
+            log_type=Log.LogType.FACILITY,
+            method=Log.Method.DELETE,
+            action=Log.Action.DELETE,
+            user=self.request.user.id,
+            payload={"data": old},
+        )
+
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
+
+
+class ConclutionReportPageController(BaseController):
+    response_serializer_class = ConclutionReportPageSerializer
+
+    def get_city_statistics(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            region_choices=F("region__region_choices"),
+            total=Coalesce(Count("facilities_city__conclution_facility"), 0),
+        )
+
+    def get_region_statistics(self, user):
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            facilities__region__region_choices=F("region_choices"),
+            total=Coalesce(Count("facilities_region__conclution_facility"), 0),
+        )
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_city_statistics(user=user, region_id=region_id)
+
+        return self.get_region_statistics(user=user)
+
+    def _execute(self, *args, **kwargs):
+        conclutions = self.get_queryset()
+        return self.get_response(
+            conclutions, many=True, context={"request": self.request}
+        )
+
+
+class ConclutionExcelReportPageController(BaseController):
+
+    def get_city_statistics(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            region_choices=F("region__region_choices"),
+            total=Coalesce(Count("facilities_city__conclution_facility"), 0),
+        ).values("name", "total")
+
+    def get_region_statistics(self, user):
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facilities__region__name=F("name"),
+            facilities__region__region_choices=F("region_choices"),
+            total=Coalesce(Count("facilities_region__conclution_facility"), 0),
+        ).values("name", "total")
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_city_statistics(user=user, region_id=region_id)
+
+        return self.get_region_statistics(user=user)
+
+    def _execute(self, *args, **kwargs):
+        conclutions = self.get_queryset()
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Conclusion report"
+
+        ws.append(["Name", "Total"])
+
+        for conclution in conclutions:
+            ws.append([conclution.get("name", "-"), conclution.get("total", 0)])
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = (
+            'attachment; filename="conclusion_report.xlsx"'
+        )
+
+        return response
+
+
+class ApplicationResultController(BaseController):
+    response_serializer_class = ApplicationStatusSerializer
+
+    def get_city_statistics(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return (
+            queryset.annotate(
+                region_choices=F("region__region_choices"),
+                registration=Coalesce(
+                    Count(
+                        "facilities_city",
+                        filter=Q(
+                            facilities_city__facility_application_type=(
+                                Facility.FacilityApplicationType.REGISTRATION
+                            )
+                        ),
+                    ),
+                    0,
+                ),
+                re_registration=Coalesce(
+                    Count(
+                        "facilities_city",
+                        filter=Q(
+                            facilities_city__facility_application_type=(
+                                Facility.FacilityApplicationType.RE_REGISTRATION
+                            )
+                        ),
+                    ),
+                    0,
+                ),
+                commissioning=Coalesce(
+                    Count(
+                        "commissioning_application_city",
+                    ),
+                    0,
+                ),
+            )
+            .annotate(
+                total=F("registration") + F("re_registration") + F("commissioning")
+            )
+            .values(
+                "name",
+                "region_choices",
+                "registration",
+                "re_registration",
+                "commissioning",
+                "total",
+            )
+        )
+
+    def get_region_statistics(self, user):
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return (
+            queryset.annotate(
+                registration=Coalesce(
+                    Count(
+                        "facilities_region",
+                        filter=Q(
+                            facilities_region__facility_application_type=(
+                                Facility.FacilityApplicationType.REGISTRATION
+                            )
+                        ),
+                    ),
+                    0,
+                ),
+                re_registration=Coalesce(
+                    Count(
+                        "facilities_region",
+                        filter=Q(
+                            facilities_region__facility_application_type=(
+                                Facility.FacilityApplicationType.RE_REGISTRATION
+                            )
+                        ),
+                    ),
+                    0,
+                ),
+                commissioning=Coalesce(Count("commissioning_application_region"), 0),
+            )
+            .annotate(
+                total=Coalesce(
+                    F("registration") + F("re_registration") + F("commissioning"), 0
+                )
+            )
+            .values(
+                "name",
+                "region_choices",
+                "registration",
+                "re_registration",
+                "commissioning",
+                "total",
+            )
+        )
+
+    def get_application_region_result(self, user, application_type):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return []
+
+        if application_type == "commissioning":
+
+            all_statuses = (
+                CommissioningApplication.CommissioningApplicationStatus.values
+            )
+
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "commissioning_application_region",
+                    filter=Q(commissioning_application_region__status=status),
+                )
+                for status in all_statuses
+            }
+            return (
+                Region.objects.all()
+                .annotate(
+                    total=Count("commissioning_application_region"),
+                    **dynamic_annotations,
+                )
+                .values("name", "region_choices", "total", *dynamic_annotations.keys())
+            )
+
+        elif application_type in ["registration", "re_registration"]:
+            all_statuses = Facility.FacilityApplicationStatusType.values
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "facilities_region",
+                    filter=Q(
+                        facilities_region__application_status=status,
+                        facilities_region__facility_application_type=application_type,
+                    ),
+                )
+                for status in all_statuses
+            }
+            return (
+                Region.objects.all()
+                .annotate(
+                    total=Count(
+                        "facilities_region",
+                        filter=Q(
+                            facilities_region__facility_application_type=(
+                                application_type
+                            )
+                        ),
+                    ),
+                    **dynamic_annotations,
+                )
+                .values("name", "region_choices", "total", *dynamic_annotations.keys())
+            )
+
+    def get_application_city_result(self, user, region_id, application_type):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        if application_type == "commissioning":
+
+            all_statuses = (
+                CommissioningApplication.CommissioningApplicationStatus.values
+            )
+
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "commissioning_application_city",
+                    filter=Q(commissioning_application_city__status=status),
+                )
+                for status in all_statuses
+            }
+            return queryset.annotate(
+                region_choices=F("region__region_choices"),
+                total=Count("commissioning_application_city"),
+                **dynamic_annotations,
+            ).values("name", "region_choices", "total", *dynamic_annotations.keys())
+
+        elif application_type in ["registration", "re_registration"]:
+            all_statuses = Facility.FacilityApplicationStatusType.values
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "facilities_city",
+                    filter=Q(
+                        facilities_city__application_status=status,
+                        facilities_city__facility_application_type=application_type,
+                    ),
+                )
+                for status in all_statuses
+            }
+            return queryset.annotate(
+                region_choices=F("region__region_choices"),
+                total=Count(
+                    "facilities_city",
+                    filter=Q(
+                        facilities_city__facility_application_type=application_type
+                    ),
+                ),
+                **dynamic_annotations,
+            ).values("name", "region_choices", "total", *dynamic_annotations.keys())
+        else:
+            return []
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+        application_type = self.request.query_params.get("type")
+
+        if application_type and region_id:
+            return self.get_application_city_result(
+                user=user, region_id=region_id, application_type=application_type
+            )
+
+        if application_type:
+            return self.get_application_region_result(
+                user=user, application_type=application_type
+            )
+
+        if region_id:
+            return self.get_city_statistics(user=user, region_id=region_id)
+
+        return self.get_region_statistics(user=user)
+
+    def _execute(self, *args, **kwargs):
+        applications = self.get_queryset()
+        return self.get_response(
+            applications, many=True, context={"request": self.request}
+        )
+
+
+class ApplicationResultExcelController(ApplicationResultController):
+
+    def _execute(self, *args, **kwargs):
+        data = self.get_queryset()
+        application_type = self.request.query_params.get("type")
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Applications Report"
+
+        if application_type == "commissioning":
+            ws.append(
+                [
+                    "Name",
+                    "New",
+                    "Assign Object",
+                    "Sent To Organization",
+                    "At Inspector",
+                    "At Operator",
+                    "Boss Reviewing",
+                    "Permit Issued",
+                    "Sent To Department",
+                    "Inspection Rejected",
+                    "Organization Rejected",
+                    "Canceled",
+                    "Total",
+                ]
+            )
+
+            for item in data:
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("new", 0),
+                        item.get("assign_object", 0),
+                        item.get("sent_to_organizations", 0),
+                        item.get("at_inspector", 0),
+                        item.get("at_operator", 0),
+                        item.get("boss_reviewing", 0),
+                        item.get("permit_issued", 0),
+                        item.get("sent_to_department", 0),
+                        item.get("inspection_rejected", 0),
+                        item.get("organization_rejected", 0),
+                        item.get("canceled", 0),
+                        item.get("com_total", 0),
+                    ]
+                )
+
+        elif application_type in ["registration", "re_registration"]:
+            ws.append(
+                [
+                    "Name",
+                    "New",
+                    "Inspector",
+                    "Register",
+                    "Accepted",
+                    "Rejected",
+                    "Cancelled",
+                    "Inspector Director",
+                    "Total",
+                ]
+            )
+
+            for item in data:
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("new", 0),
+                        item.get("inspector", 0),
+                        item.get("register", 0),
+                        item.get("accepted", 0),
+                        item.get("rejected", 0),
+                        item.get("cancelled", 0),
+                        item.get("inspector_director", 0),
+                        item.get("re_total", 0),
+                    ]
+                )
+
+        else:
+            ws.append(
+                [
+                    "Name",
+                    "Registration",
+                    "Re-registration",
+                    "Commissioning",
+                    "Total",
+                ]
+            )
+
+            for item in data:
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("registration", 0),
+                        item.get("re_registration", 0),
+                        item.get("commissioning", 0),
+                        item.get("total", 0),
+                    ]
+                )
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = (
+            'attachment; filename="applications_report.xlsx"'
+        )
+
+        return response
+
+
+class FacilityRegionCountReportPageController(BaseController):
+    response_serializer_class = FacilityStatusSerializer
+
+    def get_facility(self, user):
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            queryset = Region.objects.all()
+        else:
+            queryset = Region.objects.filter(id=user.region_id)
+
+        return queryset.annotate(
+            facility_count=Coalesce(
+                Count(
+                    "facilities_region",
+                    filter=Q(
+                        facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    )
+                )
+            , 0
+            )
+        ).values("name", "region_choices", "facility_count")
+
+    def get_region_facility(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = City.objects.filter(region_id=region_id)
+
+        return queryset.annotate(
+            facility_count=Coalesce(
+                Count(
+                    "facilities_city",
+                    filter=Q(
+                        facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    )
+                )
+            , 0
+            )
+        ).values("name", "facility_count")
+
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+
+        if region_id:
+            return self.get_region_facility(user, region_id)
+        return self.get_facility(user)
+
+    def _execute(self, *args, **kwargs):
+        facilities = self.get_queryset()
+        return self.get_response(
+            facilities, many=True, context={"request": self.request}
+        )
+
+class FacilityRegionCountReportPageExcelController(FacilityRegionCountReportPageController):
+    def _execute(self, *args, **kwargs):
+        data = list(self.get_queryset())
+        region_id = self.request.query_params.get("region")
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Facilities Report"
+
+        if region_id:
+            ws.append(["City", "Facility Count"])
+            for item in data:
+                ws.append([
+                    item.get("name", "-"),
+                    item.get("facility_count", 0),
+                ])
+            filename = f"region_{region_id}_facility_report.xlsx"
+        else:
+            ws.append(["Region", "Facility Count"])
+            for item in data:
+                ws.append([
+                    item.get("name", "-"),
+                    item.get("facility_count", 0),
+                ])
+            filename = "facility_report_by_region.xlsx"
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+        return response
+
+
+class FacilityViolationsCountReportPageController(BaseController):
+    response_serializer_class = FacilityStatusSerializer
+
+    def get_city_facilty(self, user, city_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(city_id) != str(user.city_id):
+                return []
+
+        queryset = City.objects.filter(id=city_id,
+                                facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                                       )
+
+        return (
+            queryset.annotate(
+                facility=F("facilities_city__name"),
+                facility_id=F("facilities_city__id"),
+                violation=Coalesce(
+                    Count(
+                        "facilities_city__facility_operator_violation",
+                    )
+                , 0
+                ),
+                ai_violation=Coalesce(
+                    Count(
+                        "facilities_city__facility_violation",
+                    )
+                , 0
+                ),
+                camera=Coalesce(
+                    Count(
+                        "facilities_city__cameras"
+                    )
+                ,0
+                ),
+            )
+            .values(
+                "facility",
+                "facility_id",
+                "violation",
+                "ai_violation",
+                "camera"
+            )
+        )
+
+    def get_region_facility(self, user, region_id):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            if str(region_id) != str(user.region_id):
+                return []
+
+        queryset = Region.objects.filter(id=region_id,
+                            facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                                         )
+
+        return (
+            queryset.annotate(
+                facility=F("facilities_region__name"),
+                facility_id=F("facilities_region__id"),
+                violation=Coalesce(
+                    Count(
+                        "facilities_region__facility_operator_violation",
+                    )
+                    , 0
+                ),
+                ai_violation=Coalesce(
+                    Count(
+                        "facilities_region__facility_violation",
+                    )
+                    , 0
+                ),
+                camera=Coalesce(
+                    Count(
+                        "facilities_region__cameras"
+                    )
+                    , 0
+                ),
+            )
+            .values(
+                "facility",
+                "facility_id",
+                "violation",
+                "ai_violation",
+                "camera"
+            )
+        )
+
+
+    def get_all_facility(self, user):
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            queryset = Facility.objects.filter(facility_application_type=Facility.FacilityApplicationType.FACILITY)
+        else:
+            queryset = Facility.objects.filter(region_id=user.region_id, facility_application_type=Facility.FacilityApplicationType.FACILITY)
+
+
+        return (
+            queryset.annotate(
+                facility=F("name"),
+                facility_id=F("id"),
+                violation=Coalesce(
+                    Count(
+                        "facility_operator_violation",
+                    )
+                    , 0
+                ),
+                ai_violation=Coalesce(
+                    Count(
+                        "facility_violation",
+                    )
+                    , 0
+                ),
+                camera=Coalesce(
+                    Count(
+                        "cameras",
+                    )
+                    , 0
+                ),
+            )
+            .values(
+                "facility_id",
+                "facility",
+                "violation",
+                "ai_violation",
+                "camera"
+            )
+        )
+
+
+
+    def get_queryset(self):
+        user = self.request.user
+        region_id = self.request.query_params.get("region")
+        city_id = self.request.query_params.get("city")
+
+        if region_id:
+            return self.get_region_facility(user, region_id)
+        if city_id:
+            return self.get_city_facilty(user, city_id)
+        return self.get_all_facility(user)
+
+    def _execute(self, *args, **kwargs):
+        facilities = self.get_queryset()
+        return self.get_paginated_response(
+            facilities, context={"request": self.request}
+        )
+
+class FacilityViolationsCountReportPageExcelController(FacilityViolationsCountReportPageController):
+    def _execute(self, *args, **kwargs):
+        data = list(self.get_queryset())
+        region_id = self.request.query_params.get("region")
+        city_id = self.request.query_params.get("city")
+
+        wb = Workbook()
+        ws = wb.active
+        ws.title = "Facilities Report"
+
+        ws.append(
+            [
+                "Facility",
+                "Facility ID",
+                "Operator Violations",
+                "AI Violations",
+                "Cameras",
+            ]
+        )
+
+        for item in data:
+            ws.append(
+                [
+                    item.get("facility", "-"),
+                    item.get("facility_id", "-"),
+                    item.get("violation", 0),
+                    item.get("ai_violation", 0),
+                    item.get("camera", 0),
+                ]
+            )
+
+        if city_id:
+            filename = f'city_{city_id}_facilities_report.xlsx'
+        elif region_id:
+            filename = f'region_{region_id}_facilities_report.xlsx'
+        else:
+            filename = 'all_facilities_report.xlsx'
+
+        output = BytesIO()
+        wb.save(output)
+        output.seek(0)
+
+        response = HttpResponse(
+            output.getvalue(),
+            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        )
+        response["Content-Disposition"] = f'attachment; filename="{filename}"'
+
+        return response
+
+

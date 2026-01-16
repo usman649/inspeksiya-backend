@@ -30,6 +30,12 @@ from apps.object.api.v1.controllers.object import (
     CustomerListController,
     FacilityCustomerCreateController,
     FacilityCustomUpdateDeleteController,
+    ConclutionReportPageController,
+    ConclutionExcelReportPageController,
+    FacilityCustomUpdateDeleteController, ApplicationResultController, ApplicationResultExcelController,
+    FacilityRegionCountReportPageExcelController, FacilityRegionCountReportPageController,
+    FacilityViolationsCountReportPageExcelController, FacilityViolationsCountReportPageController
+
 )
 from apps.object.api.v1.serializers.object import SyncCreateUpdateSerializer
 from apps.object.models import (
@@ -37,7 +43,7 @@ from apps.object.models import (
     Organization,
     FacilityFile,
     CommissioningApplication,
-    Customer,
+    Customer, Region, CommissioningApplication
 )
 from apps.core.permissions import (
     IsComplainantPermission,
@@ -83,7 +89,7 @@ class ConclutionListAPIView(APIView):
                 name="search",
                 in_=openapi.IN_QUERY,
                 description="Conclution search by "
-                "inspector full name, compliance full name or facility name",
+                            "inspector full name, compliance full name or facility name",
                 type=openapi.TYPE_STRING,
             ),
             openapi.Parameter(
@@ -305,7 +311,7 @@ class FacilityOrganizationAPIView(APIViewObject):
         controller_map={201: OrganizationCreateController},
         tags=["Facility Create"],
         operation_description="Create an organization responsible for Facility. "
-        "(ID - facility identifier)",
+                              "(ID - facility identifier)",
     )
     def post(self, request, *args, **kwargs):
         return OrganizationCreateController(
@@ -324,7 +330,7 @@ class FacilityOrganizationUpdateDeleteAPIView(APIViewObject):
         controller_map={200: OrganizationCreateController},
         tags=["Organization"],
         operation_description="Update an organization responsible for Facility."
-        "(ID - organization identifier)",
+                              "(ID - organization identifier)",
     )
     def patch(self, request, *args, **kwargs):
         return OrganizationUpdateDeleteController(
@@ -764,7 +770,7 @@ class CustomerListAPIView(APIView):
                 name="search",
                 in_=openapi.IN_QUERY,
                 description="Customer search by "
-                "identification_number or organization_name",
+                            "identification_number or organization_name",
                 type=openapi.TYPE_STRING,
             )
         ],
@@ -809,3 +815,176 @@ class FacilityCustomUpdateDeleteAPIView(APIViewObject):
         return FacilityCustomUpdateDeleteController(
             request=request, facility_obj=self.get_object()
         ).execute()
+
+
+class ConclutionReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ConclutionReportPageController},
+        operation_description="Conlcution report page",
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get cities according to region",
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionReportPageController(request=request).execute()
+
+
+class ConclutionExcelReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ConclutionExcelReportPageController},
+        operation_description="Conlcution excel report page",
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get cities according to region",
+                type=openapi.TYPE_INTEGER,
+            )
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ConclutionExcelReportPageController(request=request).execute()
+
+
+class ApplicationResultView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ApplicationResultController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="application filter type (registration , re_registration , commissioning)",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationResultController(request=request).execute()
+
+class ApplicationResultExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+    model = CommissioningApplication
+
+    @auto_schema(
+        controller_map={200: ApplicationResultExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="application filter type (registration , re_registration , commissioning)",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ApplicationResultExcelController(request=request).execute()
+
+
+class FacilityRegionCountReportPageView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200: FacilityRegionCountReportPageController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by region",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return FacilityRegionCountReportPageController(request=request).execute()
+
+class FacilityRegionCountReportPageExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200: FacilityRegionCountReportPageExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Commissioning application filter by region",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return FacilityRegionCountReportPageExcelController(request=request).execute()
+
+class FacilityViolationsCountReportPageView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200: FacilityViolationsCountReportPageController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by city",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+
+    )
+    def get(self, request, *args, **kwargs):
+        return FacilityViolationsCountReportPageController(request=request).execute()
+
+class FacilityViolationsCountReportPageExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200: FacilityViolationsCountReportPageExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by city",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+
+    )
+    def get(self, request, *args, **kwargs):
+        return FacilityViolationsCountReportPageExcelController(request=request).execute()

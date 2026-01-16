@@ -85,16 +85,15 @@ class BodyCameraSerializer(serializers.ModelSerializer):
         return int(sp / 10)
 
 
-class BodyCameraCreateUpdateSerializer(serializers.Serializer):
+class BodyCameraCreateUpdateSerializer(serializers.ModelSerializer):
     inspector = serializers.PrimaryKeyRelatedField(
         queryset=User.objects.filter(role=User.UserRoles.INSPECTOR)
     )
-    device_no = serializers.IntegerField()
-    body_camera_type = serializers.ChoiceField(
-        choices=BodyCamera.BodyCameraType.choices,
-        default=BodyCamera.BodyCameraType.BC01,
-    )
-    given_at = serializers.DateField()
+    device_no = serializers.IntegerField(read_only=True)
+
+    class Meta:
+        model = BodyCamera
+        fields = ("id", "inspector", "device_no", "body_camera_type", "given_at")
 
 
 class BodyCameraListSerializer(serializers.ModelSerializer):

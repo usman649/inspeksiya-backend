@@ -5,12 +5,15 @@ from rest_framework.response import Response
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController
+from apps.core.models import Log
+from apps.core.utils import save_log, make_payload_values_for_update
 from apps.device.api.v1.serializers.camera import (
     CameraResponseSerializer,
     CameraCreateUpdateSerializer,
 )
 from apps.device.models import Camera
 from apps.device.api.v1.filters.device_filter import CameraFilter
+from apps.core.api.v1.serializers.log import LogSerializer
 
 
 class CameraCreateListController(BaseCRUDController):
@@ -21,6 +24,10 @@ class CameraCreateListController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         camera = serializer.save()
+        
+        payload = {"data": serializer.data}
+        save_log(user=self.request.user.id, log_type=Log.LogType.FACILITY_CAMERA, method=Log.Method.POST, action=Log.Action.ADD, payload=payload)
+        
         return self.get_response_object(
             camera,
             status_code=status.HTTP_201_CREATED,
@@ -53,11 +60,20 @@ class CameraUpdateDetailDeleteController(BaseCRUDController):
         self.camera_obj = camera_obj
 
     def patch(self, *args, **kwargs):
+        old = self.serializer_class(self.camera_obj).data
         serializer = self.serializer_class(
             data=self.request.data, instance=self.camera_obj, partial=True
         )
         serializer.is_valid(raise_exception=True)
         camera_obj = serializer.save()
+
+        new = serializer.data
+        payload = {
+            "id": camera_obj.id,
+            "values": make_payload_values_for_update(old, new)
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.FACILITY_CAMERA, method=Log.Method.PATCH, action=Log.Action.UPDATE, payload=payload)
+
         return self.get_response_object(camera_obj, context={"request": self.request})
 
     def get(self, *args, **kwargs) -> Response:
@@ -66,7 +82,12 @@ class CameraUpdateDetailDeleteController(BaseCRUDController):
         )
 
     def delete(self, *args, **kwargs) -> Response:
+        data = self.serializer_class(self.camera_obj).data
         self.camera_obj.delete()
+
+        payload = {"data": data}
+        save_log(user=self.request.user.id, log_type=Log.LogType.FACILITY_CAMERA, method=Log.Method.DELETE, action=Log.Action.DELETE, payload=payload)
+
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )

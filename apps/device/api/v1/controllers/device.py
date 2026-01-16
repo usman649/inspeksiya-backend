@@ -1,3 +1,12 @@
+from apps.core.exceptions import (
+    BodyCameraAlreadyAttachedException,
+    InspectorHasAlreadyBodyCamera,
+    ValidationError,
+    BodyCameraNotFoundException,
+    InspectorNotFoundException,
+)
+from apps.core.models import Log
+from apps.core.utils import save_log, make_payload_values_for_update
 from apps.device.api.v1.serializers import (
     BodyCameraSerializer,
     BodyCameraCreateUpdateSerializer,
@@ -23,7 +32,6 @@ from urllib.request import Request
 from apps.authentication.models import User
 from rest_framework import status, exceptions
 from django.db.models import Sum
-from rest_framework.exceptions import ValidationError
 
 
 class BodyCameraDetailController(BaseController):
@@ -40,63 +48,7 @@ class BodyCameraDetailController(BaseController):
         )
 
 
-class BodyCameraUpdateCreateController(BaseController):
-    response_serializer_class = BodyCameraShortSerializer
-    serializer_class = BodyCameraCreateUpdateSerializer
-
-    def _execute(self, *args, **kwargs):
-        serializer = self.serializer_class(
-            data=self.request.data, context={"request": self.request}
-        )
-        serializer.is_valid(raise_exception=True)
-
-        device_no = serializer.validated_data.get("device_no")
-
-        existing_camera = BodyCamera.objects.filter(device_no=device_no).first()
-        if existing_camera:
-            assigned_user = existing_camera.inspector
-            if assigned_user:
-                raise ValidationError(
-                    {
-                        "errors": {"device_no": "This device_no already exists"},
-                        "response": {
-                            "full_name": assigned_user.full_name,
-                            "region": (
-                                assigned_user.region.region_choices
-                                if assigned_user.region
-                                else None
-                            ),
-                        },
-                    }
-                )
-            else:
-                raise ValidationError(
-                    {
-                        "errors": {
-                            "device_no": "This device_no already exists "
-                            "but is not assigned to any user."
-                        },
-                        "response": None,
-                    }
-                )
-
-        instance, _ = BodyCamera.objects.update_or_create(
-            inspector=serializer.validated_data.get("inspector"),
-            defaults={
-                "device_no": serializer.validated_data.get("device_no"),
-                "body_camera_type": serializer.validated_data.get("body_camera_type"),
-                "given_at": serializer.validated_data.get("given_at"),
-            },
-        )
-        return self.get_response_object(
-            instance,
-            context={"request": self.request},
-            status_code=status.HTTP_200_OK,
-        )
-
-
 class CameraStatisticsController(BaseController):
-
     def _execute(self, *args, **kwargs):
         user = self.request.user
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
@@ -264,32 +216,67 @@ class BodyCameraAttachController(BaseController):
     response_serializer_class = BodyCameraListSerializer
     serializer_class = BodyCameraAttachSerializer
 
+    def build_inspector_detail(self, inspector):
+        region = inspector.region
+
+        return {
+            "id": inspector.id,
+            "full_name": inspector.full_name,
+            "region": region.name if region else None,
+            "region_choices": region.region_choices if region else None,
+        }
+
+    def build_body_camera_detail(self, body_camera):
+        return {
+            "id": body_camera.id,
+            "device_no": body_camera.device_no,
+        }
+
     def _execute(self, *args, **kwargs):
         body_camera_id = self.request.data.get("body_camera")
         inspector_id = self.request.data.get("inspector")
-
         if not body_camera_id or not inspector_id:
-            raise exceptions.ValidationError("body_camera and inspector are required")
+            raise ValidationError("body_camera and inspector are required")
 
         body_camera = BodyCamera.objects.filter(id=body_camera_id).first()
         if not body_camera:
-            raise exceptions.NotFound("Body camera not found")
+            raise BodyCameraNotFoundException("Body camera not found")
 
         inspector = User.objects.filter(id=inspector_id).first()
         if not inspector:
-            raise exceptions.NotFound("Inspector not found")
+            raise InspectorNotFoundException("Inspector not found")
 
         if body_camera.inspector:
-            body_camera.inspector = None
-            body_camera.save()
+            raise BodyCameraAlreadyAttachedException(
+                detail={"inspector": self.build_inspector_detail(body_camera.inspector)}
+            )
 
         if hasattr(inspector, "inspector_body_cam") and inspector.inspector_body_cam:
-            old_body_cam = inspector.inspector_body_cam
-            old_body_cam.inspector = None
-            old_body_cam.save()
+            raise InspectorHasAlreadyBodyCamera(
+                detail={
+                    "body_camera": self.build_body_camera_detail(
+                        inspector.inspector_body_cam
+                    )
+                }
+            )
 
         body_camera.inspector = inspector
         body_camera.save()
+
+        payload = {
+            "id": body_camera.id,
+            "device_no": body_camera.device_no,
+            "inspector_id": body_camera.inspector.id,
+            "inspector_name": body_camera.inspector.full_name,
+            "values": [
+                {
+                    "field_name": "inspector",
+                    "old": None,
+                    "new": inspector.id
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.BODY_CAMERA, action=Log.Action.ASSIGN_BODY_CAMERA, method=Log.Method.PATCH, payload=payload)
 
         return self.get_response_object(body_camera, context={"request": self.request})
 
@@ -304,8 +291,23 @@ class BodyCameraDetachController(BaseController):
         if not body_camera:
             raise exceptions.NotFound("Body camera not found")
 
+        inspector = body_camera.inspector
         body_camera.inspector = None
         body_camera.save()
+
+        payload = {
+            "device_no": body_camera.device_no,
+            "inspector_name": inspector.full_name,
+            "inspector_id": inspector.id,
+            "values": [
+                {
+                    "field_name": "inspector",
+                    "old": inspector.id,
+                    "new": None
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.BODY_CAMERA, method=Log.Method.PATCH, action=Log.Action.DETACH_INSPECTOR, payload=payload)
 
         return self.get_response_object(context={"request": self.request})
 
@@ -356,6 +358,10 @@ class BodyCameraSyncController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        payload = {"data": serializer.data}
+        save_log(integration_name="Body Camera Server", log_type=Log.LogType.BODY_CAMERA, method=Log.Method.POST, action=Log.Action.SYNC_BODY_CAMERA, payload=payload)
+
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
