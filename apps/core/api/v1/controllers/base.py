@@ -69,7 +69,13 @@ class EventCreateController(BaseCRUDController):
         event_obj = serialize.save(owner=self.request.user)
 
         payload = {"data": serialize.data}
-        save_log(user=self.request.user.id, log_type=Log.LogType.EVENT, action=Log.Action.ADD, method=Log.Method.POST, payload=payload)
+        save_log(
+            user=self.request.user.id,
+            log_type=Log.LogType.EVENT,
+            action=Log.Action.ADD,
+            method=Log.Method.POST,
+            payload=payload,
+        )
 
         return self.get_response_object(event_obj, status_code=status.HTTP_201_CREATED)
 
@@ -100,9 +106,15 @@ class EventUpdateDeleteController(BaseCRUDController):
         new = serialize.data
         payload = {
             "id": event_obj.id,
-            "values": make_payload_values_for_update(old, new)
+            "values": make_payload_values_for_update(old, new),
         }
-        save_log(user=self.request.user.id, log_type=Log.LogType.EVENT, action=Log.Action.UPDATE, method=Log.Method.PATCH, payload=payload)
+        save_log(
+            user=self.request.user.id,
+            log_type=Log.LogType.EVENT,
+            action=Log.Action.UPDATE,
+            method=Log.Method.PATCH,
+            payload=payload,
+        )
 
         return self.get_response_object(event_obj, status_code=status.HTTP_200_OK)
 
@@ -111,7 +123,13 @@ class EventUpdateDeleteController(BaseCRUDController):
         self.event_obj.delete()
 
         payload = {"data": data}
-        save_log(user=self.request.user.id, log_type=Log.LogType.EVENT, action=Log.Action.DELETE, method=Log.Method.DELETE, payload=payload)
+        save_log(
+            user=self.request.user.id,
+            log_type=Log.LogType.EVENT,
+            action=Log.Action.DELETE,
+            method=Log.Method.DELETE,
+            payload=payload,
+        )
 
         return self.get_response_object(
             status_code=status.HTTP_204_NO_CONTENT,
@@ -130,5 +148,7 @@ class LogListController(BaseController):
             logs = Log.objects.all().order_by("-created_at")
         else:
             logs = Log.objects.exclude(method=Log.Method.ERROR)
-        logs = LogFilter(self.request.query_params, queryset=logs).qs
+        logs = LogFilter(
+            self.request.query_params, queryset=logs, request=self.request
+        ).qs
         return self.get_paginated_response(logs, context={"request": self.request})
