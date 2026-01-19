@@ -31,6 +31,16 @@ def get_inspectors(self, *args, **kwargs):
         if not item:
             continue
 
+        if len(str(item.get("pinfl"))) > 14:
+            save_log(
+                log_type=Log.LogType.USER,
+                method=Log.Method.ERROR,
+                action=Log.Action.INTEGRATION_ERROR,
+                integration_name="Shaffof",
+                payload={"data": item},
+            )
+            continue
+
         if item.get("organization_name") is None or "":
             item["organization_name"] = "Kiritilmagan"
 
