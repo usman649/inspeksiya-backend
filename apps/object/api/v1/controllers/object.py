@@ -66,7 +66,7 @@ from apps.object.models import (
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
-from django.db.models import Count, Sum, F, Q
+from django.db.models import Count, Sum, F, Q, Subquery, IntegerField, OuterRef
 from django.db.models.functions import Coalesce
 from apps.core.exceptions import (
     ConclutionEndedAtTimeException,
@@ -150,18 +150,20 @@ class ConclutionShaffofFinishedController(BaseController):
 
         conclution.ended_at = datetime.now()
         conclution.save(update_fields=["ended_at"])
-        
+
         payload = {
             "id": conclution.id,
             "values": [
-                {
-                    "field_name": "ended_at",
-                    "old": None,
-                    "new": str(conclution.ended_at)
-                }
-            ]
+                {"field_name": "ended_at", "old": None, "new": str(conclution.ended_at)}
+            ],
         }
-        save_log(user=self.request.user.id, log_type=Log.LogType.CONCLUSION, action=Log.Action.UPDATE, method=Log.Method.PATCH, payload=payload)
+        save_log(
+            user=self.request.user.id,
+            log_type=Log.LogType.CONCLUSION,
+            action=Log.Action.UPDATE,
+            method=Log.Method.PATCH,
+            payload=payload,
+        )
 
         return self.get_response_object(context={"request": self.request})
 
@@ -1485,49 +1487,62 @@ class ApplicationResultController(BaseController):
 
     def get_region_statistics(self, user):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
-            queryset = Region.objects.all()
+            regions = Region.objects.all()
         else:
-            queryset = Region.objects.filter(id=user.region_id)
+            regions = Region.objects.filter(id=user.region_id)
 
-        return (
-            queryset.annotate(
-                registration=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__facility_application_type=(
-                                Facility.FacilityApplicationType.REGISTRATION
-                            )
-                        ),
-                    ),
-                    0,
+        registration_subquery = (
+            Facility.objects.filter(
+                region=OuterRef("pk"),
+                facility_application_type=(
+                    Facility.FacilityApplicationType.REGISTRATION
                 ),
-                re_registration=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__facility_application_type=(
-                                Facility.FacilityApplicationType.RE_REGISTRATION
-                            )
-                        ),
-                    ),
-                    0,
+            )
+            .values("region")
+            .annotate(cnt=Count("id"))
+            .values("cnt")
+        )
+
+        re_registration_subquery = (
+            Facility.objects.filter(
+                region=OuterRef("pk"),
+                facility_application_type=(
+                    Facility.FacilityApplicationType.RE_REGISTRATION
                 ),
-                commissioning=Coalesce(Count("commissioning_application_region"), 0),
             )
-            .annotate(
-                total=Coalesce(
-                    F("registration") + F("re_registration") + F("commissioning"), 0
-                )
-            )
-            .values(
-                "name",
-                "region_choices",
-                "registration",
-                "re_registration",
-                "commissioning",
-                "total",
-            )
+            .values("region")
+            .annotate(cnt=Count("id"))
+            .values("cnt")
+        )
+
+        commissioning_subquery = (
+            CommissioningApplication.objects.filter(region=OuterRef("pk"))
+            .values("region")
+            .annotate(cnt=Count("id"))
+            .values("cnt")
+        )
+
+        regions = regions.annotate(
+            registration=Coalesce(
+                Subquery(registration_subquery, output_field=IntegerField()), 0
+            ),
+            re_registration=Coalesce(
+                Subquery(re_registration_subquery, output_field=IntegerField()), 0
+            ),
+            commissioning=Coalesce(
+                Subquery(commissioning_subquery, output_field=IntegerField()), 0
+            ),
+        )
+
+        return regions.annotate(
+            total=F("registration") + F("re_registration") + F("commissioning")
+        ).values(
+            "name",
+            "region_choices",
+            "registration",
+            "re_registration",
+            "commissioning",
+            "total",
         )
 
     def get_application_region_result(self, user, application_type):
@@ -1798,10 +1813,12 @@ class FacilityRegionCountReportPageController(BaseController):
                 Count(
                     "facilities_region",
                     filter=Q(
-                        facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
-                    )
-                )
-            , 0
+                        facilities_region__facility_application_type=(
+                            Facility.FacilityApplicationType.FACILITY
+                        )
+                    ),
+                ),
+                0,
             )
         ).values("name", "region_choices", "facility_count")
 
@@ -1820,13 +1837,14 @@ class FacilityRegionCountReportPageController(BaseController):
                 Count(
                     "facilities_city",
                     filter=Q(
-                        facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
-                    )
-                )
-            , 0
+                        facilities_city__facility_application_type=(
+                            Facility.FacilityApplicationType.FACILITY
+                        )
+                    ),
+                ),
+                0,
             )
         ).values("name", "facility_count")
-
 
     def get_queryset(self):
         user = self.request.user
@@ -1842,7 +1860,10 @@ class FacilityRegionCountReportPageController(BaseController):
             facilities, many=True, context={"request": self.request}
         )
 
-class FacilityRegionCountReportPageExcelController(FacilityRegionCountReportPageController):
+
+class FacilityRegionCountReportPageExcelController(
+    FacilityRegionCountReportPageController
+):
     def _execute(self, *args, **kwargs):
         data = list(self.get_queryset())
         region_id = self.request.query_params.get("region")
@@ -1854,18 +1875,22 @@ class FacilityRegionCountReportPageExcelController(FacilityRegionCountReportPage
         if region_id:
             ws.append(["City", "Facility Count"])
             for item in data:
-                ws.append([
-                    item.get("name", "-"),
-                    item.get("facility_count", 0),
-                ])
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("facility_count", 0),
+                    ]
+                )
             filename = f"region_{region_id}_facility_report.xlsx"
         else:
             ws.append(["Region", "Facility Count"])
             for item in data:
-                ws.append([
-                    item.get("name", "-"),
-                    item.get("facility_count", 0),
-                ])
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("facility_count", 0),
+                    ]
+                )
             filename = "facility_report_by_region.xlsx"
 
         output = BytesIO()
@@ -1874,7 +1899,8 @@ class FacilityRegionCountReportPageExcelController(FacilityRegionCountReportPage
 
         response = HttpResponse(
             output.getvalue(),
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
         return response
@@ -1891,41 +1917,30 @@ class FacilityViolationsCountReportPageController(BaseController):
             if str(city_id) != str(user.city_id):
                 return []
 
-        queryset = City.objects.filter(id=city_id,
-                                facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
-                                       )
-
-        return (
-            queryset.annotate(
-                facility=F("facilities_city__name"),
-                facility_id=F("facilities_city__id"),
-                violation=Coalesce(
-                    Count(
-                        "facilities_city__facility_operator_violation",
-                    )
-                , 0
-                ),
-                ai_violation=Coalesce(
-                    Count(
-                        "facilities_city__facility_violation",
-                    )
-                , 0
-                ),
-                camera=Coalesce(
-                    Count(
-                        "facilities_city__cameras"
-                    )
-                ,0
-                ),
-            )
-            .values(
-                "facility",
-                "facility_id",
-                "violation",
-                "ai_violation",
-                "camera"
-            )
+        queryset = City.objects.filter(
+            id=city_id,
+            facilities_city__facility_application_type=(
+                Facility.FacilityApplicationType.FACILITY
+            ),
         )
+
+        return queryset.annotate(
+            facility=F("facilities_city__name"),
+            facility_id=F("facilities_city__id"),
+            violation=Coalesce(
+                Count(
+                    "facilities_city__facility_operator_violation",
+                ),
+                0,
+            ),
+            ai_violation=Coalesce(
+                Count(
+                    "facilities_city__facility_violation",
+                ),
+                0,
+            ),
+            camera=Coalesce(Count("facilities_city__cameras"), 0),
+        ).values("facility", "facility_id", "violation", "ai_violation", "camera")
 
     def get_region_facility(self, user, region_id):
         if user.role not in [
@@ -1935,83 +1950,64 @@ class FacilityViolationsCountReportPageController(BaseController):
             if str(region_id) != str(user.region_id):
                 return []
 
-        queryset = Region.objects.filter(id=region_id,
-                            facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
-                                         )
-
-        return (
-            queryset.annotate(
-                facility=F("facilities_region__name"),
-                facility_id=F("facilities_region__id"),
-                violation=Coalesce(
-                    Count(
-                        "facilities_region__facility_operator_violation",
-                    )
-                    , 0
-                ),
-                ai_violation=Coalesce(
-                    Count(
-                        "facilities_region__facility_violation",
-                    )
-                    , 0
-                ),
-                camera=Coalesce(
-                    Count(
-                        "facilities_region__cameras"
-                    )
-                    , 0
-                ),
-            )
-            .values(
-                "facility",
-                "facility_id",
-                "violation",
-                "ai_violation",
-                "camera"
-            )
+        queryset = Region.objects.filter(
+            id=region_id,
+            facilities_region__facility_application_type=(
+                Facility.FacilityApplicationType.FACILITY
+            ),
         )
 
+        return queryset.annotate(
+            facility=F("facilities_region__name"),
+            facility_id=F("facilities_region__id"),
+            violation=Coalesce(
+                Count(
+                    "facilities_region__facility_operator_violation",
+                ),
+                0,
+            ),
+            ai_violation=Coalesce(
+                Count(
+                    "facilities_region__facility_violation",
+                ),
+                0,
+            ),
+            camera=Coalesce(Count("facilities_region__cameras"), 0),
+        ).values("facility", "facility_id", "violation", "ai_violation", "camera")
 
     def get_all_facility(self, user):
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
-            queryset = Facility.objects.filter(facility_application_type=Facility.FacilityApplicationType.FACILITY)
+            queryset = Facility.objects.filter(
+                facility_application_type=Facility.FacilityApplicationType.FACILITY
+            )
         else:
-            queryset = Facility.objects.filter(region_id=user.region_id, facility_application_type=Facility.FacilityApplicationType.FACILITY)
-
-
-        return (
-            queryset.annotate(
-                facility=F("name"),
-                facility_id=F("id"),
-                violation=Coalesce(
-                    Count(
-                        "facility_operator_violation",
-                    )
-                    , 0
-                ),
-                ai_violation=Coalesce(
-                    Count(
-                        "facility_violation",
-                    )
-                    , 0
-                ),
-                camera=Coalesce(
-                    Count(
-                        "cameras",
-                    )
-                    , 0
-                ),
+            queryset = Facility.objects.filter(
+                region_id=user.region_id,
+                facility_application_type=Facility.FacilityApplicationType.FACILITY,
             )
-            .values(
-                "facility_id",
-                "facility",
-                "violation",
-                "ai_violation",
-                "camera"
-            )
-        )
 
-
+        return queryset.annotate(
+            facility=F("name"),
+            facility_id=F("id"),
+            violation=Coalesce(
+                Count(
+                    "facility_operator_violation",
+                ),
+                0,
+            ),
+            ai_violation=Coalesce(
+                Count(
+                    "facility_violation",
+                ),
+                0,
+            ),
+            camera=Coalesce(
+                Count(
+                    "cameras",
+                ),
+                0,
+            ),
+        ).values("facility_id", "facility", "violation", "ai_violation", "camera")
 
     def get_queryset(self):
         user = self.request.user
@@ -2030,7 +2026,10 @@ class FacilityViolationsCountReportPageController(BaseController):
             facilities, context={"request": self.request}
         )
 
-class FacilityViolationsCountReportPageExcelController(FacilityViolationsCountReportPageController):
+
+class FacilityViolationsCountReportPageExcelController(
+    FacilityViolationsCountReportPageController
+):
     def _execute(self, *args, **kwargs):
         data = list(self.get_queryset())
         region_id = self.request.query_params.get("region")
@@ -2062,11 +2061,11 @@ class FacilityViolationsCountReportPageExcelController(FacilityViolationsCountRe
             )
 
         if city_id:
-            filename = f'city_{city_id}_facilities_report.xlsx'
+            filename = f"city_{city_id}_facilities_report.xlsx"
         elif region_id:
-            filename = f'region_{region_id}_facilities_report.xlsx'
+            filename = f"region_{region_id}_facilities_report.xlsx"
         else:
-            filename = 'all_facilities_report.xlsx'
+            filename = "all_facilities_report.xlsx"
 
         output = BytesIO()
         wb.save(output)
@@ -2074,10 +2073,9 @@ class FacilityViolationsCountReportPageExcelController(FacilityViolationsCountRe
 
         response = HttpResponse(
             output.getvalue(),
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
         )
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
 
         return response
-
-
