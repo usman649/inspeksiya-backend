@@ -147,11 +147,11 @@ class CameraVPNCreateController(BaseController):
 
         response = {
             "id": camera_vpn.id,
-            "private_key": "-",
-            "address": "-",
-            "public_key": "-",
-            "allowed_ip": "-",
-            "endpoint": "-",
+            "private_key": "SfaA@$SdC12Ad!@421",
+            "address": "10.1.0.20",
+            "public_key": "SfFA!$axV125Ad!@4R1",
+            "allowed_ip": "12.1.2.10",
+            "endpoint": "214.124.12.23",
             "persistent_keep_alive": 25,
         }
 
