@@ -21,7 +21,15 @@ from apps.object.models import (
     Customer,
 )
 from apps.core.models import Event, Log
-from apps.device.models import BodyCamera, Camera, Tablet, Image, TabletData
+from apps.device.models import (
+    BodyCamera,
+    Camera,
+    Tablet,
+    Image,
+    TabletData,
+    CameraVPN,
+    CameraVPNPeer,
+)
 from apps.violation.models import Violation, OperatorViolation
 from apps.admin_panel.filter import FacilityTypeGroupFilter
 
@@ -232,3 +240,15 @@ class TabletData(admin.ModelAdmin):
 class LogAdmin(admin.ModelAdmin):
     list_display = ("id", "method", "action")
     list_filter = ("method", "action")
+
+
+@admin.register(CameraVPN)
+class CameraVPNAdmin(admin.ModelAdmin):
+    list_display = ("id", "name", "facility", "camera_vpn_type")
+    list_filter = ("camera_vpn_type", "camera_vpn_peer")
+    search_fields = ("name",)
+
+
+@admin.register(CameraVPNPeer)
+class CameraVPNPeerAdmin(admin.ModelAdmin):
+    list_display = ("id", "allowed_ip", "endpoint")

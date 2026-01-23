@@ -1,8 +1,11 @@
 from rest_framework import serializers
-from apps.device.models import Camera, Image
+from apps.device.models import Camera, Image, CameraVPN
+from apps.authentication.models import User
+from apps.object.models import Facility, Region
 from django.conf import settings
 from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 from apps.core.exceptions import ValidationError
+import random
 
 
 class BaseCameraSerializer(serializers.ModelSerializer):
@@ -72,3 +75,60 @@ class CameraResponseSerializer(BaseCameraSerializer):
 
     def get_camera_stream_url(self, attr):
         return settings.CAMERA_BASE_URL
+
+
+class CameraVPNRegionShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Region
+        fields = ("id", "name", "region_choices")
+
+
+class CameraVPNUserShortSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = User
+        fields = ("id", "full_name")
+
+
+class CameraVPNFacilityShortSerializer(serializers.ModelSerializer):
+    region = CameraVPNRegionShortSerializer()
+
+    class Meta:
+        model = Facility
+        fields = ("id", "object_name", "name", "region")
+
+
+class CameraVPNListSerializer(serializers.ModelSerializer):
+    user = CameraVPNUserShortSerializer()
+    facility = CameraVPNFacilityShortSerializer()
+
+    class Meta:
+        model = CameraVPN
+        fields = ("id", "name", "user", "facility", "camera_vpn_type", "address")
+
+
+class CameraVPNCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CameraVPN
+        fields = ("id", "name", "facility", "camera_vpn_type")
+
+    def create(self, validated_data):
+        validated_data["user"] = self.context["request"].user
+        validated_data["address"] = random.randint(0, 100000000000000)
+        return super().create(validated_data)
+
+
+class CameraVPNSerializer(serializers.Serializer):
+    private_key = serializers.CharField()
+    address = serializers.CharField()
+    public_key = serializers.CharField()
+    allowed_ip = serializers.CharField()
+    endpoint = serializers.CharField()
+    persistent_keep_alive = serializers.IntegerField()
+
+
+class CameraVPNUpdateSerializer(serializers.ModelSerializer):
+    urls = serializers.JSONField(default=[])
+
+    class Meta:
+        model = CameraVPN
+        fields = ("id", "urls")
