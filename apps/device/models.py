@@ -146,3 +146,6 @@ class CameraVPNPeer(CreatedUpdatedAbstractModel):
     allowed_ip = models.CharField(max_length=50)
     endpoint = models.CharField(max_length=50)
     persistent_keep_alive = models.PositiveIntegerField(default=25)
+
+    def __str__(self):
+        return str(self.id)

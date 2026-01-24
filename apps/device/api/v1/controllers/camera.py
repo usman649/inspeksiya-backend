@@ -5,6 +5,11 @@ from rest_framework.response import Response
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
+from apps.core.exceptions import (
+    ObjectNotFoundException,
+    VPNServicePrivateKeyNotFoundException,
+    VPNServiceUnavailableException,
+)
 from apps.core.models import Log
 from apps.core.utils import save_log, make_payload_values_for_update
 from apps.device.api.v1.serializers.camera import (
@@ -15,8 +20,11 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNSerializer,
     CameraVPNUpdateSerializer,
 )
-from apps.device.models import Camera, CameraVPN
+from apps.device.models import Camera, CameraVPN, CameraVPNPeer
 from apps.device.api.v1.filters.device_filter import CameraFilter
+import requests
+import os
+from apps.object.models import Facility
 
 
 class CameraCreateListController(BaseCRUDController):
@@ -138,27 +146,91 @@ class CameraVPNCreateController(BaseController):
     response_serializer_class = CameraVPNSerializer
     serializer_class = CameraVPNCreateSerializer
 
+    def get_next_address(self, region_id: int) -> str:
+        prefix = f"12.{region_id}."
+
+        last_camera = (
+            CameraVPN.objects.filter(address__startswith=prefix).order_by("-id").first()
+        )
+
+        if not last_camera:
+            return f"12.{region_id}.0.1/32"
+
+        ip_part = last_camera.address.split("/")[0]
+        _, _, x, y = ip_part.split(".")
+
+        x, y = int(x), int(y)
+
+        y += 1
+        if y > 255:
+            y = 1
+            x += 1
+
+        return f"12.{region_id}.{x}.{y}/32"
+
+    def get_or_create_peer(self) -> CameraVPNPeer:
+        peer, _ = CameraVPNPeer.objects.get_or_create(
+            publik_key=os.environ.get("PEER_PUBLIC_KEY"),
+            allowed_ip=os.environ.get("PEER_ALLOWED_IP"),
+            endpoint=os.environ.get("PEER_ENDPOINT"),
+            defaults={
+                "persistent_keep_alive": os.environ.get("PEER_PERSISTENT_KEEPALIVE")
+            },
+        )
+        return peer
+
     def _execute(self, *args, **kwargs) -> Response:
+        request = self.request
+
+        facility = Facility.objects.filter(id=request.data.get("facility")).first()
+        if not facility:
+            raise ObjectNotFoundException("Facility not found")
+        region_id = facility.region_id
+
+        address = self.get_next_address(region_id)
+
+        vpn_response = requests.post(
+            f"http://{os.environ.get('VPN_IP')}:8000/generate-key/",
+            json={"client_ip": address},
+        )
+
+        if vpn_response.status_code != 200:
+            raise VPNServiceUnavailableException("VPN service unavailable")
+
+        private_key = vpn_response.json().get("private_key")
+        if not private_key:
+            raise VPNServicePrivateKeyNotFoundException(
+                "Private key not returned from VPN service"
+            )
+
+        peer = self.get_or_create_peer()
+        data = request.data.copy()
         serializer = self.serializer_class(
-            data=self.request.data, context={"request": self.request}
+            data=data,
+            context={"request": request},
         )
         serializer.is_valid(raise_exception=True)
-        camera_vpn = serializer.save()
+        camera_vpn = serializer.save(
+            user=request.user,
+            address=address,
+            private_key=private_key,
+            camera_vpn_peer=peer,
+        )
 
         response = {
             "id": camera_vpn.id,
-            "private_key": "SfaA@$SdC12Ad!@421",
-            "address": "10.1.0.20",
-            "public_key": "SfFA!$axV125Ad!@4R1",
-            "allowed_ip": "12.1.2.10",
-            "endpoint": "214.124.12.23",
-            "persistent_keep_alive": 25,
+            "private_key": private_key,
+            "address": address,
+            "public_key": peer.publik_key,
+            "allowed_ip": peer.allowed_ip,
+            "endpoint": peer.endpoint,
+            "persistent_keep_alive": peer.persistent_keep_alive,
         }
 
         return self.get_response_object(
             response,
             status_code=status.HTTP_201_CREATED,
-            context={"request": self.request},
+            context={"request": request},
         )
 
 

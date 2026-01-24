@@ -5,7 +5,6 @@ from apps.object.models import Facility, Region
 from django.conf import settings
 from apps.device.api.v1.business_logic.camera import CameraTokenBussinessLogic
 from apps.core.exceptions import ValidationError
-import random
 
 
 class BaseCameraSerializer(serializers.ModelSerializer):
@@ -109,12 +108,12 @@ class CameraVPNListSerializer(serializers.ModelSerializer):
 class CameraVPNCreateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CameraVPN
-        fields = ("id", "name", "facility", "camera_vpn_type")
-
-    def create(self, validated_data):
-        validated_data["user"] = self.context["request"].user
-        validated_data["address"] = random.randint(0, 100000000000000)
-        return super().create(validated_data)
+        fields = (
+            "id",
+            "name",
+            "facility",
+            "camera_vpn_type",
+        )
 
 
 class CameraVPNSerializer(serializers.Serializer):
