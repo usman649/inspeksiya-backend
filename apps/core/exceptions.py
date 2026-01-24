@@ -284,3 +284,21 @@ class InspectorNotFoundException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class VPNServiceUnavailableException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("VPN service unavailable")
+    default_message_key = "vpn_service_unavailable"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class VPNServicePrivateKeyNotFoundException(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("Private key not returned from VPN service")
+    default_message_key = "private_key_not_returned"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
