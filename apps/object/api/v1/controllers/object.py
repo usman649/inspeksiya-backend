@@ -1438,51 +1438,61 @@ class ApplicationResultController(BaseController):
             if str(region_id) != str(user.region_id):
                 return []
 
-        queryset = City.objects.filter(region_id=region_id)
+        city = City.objects.filter(region_id=region_id)
 
-        return (
-            queryset.annotate(
-                region_choices=F("region__region_choices"),
-                registration=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__facility_application_type=(
-                                Facility.FacilityApplicationType.REGISTRATION
-                            )
-                        ),
-                    ),
-                    0,
-                ),
-                re_registration=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__facility_application_type=(
-                                Facility.FacilityApplicationType.RE_REGISTRATION
-                            )
-                        ),
-                    ),
-                    0,
-                ),
-                commissioning=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                    ),
-                    0,
+        registration_subquery = (
+            Facility.objects.filter(
+                city=OuterRef("pk"),
+                facility_application_type=(
+                    Facility.FacilityApplicationType.REGISTRATION
                 ),
             )
-            .annotate(
-                total=F("registration") + F("re_registration") + F("commissioning")
+            .values("city")
+            .annotate(cnt=Count("id"))
+            .values("cnt")
+        )
+
+        re_registration_subquery = (
+            Facility.objects.filter(
+                city=OuterRef("pk"),
+                facility_application_type=(
+                    Facility.FacilityApplicationType.RE_REGISTRATION
+                ),
             )
-            .values(
-                "name",
-                "region_choices",
-                "registration",
-                "re_registration",
-                "commissioning",
-                "total",
-            )
+            .values("city")
+            .annotate(cnt=Count("id"))
+            .values("cnt")
+        )
+
+        commissioning_subquery = (
+            CommissioningApplication.objects.filter(city=OuterRef("pk"))
+            .values("city")
+            .annotate(cnt=Count("id"))
+            .values("cnt")
+        )
+
+        city = city.annotate(
+            registration=Coalesce(
+                Subquery(registration_subquery, output_field=IntegerField()), 0
+            ),
+            re_registration=Coalesce(
+                Subquery(re_registration_subquery, output_field=IntegerField()), 0
+            ),
+            commissioning=Coalesce(
+                Subquery(commissioning_subquery, output_field=IntegerField()), 0
+            ),
+            region_choices=F("region__name"),
+        )
+
+        return city.annotate(
+            total=F("registration") + F("re_registration") + F("commissioning")
+        ).values(
+            "name",
+            "region_choices",
+            "registration",
+            "re_registration",
+            "commissioning",
+            "total",
         )
 
     def get_region_statistics(self, user):
@@ -1813,12 +1823,10 @@ class FacilityRegionCountReportPageController(BaseController):
                 Count(
                     "facilities_region",
                     filter=Q(
-                        facilities_region__facility_application_type=(
-                            Facility.FacilityApplicationType.FACILITY
-                        )
-                    ),
-                ),
-                0,
+                        facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    )
+                )
+                , 0
             )
         ).values("name", "region_choices", "facility_count")
 
@@ -1837,12 +1845,10 @@ class FacilityRegionCountReportPageController(BaseController):
                 Count(
                     "facilities_city",
                     filter=Q(
-                        facilities_city__facility_application_type=(
-                            Facility.FacilityApplicationType.FACILITY
-                        )
-                    ),
-                ),
-                0,
+                        facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    )
+                )
+            , 0
             )
         ).values("name", "facility_count")
 
@@ -2014,10 +2020,10 @@ class FacilityViolationsCountReportPageController(BaseController):
         region_id = self.request.query_params.get("region")
         city_id = self.request.query_params.get("city")
 
-        if region_id:
-            return self.get_region_facility(user, region_id)
         if city_id:
             return self.get_city_facilty(user, city_id)
+        if region_id:
+            return self.get_region_facility(user, region_id)
         return self.get_all_facility(user)
 
     def _execute(self, *args, **kwargs):

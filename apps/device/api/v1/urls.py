@@ -60,4 +60,15 @@ urlpatterns = [
         views.BodyCameraSyncAPIView.as_view(),
         name="body-camera-sync",
     ),
+    path("camera-vpn/", views.CameraVPNListAPIView.as_view(), name="camera-vpn-list"),
+    path(
+        "camera-vpn/create",
+        views.CameraVPNCreateAPIVIew.as_view(),
+        name="camera-vpn-create",
+    ),
+    path(
+        "camera-vpn/update/<int:id>/",
+        views.CameraVPNUpdateAPIView.as_view(),
+        name="camera-vpn-update",
+    ),
 ]
