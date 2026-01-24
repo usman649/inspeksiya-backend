@@ -117,6 +117,7 @@ class CameraVPNCreateSerializer(serializers.ModelSerializer):
 
 
 class CameraVPNSerializer(serializers.Serializer):
+    id = serializers.IntegerField()
     private_key = serializers.CharField()
     address = serializers.CharField()
     public_key = serializers.CharField()
