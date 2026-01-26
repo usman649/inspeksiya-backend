@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.device.models import Camera, Image, CameraVPN
+from apps.device.models import Camera, Image, CameraVPN,CameraVPNPeer
 from apps.authentication.models import User
 from apps.object.models import Facility, Region
 from django.conf import settings
@@ -132,3 +132,38 @@ class CameraVPNUpdateSerializer(serializers.ModelSerializer):
     class Meta:
         model = CameraVPN
         fields = ("id", "urls")
+
+
+
+class CameraVPNPeerSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CameraVPNPeer
+        fields = (
+            "id",
+            "publik_key",
+            "allowed_ip",
+            "endpoint",
+            "persistent_keep_alive",
+        )
+
+class CameraVPNDetailSerializer(serializers.ModelSerializer):
+    user = CameraVPNUserShortSerializer()
+    facility = CameraVPNFacilityShortSerializer()
+    camera_vpn_peer = CameraVPNPeerSerializer()
+
+
+    class Meta:
+        model = CameraVPN
+        fields = (
+            "id",
+            "name",
+            "user",
+            "facility",
+            "is_active",
+            "camera_vpn_type",
+            "address",
+            "urls",
+            "private_key",
+            "camera_vpn_peer",
+        )
+

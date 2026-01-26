@@ -19,6 +19,7 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNCreateSerializer,
     CameraVPNSerializer,
     CameraVPNUpdateSerializer,
+    CameraVPNDetailSerializer
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNPeer
 from apps.device.api.v1.filters.device_filter import CameraFilter
@@ -234,8 +235,10 @@ class CameraVPNCreateController(BaseController):
         )
 
 
-class CameraVPNUpdateController(BaseCRUDController):
+class CameraVPNUpdateDetailController(BaseCRUDController):
     serializer_class = CameraVPNUpdateSerializer
+    response_serializer_class =  CameraVPNDetailSerializer
+
 
     def __init__(self, request: Request, camera_vpn_obj: Camera):
         super().__init__(request)
@@ -251,3 +254,10 @@ class CameraVPNUpdateController(BaseCRUDController):
         return self.get_response_object(
             camera_vpn_obj, context={"request": self.request}
         )
+
+    def get(self, *args, **kwargs):
+        return self.get_response_object(
+            self.camera_vpn_obj, context={"request": self.request}
+        )
+
+
