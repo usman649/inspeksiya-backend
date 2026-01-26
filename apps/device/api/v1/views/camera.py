@@ -7,7 +7,7 @@ from apps.device.api.v1.controllers.camera import (
     CameraUpdateDetailDeleteController,
     CameraVPNListController,
     CameraVPNCreateController,
-    CameraVPNUpdateController,
+    CameraVPNUpdateDetailController,
 )
 from apps.device.models import Camera, CameraVPN
 from drf_yasg import openapi
@@ -114,17 +114,28 @@ class CameraVPNCreateAPIVIew(APIView):
         return CameraVPNCreateController(request=request).execute()
 
 
-class CameraVPNUpdateAPIView(APIViewObject):
+class CameraVPNUpdateDetailAPIView(APIViewObject):
     permission_classes = [IsOperatorPermission]
     model = CameraVPN
     lookup_field = "id"
 
     @auto_schema(
-        controller_map={200: CameraVPNUpdateController},
+        controller_map={200: CameraVPNUpdateDetailController},
         tags=["CameraVPN"],
         operation_description="Camera VPN update",
     )
     def patch(self, request, *args, **kwargs):
-        return CameraVPNUpdateController(
+        return CameraVPNUpdateDetailController(
+            request=request, camera_vpn_obj=self.get_object()
+        ).execute()
+
+    @auto_schema(
+        controller_map={200: CameraVPNUpdateDetailController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN detail",
+    )
+
+    def get(self, request,*args, **kwargs):
+        return CameraVPNUpdateDetailController(
             request=request, camera_vpn_obj=self.get_object()
         ).execute()
