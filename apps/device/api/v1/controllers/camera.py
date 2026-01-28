@@ -213,7 +213,6 @@ class CameraVPNCreateController(BaseController):
             except IntegrityError:
                 continue
         else:
-            camera_vpn.delete()
             raise VPNServiceCouldNotGenerateException(
                 "Could not generate a unique IP address after several attempts"
             )
@@ -229,6 +228,7 @@ class CameraVPNCreateController(BaseController):
 
         private_key = vpn_response.json().get("private_key")
         if not private_key:
+            camera_vpn.delete()
             raise VPNServicePrivateKeyNotFoundException(
                 "Private key not returned from VPN service"
             )
