@@ -223,10 +223,12 @@ class CameraVPNCreateController(BaseController):
         )
 
         if vpn_response.status_code != 200:
+            camera_vpn.delete()
             raise VPNServiceUnavailableException("VPN service unavailable")
 
         private_key = vpn_response.json().get("private_key")
         if not private_key:
+            camera_vpn.delete()
             raise VPNServicePrivateKeyNotFoundException(
                 "Private key not returned from VPN service"
             )
