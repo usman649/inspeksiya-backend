@@ -24,6 +24,7 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNPeer
 from apps.device.api.v1.filters.device_filter import CameraFilter
+from apps.device.api.v1.filters.camera import CameraVPNFilter
 import requests
 import os
 from apps.object.models import Facility
@@ -139,7 +140,9 @@ class CameraVPNListController(BaseController):
         )
 
     def _execute(self, *args, **kwargs) -> Response:
-        cameras_vpn = self.get_queryset()
+        cameras_vpn = CameraVPNFilter(
+            self.request.query_params, queryset=self.get_queryset()
+        ).qs
         return self.get_paginated_response(
             cameras_vpn, context={"request": self.request}
         )
