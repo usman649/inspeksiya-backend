@@ -302,3 +302,12 @@ class VPNServicePrivateKeyNotFoundException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class VPNServiceCouldNotGenerateException(BaseAPIException):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    default_message = _("Could not generate a unique IP address after several attempts")
+    default_message_key = "could_not_generate"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
