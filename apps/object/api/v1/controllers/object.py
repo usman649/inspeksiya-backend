@@ -66,7 +66,7 @@ from apps.object.models import (
 )
 from apps.violation.models import Violation
 from rest_framework.response import Response
-from django.db.models import Count, Sum, F, Q, Subquery, IntegerField, OuterRef
+from django.db.models import Count, Sum, F, Q, Subquery, IntegerField, OuterRef, Func
 from django.db.models.functions import Coalesce
 from apps.core.exceptions import (
     ConclutionEndedAtTimeException,
@@ -226,6 +226,19 @@ class ObjectsQuantityController(BaseController):
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
+                    )
+                    + Coalesce(
+                        Sum(
+                            Func(
+                                F("facilities_region__cameras_vpn_facility__urls"),
+                                function="jsonb_array_length",
+                                output_field=IntegerField(),
+                            ),
+                            filter=Q(
+                                facilities_region__cameras_vpn_facility__is_active=True
+                            ),
+                        ),
+                        0,
                     ),
                 )
                 .values(
@@ -237,7 +250,13 @@ class ObjectsQuantityController(BaseController):
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
-                Facility.objects.filter(cameras__isnull=False, cameras__is_active=True)
+                Facility.objects.filter(
+                    Q(cameras__isnull=False, cameras__is_active=True)
+                    | Q(
+                        cameras_vpn_facility__isnull=False,
+                        cameras_vpn_facility__is_active=True,
+                    )
+                )
                 .filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
                 )
@@ -260,6 +279,19 @@ class ObjectsQuantityController(BaseController):
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
+                    )
+                    + Coalesce(
+                        Sum(
+                            Func(
+                                F("facilities_region__cameras_vpn_facility__urls"),
+                                function="jsonb_array_length",
+                                output_field=IntegerField(),
+                            ),
+                            filter=Q(
+                                facilities_region__cameras_vpn_facility__is_active=True
+                            ),
+                        ),
+                        0,
                     ),
                 )
                 .values(
@@ -271,8 +303,13 @@ class ObjectsQuantityController(BaseController):
                 .prefetch_related("facilities_region")
             )
             facility_camera = (
-                Facility.objects.filter(
-                    region=user.region, cameras__isnull=False, cameras__is_active=True
+                Facility.objects.filter(region=user.region)
+                .filter(
+                    Q(cameras__isnull=False, cameras__is_active=True)
+                    | Q(
+                        cameras_vpn_facility__isnull=False,
+                        cameras_vpn_facility__is_active=True,
+                    )
                 )
                 .filter(
                     facility_application_type=Facility.FacilityApplicationType.FACILITY
@@ -282,7 +319,8 @@ class ObjectsQuantityController(BaseController):
             )
         regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(
-            total=Sum("facility_quantity"), total_camera=Sum("facility_camera_quantity")
+            total=Sum("facility_quantity"),
+            total_camera=Sum("facility_camera_quantity"),
         )
         facility_with_camera = facility_camera
         return self.get_response_object(
@@ -1823,10 +1861,12 @@ class FacilityRegionCountReportPageController(BaseController):
                 Count(
                     "facilities_region",
                     filter=Q(
-                        facilities_region__facility_application_type=Facility.FacilityApplicationType.FACILITY
-                    )
-                )
-                , 0
+                        facilities_region__facility_application_type=(
+                            Facility.FacilityApplicationType.FACILITY
+                        )
+                    ),
+                ),
+                0,
             )
         ).values("name", "region_choices", "facility_count")
 
@@ -1845,10 +1885,12 @@ class FacilityRegionCountReportPageController(BaseController):
                 Count(
                     "facilities_city",
                     filter=Q(
-                        facilities_city__facility_application_type=Facility.FacilityApplicationType.FACILITY
-                    )
-                )
-            , 0
+                        facilities_city__facility_application_type=(
+                            Facility.FacilityApplicationType.FACILITY
+                        )
+                    ),
+                ),
+                0,
             )
         ).values("name", "facility_count")
 

@@ -97,6 +97,44 @@ class CameraVPNListAPIView(APIView):
         controller_map={200: CameraVPNListController},
         tags=["CameraVPN"],
         operation_description="Camera VPN list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="search",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by " "name or address",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="user",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by user ID",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by facility",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by city",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="camera_vpn_type",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by camera_vpn_type",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
     )
     def get(self, request, *args, **kwargs):
         return CameraVPNListController(request=request).execute()
@@ -134,8 +172,7 @@ class CameraVPNUpdateDetailAPIView(APIViewObject):
         tags=["CameraVPN"],
         operation_description="Camera VPN detail",
     )
-
-    def get(self, request,*args, **kwargs):
+    def get(self, request, *args, **kwargs):
         return CameraVPNUpdateDetailController(
             request=request, camera_vpn_obj=self.get_object()
         ).execute()
