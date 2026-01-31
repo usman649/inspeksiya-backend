@@ -18,6 +18,9 @@ class FacilityMapController(BaseController):
 
     def get_queryset(self):
         user = self.request.user
+        vpn_camera_filter = Q(cameras_vpn_facility__is_active=True) & ~Q(
+            cameras_vpn_facility__urls=[]
+        )
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -29,9 +32,7 @@ class FacilityMapController(BaseController):
                 ).annotate(
                     camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
                     camera_vpn_count=Count(
-                        "cameras_vpn_facility",
-                        filter=Q(cameras_vpn_facility__is_active=True),
-                        distinct=True,
+                        "cameras_vpn_facility", filter=vpn_camera_filter, distinct=True
                     ),
                     has_camera=Case(
                         When(
@@ -56,9 +57,7 @@ class FacilityMapController(BaseController):
             .annotate(
                 camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
                 camera_vpn_count=Count(
-                    "cameras_vpn_facility",
-                    filter=Q(cameras_vpn_facility__is_active=True),
-                    distinct=True,
+                    "cameras_vpn_facility", filter=vpn_camera_filter, distinct=True
                 ),
                 has_camera=Case(
                     When(
