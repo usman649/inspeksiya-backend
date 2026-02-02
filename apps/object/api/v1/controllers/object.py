@@ -8,7 +8,6 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
-from apps.device.models import Camera, CameraVPN
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
@@ -76,7 +75,6 @@ from django.db.models import (
     IntegerField,
     OuterRef,
     Func,
-    Exists,
 )
 from django.db.models.functions import Coalesce
 from apps.core.exceptions import (
@@ -223,39 +221,6 @@ class ObjectsQuantityController(BaseController):
     def _execute(self, *args, **kwargs):
         user = self.request.user
 
-        camera_channel_subquery = (
-            Camera.objects.filter(
-                facility__region=OuterRef("pk"),
-                is_active=True,
-            )
-            .values("facility__region")
-            .annotate(total=Sum("channel"))
-            .values("total")[:1]
-        )
-
-        vpn_urls_subquery = (
-            CameraVPN.objects.filter(
-                facility__region=OuterRef("pk"),
-                is_active=True,
-            )
-            .values("facility__region")
-            .annotate(
-                total=Sum(
-                    Func(
-                        F("urls"),
-                        function="jsonb_array_length",
-                        output_field=IntegerField(),
-                    )
-                )
-            )
-            .values("total")[:1]
-        )
-
-        vpn_camera_exists = CameraVPN.objects.filter(
-            facility=OuterRef("pk"),
-            is_active=True,
-        ).exclude(urls=[])
-
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -268,8 +233,28 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    camera_channel_sum=Coalesce(Subquery(camera_channel_subquery), 0),
-                    vpn_urls_sum=Coalesce(Subquery(vpn_urls_subquery), 0),
+                    camera_channel_sum=Coalesce(
+                        Sum(
+                            "facilities_region__cameras__channel",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                        ),
+                        0,
+                    ),
+                    vpn_urls_sum=Coalesce(
+                        Sum(
+                            Func(
+                                F("facilities_region__cameras_vpn_facility__urls"),
+                                function="jsonb_array_length",
+                                output_field=IntegerField(),
+                                filter=Q(
+                                    facilities_region__cameras_vpn_facility__is_active=(
+                                        True
+                                    )
+                                ),
+                            )
+                        ),
+                        0,
+                    ),
                 )
                 .annotate(
                     facility_camera_quantity=F("camera_channel_sum") + F("vpn_urls_sum")
@@ -288,7 +273,10 @@ class ObjectsQuantityController(BaseController):
                 )
                 .filter(
                     Q(cameras__isnull=False, cameras__is_active=True)
-                    | Q(Exists(vpn_camera_exists))
+                    | (
+                        Q(cameras_vpn_facility__is_active=True)
+                        & ~Q(cameras_vpn_facility__urls=[])
+                    )
                 )
                 .distinct()
                 .count()
@@ -304,8 +292,28 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    camera_channel_sum=Coalesce(Subquery(camera_channel_subquery), 0),
-                    vpn_urls_sum=Coalesce(Subquery(vpn_urls_subquery), 0),
+                    camera_channel_sum=Coalesce(
+                        Sum(
+                            "facilities_region__cameras__channel",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                        ),
+                        0,
+                    ),
+                    vpn_urls_sum=Coalesce(
+                        Sum(
+                            Func(
+                                F("facilities_region__cameras_vpn_facility__urls"),
+                                function="jsonb_array_length",
+                                output_field=IntegerField(),
+                                filter=Q(
+                                    facilities_region__cameras_vpn_facility__is_active=(
+                                        True
+                                    )
+                                ),
+                            )
+                        ),
+                        0,
+                    ),
                 )
                 .annotate(
                     facility_camera_quantity=F("camera_channel_sum") + F("vpn_urls_sum")
@@ -325,7 +333,10 @@ class ObjectsQuantityController(BaseController):
                 )
                 .filter(
                     Q(cameras__isnull=False, cameras__is_active=True)
-                    | Q(Exists(vpn_camera_exists))
+                    | (
+                        Q(cameras_vpn_facility__is_active=True)
+                        & ~Q(cameras_vpn_facility__urls=[])
+                    )
                 )
                 .distinct()
                 .count()
