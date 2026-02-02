@@ -8,7 +8,6 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
-from apps.device.models import CameraVPN
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
@@ -76,7 +75,6 @@ from django.db.models import (
     IntegerField,
     OuterRef,
     Func,
-    Exists,
 )
 from django.db.models.functions import Coalesce
 from apps.core.exceptions import (
@@ -223,11 +221,6 @@ class ObjectsQuantityController(BaseController):
     def _execute(self, *args, **kwargs):
         user = self.request.user
 
-        vpn_camera_exists = CameraVPN.objects.filter(
-            facility=OuterRef("pk"),
-            is_active=True,
-        ).exclude(urls=[])
-
         if user.role in [
             User.UserRoles.REPUBLIC_OPERATOR,
             User.UserRoles.SUPERADMIN,
@@ -280,7 +273,10 @@ class ObjectsQuantityController(BaseController):
                 )
                 .filter(
                     Q(cameras__isnull=False, cameras__is_active=True)
-                    | Q(Exists(vpn_camera_exists))
+                    | (
+                        Q(cameras_vpn_facility__is_active=True)
+                        & ~Q(cameras_vpn_facility__urls=[])
+                    )
                 )
                 .distinct()
                 .count()
@@ -337,7 +333,10 @@ class ObjectsQuantityController(BaseController):
                 )
                 .filter(
                     Q(cameras__isnull=False, cameras__is_active=True)
-                    | Q(Exists(vpn_camera_exists))
+                    | Q(
+                        cameras_vpn_facility__is_active=True,
+                        cameras_vpn_facility__urls__len__gt=0,
+                    )
                 )
                 .distinct()
                 .count()
