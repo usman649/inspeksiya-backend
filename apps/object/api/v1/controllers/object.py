@@ -333,9 +333,9 @@ class ObjectsQuantityController(BaseController):
                 )
                 .filter(
                     Q(cameras__isnull=False, cameras__is_active=True)
-                    | Q(
-                        cameras_vpn_facility__is_active=True,
-                        cameras_vpn_facility__urls__len__gt=0,
+                    | (
+                        Q(cameras_vpn_facility__is_active=True)
+                        & ~Q(cameras_vpn_facility__urls=[])
                     )
                 )
                 .distinct()
