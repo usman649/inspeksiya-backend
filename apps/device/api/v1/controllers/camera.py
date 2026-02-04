@@ -221,7 +221,7 @@ class CameraVPNCreateController(BaseController):
             )
 
         vpn_response = requests.post(
-            f"http://{os.environ.get('VPN_IP')}:8000/generate-key/",
+            f"http://{os.environ.get("VPN_IP")}:8000/generate-key/",
             json={"client_ip": camera_vpn.address},
         )
 
