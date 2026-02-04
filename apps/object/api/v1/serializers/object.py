@@ -740,3 +740,7 @@ class FacilityStatusSerializer(serializers.Serializer):
     violation = serializers.IntegerField(required=False)
     ai_violation = serializers.IntegerField(required=False)
     camera = serializers.IntegerField(required=False)
+
+
+class FacilityCameraVPNStreamSerializer(serializers.Serializer):
+    streams = serializers.ListField()
