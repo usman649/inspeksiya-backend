@@ -48,6 +48,7 @@ from apps.object.api.v1.serializers.object import (
     ConclutionReportPageSerializer,
     FacilityCustomCreateUpdateSerializer,
     ApplicationStatusSerializer,
+    FacilityCameraVPNStreamSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -70,6 +71,7 @@ from django.db.models import Count, Sum, F, Q, Subquery, IntegerField, OuterRef,
 from django.db.models.functions import Coalesce
 from apps.core.exceptions import (
     ConclutionEndedAtTimeException,
+    VPNServiceUnavailableException,
     ValidationError,
 )
 from datetime import datetime
@@ -81,6 +83,9 @@ import requests
 import logging
 from apps.core.utils import save_log, make_payload_values_for_update
 from apps.core.models import Log
+import os
+from itertools import chain
+
 
 logger = logging.getLogger(__name__)
 
@@ -2127,3 +2132,26 @@ class FacilityViolationsCountReportPageExcelController(
         response["Content-Disposition"] = f'attachment; filename="{filename}"'
 
         return response
+
+
+class FacilityCameraVPNStreamController(BaseCRUDController):
+    response_serializer_class = FacilityCameraVPNStreamSerializer
+
+    def __init__(self, request: Request, facility_obj: Facility):
+        super().__init__(request)
+        self.facility_obj = facility_obj
+
+    def _execute(self, *args, **kwargs):
+        urls = [camera.urls for camera in self.facility_obj.cameras_vpn_facility.all()]
+        urls = list(chain.from_iterable(urls))
+        vpn_response = requests.post(
+            f"http://{os.environ.get("VPN_IP")}:8000/streams",
+            json=urls,
+        )
+
+        if vpn_response.status_code != 200:
+            raise VPNServiceUnavailableException("VPN service unavailable")
+
+        streams = vpn_response.json()
+
+        return self.get_response_object(streams, context={"request": self.request})
