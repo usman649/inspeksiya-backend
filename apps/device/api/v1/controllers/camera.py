@@ -197,7 +197,11 @@ class CameraVPNCreateController(BaseController):
             raise ObjectNotFoundException("Facility not found")
         camera_vpn = CameraVPN.objects.filter(facility=facility).first()
         if camera_vpn:
-            raise CameraVPNAlreadyExists("CameraVPN already exists", errors={"id": camera_vpn.id})
+            raise CameraVPNAlreadyExists("CameraVPN already exists", 
+                                         errors={
+                                             "id": camera_vpn.id, 
+                                             "facility": facility.name or facility.object_name
+                                             })
         region_id = facility.region_id
 
         peer = self.get_or_create_peer()
