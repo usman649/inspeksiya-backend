@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
 from apps.core.exceptions import (
+    CameraVPNAlreadyExists,
     ObjectNotFoundException,
     VPNServicePrivateKeyNotFoundException,
     VPNServiceUnavailableException,
@@ -194,6 +195,13 @@ class CameraVPNCreateController(BaseController):
         facility = Facility.objects.filter(id=request.data.get("facility")).first()
         if not facility:
             raise ObjectNotFoundException("Facility not found")
+        camera_vpn = CameraVPN.objects.filter(facility=facility).first()
+        if camera_vpn:
+            raise CameraVPNAlreadyExists("CameraVPN already exists", 
+                                         errors={
+                                             "id": camera_vpn.id, 
+                                             "facility": facility.name or facility.object_name
+                                             })
         region_id = facility.region_id
 
         peer = self.get_or_create_peer()
@@ -238,6 +246,20 @@ class CameraVPNCreateController(BaseController):
 
         camera_vpn.private_key = private_key
         camera_vpn.save(update_fields=["private_key"])
+        save_log(
+            log_type=Log.LogType.FACILITY_CAMERA,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            payload={
+                "data": {
+                    "id": camera_vpn.id,
+                    "user": camera_vpn.user.id,
+                    "facility": camera_vpn.facility.id,
+                    "camera_vpn_type": camera_vpn.camera_vpn_type
+                }
+            },
+            user=self.request.user.id
+        )
 
         response = {
             "id": camera_vpn.id,
@@ -265,12 +287,22 @@ class CameraVPNUpdateDetailController(BaseCRUDController):
         self.camera_vpn_obj = camera_vpn_obj
 
     def patch(self, *args, **kwargs):
+        old = self.serializer_class(self.camera_vpn_obj).data
         serializer = self.serializer_class(
             data=self.request.data, instance=self.camera_vpn_obj, partial=True
         )
         serializer.is_valid(raise_exception=True)
         camera_vpn_obj = serializer.save()
-
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.FACILITY_CAMERA,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            payload={
+                "values": make_payload_values_for_update(old, new)
+            },
+            user=self.request.user.id
+        )
         return self.get_response_object(
             camera_vpn_obj, context={"request": self.request}
         )

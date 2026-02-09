@@ -66,7 +66,7 @@ class CameraStatisticsController(BaseController):
                 .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
-            cameras_vpn = CameraVPN.objects.filter(facility__region=user.region)
+            cameras_vpn = CameraVPN.objects.filter(is_active=True, facility__region=user.region)
 
         vpn_stats = {
             "ip": 0,
