@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
 from apps.core.exceptions import (
+    CameraVPNAlreadyExists,
     ObjectNotFoundException,
     VPNServicePrivateKeyNotFoundException,
     VPNServiceUnavailableException,
@@ -194,6 +195,9 @@ class CameraVPNCreateController(BaseController):
         facility = Facility.objects.filter(id=request.data.get("facility")).first()
         if not facility:
             raise ObjectNotFoundException("Facility not found")
+        camera_vpn = CameraVPN.objects.filter(facility=facility).first()
+        if camera_vpn:
+            raise CameraVPNAlreadyExists("CameraVPN already exists", errors={"id": camera_vpn.id})
         region_id = facility.region_id
 
         peer = self.get_or_create_peer()
