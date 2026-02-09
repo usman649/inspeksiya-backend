@@ -259,7 +259,7 @@ class CameraVPNCreateController(BaseController):
                     "camera_vpn_type": camera_vpn.camera_vpn_type
                 }
             },
-            user=self.request.user
+            user=self.request.user.id
         )
 
         response = {
