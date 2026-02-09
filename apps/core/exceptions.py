@@ -311,3 +311,12 @@ class VPNServiceCouldNotGenerateException(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class CameraVPNAlreadyExists(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("CameraVPN already exists")
+    default_message_key = "cameravpn_already_exists"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
