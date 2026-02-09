@@ -246,7 +246,6 @@ class CameraVPNCreateController(BaseController):
 
         camera_vpn.private_key = private_key
         camera_vpn.save(update_fields=["private_key"])
-
         save_log(
             log_type=Log.LogType.FACILITY_CAMERA,
             method=Log.Method.POST,
@@ -254,8 +253,8 @@ class CameraVPNCreateController(BaseController):
             payload={
                 "data": {
                     "id": camera_vpn.id,
-                    "user": camera_vpn.user,
-                    "facility": camera_vpn.facility,
+                    "user": camera_vpn.user.id,
+                    "facility": camera_vpn.facility.id,
                     "camera_vpn_type": camera_vpn.camera_vpn_type
                 }
             },
