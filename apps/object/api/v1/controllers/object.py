@@ -8,6 +8,7 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
+from apps.device.models import CameraVPN
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
@@ -216,6 +217,22 @@ class ObjectsQuantityController(BaseController):
 
     def _execute(self, *args, **kwargs):
         user = self.request.user
+        vpn_subquery = (
+            CameraVPN.objects.filter(
+                facility__region=OuterRef("pk"),
+                is_active=True,
+            )
+            .annotate(
+                cnt=Func(
+                    F("urls"),
+                    function="jsonb_array_length",
+                    output_field=IntegerField(),
+                )
+            )
+            .values("facility__region")
+            .annotate(total=Sum("cnt"))
+            .values("total")[:1]
+        )
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
                 Region.objects.filter(
@@ -225,26 +242,20 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    facility_camera_quantity=Coalesce(
+                    camera_quantity=Coalesce(
                         Sum(
                             "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
-                    )
-                    + Coalesce(
-                        Sum(
-                            Func(
-                                F("facilities_region__cameras_vpn_facility__urls"),
-                                function="jsonb_array_length",
-                                output_field=IntegerField(),
-                            ),
-                            filter=Q(
-                                facilities_region__cameras_vpn_facility__is_active=True
-                            ),
-                        ),
+                    ),
+                    vpn_camera_quantity=Coalesce(
+                        Subquery(vpn_subquery, output_field=IntegerField()),
                         0,
                     ),
+                )
+                .annotate(
+                    facility_camera_quantity=F("camera_quantity") + F("vpn_camera_quantity")
                 )
                 .values(
                     "name",
@@ -278,26 +289,20 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    facility_camera_quantity=Coalesce(
+                    camera_quantity=Coalesce(
                         Sum(
                             "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
-                    )
-                    + Coalesce(
-                        Sum(
-                            Func(
-                                F("facilities_region__cameras_vpn_facility__urls"),
-                                function="jsonb_array_length",
-                                output_field=IntegerField(),
-                            ),
-                            filter=Q(
-                                facilities_region__cameras_vpn_facility__is_active=True
-                            ),
-                        ),
+                    ),
+                    vpn_camera_quantity=Coalesce(
+                        Subquery(vpn_subquery, output_field=IntegerField()),
                         0,
                     ),
+                )
+                .annotate(
+                    facility_camera_quantity=F("camera_quantity") + F("vpn_camera_quantity")
                 )
                 .values(
                     "name",

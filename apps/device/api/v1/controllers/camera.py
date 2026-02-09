@@ -247,6 +247,17 @@ class CameraVPNCreateController(BaseController):
         camera_vpn.private_key = private_key
         camera_vpn.save(update_fields=["private_key"])
 
+        new = self.serializer_class(camera_vpn, context={"request": request}).data
+        save_log(
+            log_type=Log.LogType.FACILITY_CAMERA,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            payload={
+                "data": new
+            },
+            user=self.request.user
+        )
+
         response = {
             "id": camera_vpn.id,
             "private_key": private_key,
@@ -273,12 +284,22 @@ class CameraVPNUpdateDetailController(BaseCRUDController):
         self.camera_vpn_obj = camera_vpn_obj
 
     def patch(self, *args, **kwargs):
+        old = self.serializer_class(self.camera_vpn_obj).data
         serializer = self.serializer_class(
             data=self.request.data, instance=self.camera_vpn_obj, partial=True
         )
         serializer.is_valid(raise_exception=True)
         camera_vpn_obj = serializer.save()
-
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.FACILITY_CAMERA,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            payload={
+                "values": make_payload_values_for_update(old, new)
+            },
+            user=self.request.user.id
+        )
         return self.get_response_object(
             camera_vpn_obj, context={"request": self.request}
         )
