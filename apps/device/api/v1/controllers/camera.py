@@ -247,13 +247,17 @@ class CameraVPNCreateController(BaseController):
         camera_vpn.private_key = private_key
         camera_vpn.save(update_fields=["private_key"])
 
-        new = self.serializer_class(camera_vpn, context={"request": request}).data
         save_log(
             log_type=Log.LogType.FACILITY_CAMERA,
             method=Log.Method.POST,
             action=Log.Action.ADD,
             payload={
-                "data": new
+                "data": {
+                    "id": camera_vpn.id,
+                    "user": camera_vpn.user,
+                    "facility": camera_vpn.facility,
+                    "camera_vpn_type": camera_vpn.camera_vpn_type
+                }
             },
             user=self.request.user
         )
