@@ -279,7 +279,6 @@ class CameraVPNCreateController(BaseController):
 
 
 class CameraVPNUpdateDetailController(BaseCRUDController):
-    serializer_class = CameraVPNUpdateSerializer
     response_serializer_class = CameraVPNDetailSerializer
 
     def __init__(self, request: Request, camera_vpn_obj: CameraVPN):

@@ -155,7 +155,7 @@ class CameraVPNDetailSerializer(serializers.ModelSerializer):
     user = CameraVPNUserShortSerializer()
     facility = CameraVPNFacilityShortSerializer()
     camera_vpn_peer = CameraVPNPeerSerializer()
-    camera_vpn_urls = CameraVPNUrlListSerializer()
+    camera_vpn_urls = CameraVPNUrlListSerializer(many=True)
 
 
     class Meta:
