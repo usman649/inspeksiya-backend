@@ -23,6 +23,8 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNUpdateSerializer,
     CameraVPNDetailSerializer,
     CameraVPNUrlListSerializer,
+    CameraVPNStatisticsSerializer,
+    CameraAndCameraVPNStatisticsSerializer
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
@@ -31,6 +33,9 @@ import requests
 import os
 from apps.object.models import Facility
 from django.db import transaction, IntegrityError
+from django.db.models import Count, Sum
+from django.db.models.functions import Coalesce
+
 
 
 class CameraCreateListController(BaseCRUDController):
@@ -324,3 +329,68 @@ class CameraVPNUrlUpdateController(BaseCRUDController):
         return self.get_response_object(
             camera_vpn_url_obj, context={"request": self.request}
         )
+
+
+class CameraVPNStatisticsController(BaseController):
+    response_serializer_class = CameraVPNStatisticsSerializer
+
+    def get_queryset(self):
+        user = self.request.user
+
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            cameras = CameraVPN.objects.filter(is_active=True)
+        else:
+            cameras = CameraVPN.objects.filter(
+                facility__region=user.region,
+                is_active=True,
+            )
+
+        return list(
+            CameraVPNUrl.objects
+            .filter(camera_vpn__in=cameras)
+            .values("camera_vpn_type")
+            .annotate(count=Count("id"))
+        )
+
+    def _execute(self, *args, **kwargs):
+        queryset = self.get_queryset()
+        total = sum(item['count'] for item in queryset)
+
+        return self.get_response_object(
+            obj={
+                "camera_vpn_total": total,
+                "data": queryset
+            },
+            context={"request": self.request}
+        )
+    
+
+class CameraAndCameraVPNStatisticsController(BaseController):
+    response_serializer_class = CameraAndCameraVPNStatisticsSerializer
+
+    def _execute(self, *args, **kwargs):
+        user = self.request.user
+        if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            camera_qs = Camera.objects.filter(is_active=True)
+            vpn_qs = CameraVPN.objects.filter(is_active=True)
+        else:
+            camera_qs = Camera.objects.filter(
+                is_active=True,
+                facility__region=user.region
+            )
+            vpn_qs = CameraVPN.objects.filter(
+                is_active=True,
+                facility__region=user.region
+            )
+
+        total_camera_channels = camera_qs.aggregate(
+            total_channels=Coalesce(Sum('channel'), 0)
+        )['total_channels']
+
+        total_vpn_urls = CameraVPNUrl.objects.filter(
+            camera_vpn__in=vpn_qs
+        ).count()
+
+        total = total_camera_channels + total_vpn_urls
+
+        return self.get_response_object(obj={"total": total}, context={"request": self.request})

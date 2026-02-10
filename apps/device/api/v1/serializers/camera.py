@@ -172,3 +172,14 @@ class CameraVPNDetailSerializer(serializers.ModelSerializer):
             "camera_vpn_urls",
         )
 
+
+class CameraVPNStatisticsAdditionalSerializer(serializers.Serializer):
+    camera_vpn_type = serializers.CharField()
+    count = serializers.IntegerField()
+
+class CameraVPNStatisticsSerializer(serializers.Serializer):
+    camera_vpn_total = serializers.IntegerField()
+    data = CameraVPNStatisticsAdditionalSerializer(many=True)
+
+class CameraAndCameraVPNStatisticsSerializer(serializers.Serializer):
+    total = serializers.IntegerField()

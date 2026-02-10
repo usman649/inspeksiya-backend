@@ -217,22 +217,6 @@ class ObjectsQuantityController(BaseController):
 
     def _execute(self, *args, **kwargs):
         user = self.request.user
-        vpn_subquery = (
-            CameraVPN.objects.filter(
-                facility__region=OuterRef("pk"),
-                is_active=True,
-            )
-            .annotate(
-                cnt=Func(
-                    F("urls"),
-                    function="jsonb_array_length",
-                    output_field=IntegerField(),
-                )
-            )
-            .values("facility__region")
-            .annotate(total=Sum("cnt"))
-            .values("total")[:1]
-        )
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
                 Region.objects.filter(
@@ -242,20 +226,25 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    camera_quantity=Coalesce(
+                    facility_camera_quantity=Coalesce(
                         Sum(
                             "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
-                    ),
-                    vpn_camera_quantity=Coalesce(
-                        Subquery(vpn_subquery, output_field=IntegerField()),
+                    )
+                    +
+                    Coalesce(
+                        Count(
+                            "facilities_region__cameras_vpn_facility__camera_vpn_urls",
+                            filter=Q(
+                                facilities_region__cameras_vpn_facility__is_active=True
+                            ),
+                            distinct=True,
+                        ),
                         0,
-                    ),
-                )
-                .annotate(
-                    facility_camera_quantity=F("camera_quantity") + F("vpn_camera_quantity")
+                        output_field=IntegerField(),
+                    )
                 )
                 .values(
                     "name",
@@ -267,10 +256,10 @@ class ObjectsQuantityController(BaseController):
             )
             facility_camera = (
                 Facility.objects.filter(
-                    Q(cameras__isnull=False, cameras__is_active=True)
+                    Q(cameras__is_active=True)
                     | Q(
-                        cameras_vpn_facility__isnull=False,
                         cameras_vpn_facility__is_active=True,
+                        cameras_vpn_facility__camera_vpn_urls__isnull=False,
                     )
                 )
                 .filter(
@@ -289,20 +278,25 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    camera_quantity=Coalesce(
+                    facility_camera_quantity=Coalesce(
                         Sum(
                             "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
-                    ),
-                    vpn_camera_quantity=Coalesce(
-                        Subquery(vpn_subquery, output_field=IntegerField()),
+                    )
+                    +
+                    Coalesce(
+                        Count(
+                            "facilities_region__cameras_vpn_facility__camera_vpn_urls",
+                            filter=Q(
+                                facilities_region__cameras_vpn_facility__is_active=True
+                            ),
+                            distinct=True,
+                        ),
                         0,
-                    ),
-                )
-                .annotate(
-                    facility_camera_quantity=F("camera_quantity") + F("vpn_camera_quantity")
+                        output_field=IntegerField(),
+                    )
                 )
                 .values(
                     "name",
@@ -315,10 +309,10 @@ class ObjectsQuantityController(BaseController):
             facility_camera = (
                 Facility.objects.filter(region=user.region)
                 .filter(
-                    Q(cameras__isnull=False, cameras__is_active=True)
+                    Q(cameras__is_active=True)
                     | Q(
-                        cameras_vpn_facility__isnull=False,
                         cameras_vpn_facility__is_active=True,
+                        cameras_vpn_facility__camera_vpn_urls__isnull=False,
                     )
                 )
                 .filter(
