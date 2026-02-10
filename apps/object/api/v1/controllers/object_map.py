@@ -10,7 +10,7 @@ from apps.authentication.models import User
 from apps.object.api.v1.filters.object_filter import FacilityMapFilter
 from apps.device.api.v1.filters.device_filter import CameraMapFilter
 from apps.device.api.v1.filters.camera import CameraVPNMapFilter
-from django.db.models import Case, When, Count, Q
+from django.db.models import Case, When, Count, Q, Sum, IntegerField
 
 
 class FacilityMapController(BaseController):
@@ -28,20 +28,27 @@ class FacilityMapController(BaseController):
                     is_shaffof=True,
                 ).annotate(
                     camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
-                    camera_vpn_count=Count(
-                        "cameras_vpn_facility",
-                        filter=Q(cameras_vpn_facility__is_active=True),
+                    camera_vpn_url_count=Count(
+                        "cameras_vpn_facility__camera_vpn_urls",
+                        filter=Q(
+                            cameras_vpn_facility__is_active=True,
+                        ),
                         distinct=True,
                     ),
                     has_camera=Case(
                         When(
-                            Q(camera_count__gt=0) | Q(camera_vpn_count__gt=0),
+                            Q(camera_count__gt=0) | Q(camera_vpn_url_count__gt=0),
                             then=True,
                         ),
                         default=False,
                     ),
-                    facility_camera_count=Count(
-                        "id", filter=Q(cameras__is_active=True), distinct=True
+                    facility_camera_count=Case(
+                        When(
+                            Q(camera_count__gt=0) | Q(camera_vpn_url_count__gt=0),
+                            then=1,
+                        ),
+                        default=0,
+                        output_field=IntegerField(),
                     ),
                 ),
                 Camera.objects.filter(is_active=True),
@@ -55,20 +62,27 @@ class FacilityMapController(BaseController):
             .filter(region=user.region)
             .annotate(
                 camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
-                camera_vpn_count=Count(
-                    "cameras_vpn_facility",
-                    filter=Q(cameras_vpn_facility__is_active=True),
+                camera_vpn_url_count=Count(
+                    "cameras_vpn_facility__camera_vpn_urls",
+                    filter=Q(
+                        cameras_vpn_facility__is_active=True,
+                    ),
                     distinct=True,
                 ),
                 has_camera=Case(
                     When(
-                        Q(camera_count__gt=0) | Q(camera_vpn_count__gt=0),
+                        Q(camera_count__gt=0) | Q(camera_vpn_url_count__gt=0),
                         then=True,
                     ),
                     default=False,
                 ),
-                facility_camera_count=Count(
-                    "id", filter=Q(cameras__is_active=True), distinct=True
+                facility_camera_count=Case(
+                    When(
+                        Q(camera_count__gt=0) | Q(camera_vpn_url_count__gt=0),
+                        then=1,
+                    ),
+                    default=0,
+                    output_field=IntegerField(),
                 ),
             ),
             Camera.objects.filter(facility__region=user.region, is_active=True),
@@ -88,15 +102,14 @@ class FacilityMapController(BaseController):
         ).qs
 
         total_channels = sum(camera.channel or 0 for camera in filterset_camera)
-        vpn_facility_ids = set(
-            filterset_camera_vpn.values_list("facility_id", flat=True)
+        total_facilities = sum(
+            facility.facility_camera_count or 0 for facility in filterset_facility
         )
-        camera_facility_ids = set(
-            filterset_camera.values_list("facility_id", flat=True)
+        total_vpn_urls = (
+            filterset_camera_vpn
+            .annotate(url_count=Count("camera_vpn_urls"))
+            .aggregate(total=Sum("url_count"))["total"] or 0
         )
-        facilities_with_any_camera = camera_facility_ids | vpn_facility_ids
-        total_facilities_with_cameras = len(facilities_with_any_camera)
-        total_vpn_urls = sum(len(vpn.urls or []) for vpn in filterset_camera_vpn)
 
         return Response(
             data={
@@ -106,7 +119,7 @@ class FacilityMapController(BaseController):
                 "statistics": {
                     "total": len(filterset_facility),
                     "camera_quantity": total_channels + total_vpn_urls,
-                    "facility_camera_count": total_facilities_with_cameras,
+                    "facility_camera_count": total_facilities,
                 },
             }
         )
