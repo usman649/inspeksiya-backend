@@ -22,8 +22,9 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNSerializer,
     CameraVPNUpdateSerializer,
     CameraVPNDetailSerializer,
+    CameraVPNUrlListSerializer,
 )
-from apps.device.models import Camera, CameraVPN, CameraVPNPeer
+from apps.device.models import Camera, CameraVPN, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
 from apps.device.api.v1.filters.camera import CameraVPNFilter
 import requests
@@ -255,7 +256,6 @@ class CameraVPNCreateController(BaseController):
                     "id": camera_vpn.id,
                     "user": camera_vpn.user.id,
                     "facility": camera_vpn.facility.id,
-                    "camera_vpn_type": camera_vpn.camera_vpn_type
                 }
             },
             user=self.request.user.id
@@ -282,32 +282,46 @@ class CameraVPNUpdateDetailController(BaseCRUDController):
     serializer_class = CameraVPNUpdateSerializer
     response_serializer_class = CameraVPNDetailSerializer
 
-    def __init__(self, request: Request, camera_vpn_obj: Camera):
+    def __init__(self, request: Request, camera_vpn_obj: CameraVPN):
         super().__init__(request)
         self.camera_vpn_obj = camera_vpn_obj
-
-    def patch(self, *args, **kwargs):
-        old = self.serializer_class(self.camera_vpn_obj).data
-        serializer = self.serializer_class(
-            data=self.request.data, instance=self.camera_vpn_obj, partial=True
-        )
-        serializer.is_valid(raise_exception=True)
-        camera_vpn_obj = serializer.save()
-        new = serializer.data
-        save_log(
-            log_type=Log.LogType.FACILITY_CAMERA,
-            method=Log.Method.PATCH,
-            action=Log.Action.UPDATE,
-            payload={
-                "values": make_payload_values_for_update(old, new)
-            },
-            user=self.request.user.id
-        )
-        return self.get_response_object(
-            camera_vpn_obj, context={"request": self.request}
-        )
 
     def get(self, *args, **kwargs):
         return self.get_response_object(
             self.camera_vpn_obj, context={"request": self.request}
+        )
+
+
+class CameraVPNUrlCreateController(BaseController):
+    response_serializer_class = CameraVPNUrlListSerializer
+    serializer_class = CameraVPNUrlListSerializer
+
+    def _execute(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(data=self.request.data)
+        serializer.is_valid(raise_exception=True)
+        camera_vpn_url = serializer.save()
+
+        return self.get_response_object(
+            camera_vpn_url,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": self.request},
+        )
+
+
+class CameraVPNUrlUpdateController(BaseCRUDController):
+    response_serializer_class = CameraVPNUrlListSerializer
+    serializer_class = CameraVPNUrlListSerializer
+
+    def __init__(self, request: Request, camera_vpn_url_obj: CameraVPNUrl):
+        super().__init__(request)
+        self.camera_vpn_url_obj = camera_vpn_url_obj
+
+    def patch(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=self.request.data, instance=self.camera_vpn_url_obj, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        camera_vpn_url_obj = serializer.save()
+        return self.get_response_object(
+            camera_vpn_url_obj, context={"request": self.request}
         )

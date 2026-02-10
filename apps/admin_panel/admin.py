@@ -29,6 +29,7 @@ from apps.device.models import (
     TabletData,
     CameraVPN,
     CameraVPNPeer,
+    CameraVPNUrl
 )
 from apps.violation.models import Violation, OperatorViolation
 from apps.admin_panel.filter import FacilityTypeGroupFilter
@@ -244,11 +245,17 @@ class LogAdmin(admin.ModelAdmin):
 
 @admin.register(CameraVPN)
 class CameraVPNAdmin(admin.ModelAdmin):
-    list_display = ("id", "name", "facility", "camera_vpn_type")
-    list_filter = ("camera_vpn_type", "camera_vpn_peer")
+    list_display = ("id", "name", "facility")
+    list_filter = ("camera_vpn_peer", )
     search_fields = ("name",)
 
 
 @admin.register(CameraVPNPeer)
 class CameraVPNPeerAdmin(admin.ModelAdmin):
     list_display = ("id", "allowed_ip", "endpoint")
+
+
+@admin.register(CameraVPNUrl)
+class CameraVPNUrlAdmin(admin.ModelAdmin):
+    list_display = ("id", "camera_vpn_type", "url")
+    list_filter = ("camera_vpn_type", )

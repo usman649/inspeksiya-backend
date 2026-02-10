@@ -8,8 +8,10 @@ from apps.device.api.v1.controllers.camera import (
     CameraVPNListController,
     CameraVPNCreateController,
     CameraVPNUpdateDetailController,
+    CameraVPNUrlCreateController,
+    CameraVPNUrlUpdateController,
 )
-from apps.device.models import Camera, CameraVPN
+from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
 
 
@@ -160,19 +162,37 @@ class CameraVPNUpdateDetailAPIView(APIViewObject):
     @auto_schema(
         controller_map={200: CameraVPNUpdateDetailController},
         tags=["CameraVPN"],
-        operation_description="Camera VPN update",
-    )
-    def patch(self, request, *args, **kwargs):
-        return CameraVPNUpdateDetailController(
-            request=request, camera_vpn_obj=self.get_object()
-        ).execute()
-
-    @auto_schema(
-        controller_map={200: CameraVPNUpdateDetailController},
-        tags=["CameraVPN"],
         operation_description="Camera VPN detail",
     )
     def get(self, request, *args, **kwargs):
         return CameraVPNUpdateDetailController(
             request=request, camera_vpn_obj=self.get_object()
+        ).execute()
+    
+
+class CameraVPNUrlCreateAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlCreateController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url create",
+    )
+    def post(self, request, *args, **kwargs):
+        return CameraVPNUrlCreateController(request=request).execute()
+
+
+class CameraVPNUrlUpdateAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+    model = CameraVPNUrl
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlUpdateController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url update",
+    )
+    def patch(self, request, *args, **kwargs):
+        return CameraVPNUrlUpdateController(
+            request=request, camera_vpn_url_obj=self.get_object()
         ).execute()
