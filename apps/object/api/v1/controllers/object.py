@@ -8,7 +8,7 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
-from apps.device.models import CameraVPN
+from apps.device.models import CameraVPN, CameraVPNUrl
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
@@ -2141,8 +2141,12 @@ class FacilityCameraVPNStreamController(BaseCRUDController):
         self.facility_obj = facility_obj
 
     def _execute(self, *args, **kwargs):
-        urls = [camera.urls for camera in self.facility_obj.cameras_vpn_facility.all()]
-        urls = list(chain.from_iterable(urls))
+        urls = list(
+            CameraVPNUrl.objects.filter(
+                camera_vpn__facility=self.facility_obj,
+                camera_vpn__is_active=True,
+            ).values_list("url", flat=True)
+        )
         vpn_response = requests.post(
             f"http://{os.environ.get("VPN_IP")}:8000/streams",
             json=urls,
