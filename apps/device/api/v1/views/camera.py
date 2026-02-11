@@ -7,9 +7,13 @@ from apps.device.api.v1.controllers.camera import (
     CameraUpdateDetailDeleteController,
     CameraVPNListController,
     CameraVPNCreateController,
+    CameraVPNStatisticsController,
     CameraVPNUpdateDetailController,
+    CameraVPNUrlCreateController,
+    CameraVPNUrlUpdateController,
+    CameraAndCameraVPNStatisticsController, CameraVPNUrlDeleteController,
 )
-from apps.device.models import Camera, CameraVPN
+from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
 
 
@@ -160,19 +164,80 @@ class CameraVPNUpdateDetailAPIView(APIViewObject):
     @auto_schema(
         controller_map={200: CameraVPNUpdateDetailController},
         tags=["CameraVPN"],
-        operation_description="Camera VPN update",
-    )
-    def patch(self, request, *args, **kwargs):
-        return CameraVPNUpdateDetailController(
-            request=request, camera_vpn_obj=self.get_object()
-        ).execute()
-
-    @auto_schema(
-        controller_map={200: CameraVPNUpdateDetailController},
-        tags=["CameraVPN"],
         operation_description="Camera VPN detail",
     )
     def get(self, request, *args, **kwargs):
         return CameraVPNUpdateDetailController(
             request=request, camera_vpn_obj=self.get_object()
         ).execute()
+    
+
+class CameraVPNUrlCreateAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlCreateController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url create",
+    )
+    def post(self, request, *args, **kwargs):
+        return CameraVPNUrlCreateController(request=request).execute()
+
+
+class CameraVPNUrlUpdateAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+    model = CameraVPNUrl
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlUpdateController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url update",
+    )
+    def patch(self, request, *args, **kwargs):
+        return CameraVPNUrlUpdateController(
+            request=request, camera_vpn_url_obj=self.get_object()
+        ).execute()
+
+
+class CameraVPNUrlDeleteAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+    model = CameraVPNUrl
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={204: CameraVPNUrlDeleteController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url delete",
+    )
+    def delete(self, request, *args, **kwargs):
+        return CameraVPNUrlDeleteController(
+            request=request, camera_obj=self.get_object()).execute()
+
+class CameraVPNStatisticsAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNStatisticsController},
+        tags=["Statistics"],
+        operation_description="Camera VPN statistics",
+    )
+    def get(self, request, *args, **kwargs):
+        return CameraVPNStatisticsController(
+            request=request
+        ).execute()
+    
+
+class CameraAndCameraVPNStatisticsAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraAndCameraVPNStatisticsController},
+        tags=["Statistics"],
+        operation_description="Camera VPN statistics",
+    )
+    def get(self, request, *args, **kwargs):
+        return CameraAndCameraVPNStatisticsController(
+            request=request
+        ).execute()
+

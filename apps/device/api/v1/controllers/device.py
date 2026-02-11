@@ -58,7 +58,6 @@ class CameraStatisticsController(BaseController):
                 .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
-            cameras_vpn = CameraVPN.objects.filter(is_active=True)
         else:
             cameras = (
                 Camera.objects.filter(facility__region=user.region, is_active=True)
@@ -66,25 +65,14 @@ class CameraStatisticsController(BaseController):
                 .annotate(total=Sum("channel"))
                 .values_list("camera_type", "total")
             )
-            cameras_vpn = CameraVPN.objects.filter(is_active=True, facility__region=user.region)
-
-        vpn_stats = {
-            "ip": 0,
-            "ptz": 0,
-        }
-        for vpn in cameras_vpn:
-            vpn_stats[vpn.camera_vpn_type] += len(vpn.urls or [])
 
         cameras_stats = dict(cameras)
-        ip_quantity = cameras_stats.get("ip", 0) + vpn_stats["ip"]
-        ptz_quantity = cameras_stats.get("ptz", 0) + vpn_stats["ptz"]
-        total_channels = ip_quantity + ptz_quantity
-
+        total_channels = sum(cameras_stats.values())
         return Response(
             data={
                 "camera_quantity": total_channels,
-                "ip_quantity": ip_quantity,
-                "ptz_quantity": ptz_quantity,
+                "ip_quantity": cameras_stats.get("ip", 0),
+                "ptz_quantity": cameras_stats.get("ptz", 0),
             }
         )
 

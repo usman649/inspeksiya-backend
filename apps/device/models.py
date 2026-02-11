@@ -108,11 +108,6 @@ class TabletData(CreatedUpdatedAbstractModel):
 
 
 class CameraVPN(CreatedUpdatedAbstractModel):
-
-    class CameraVPNType(models.TextChoices):
-        PTZ = "ptz", _("Ptz")
-        IP = "ip", _("Ip")
-
     name = models.CharField(max_length=255)
     user = models.ForeignKey(
         "authentication.User",
@@ -124,12 +119,8 @@ class CameraVPN(CreatedUpdatedAbstractModel):
         "object.Facility", on_delete=models.CASCADE, related_name="cameras_vpn_facility"
     )
     is_active = models.BooleanField(default=True)
-    camera_vpn_type = models.CharField(
-        choices=CameraVPNType.choices, default=CameraVPNType.IP
-    )
     private_key = models.CharField(max_length=255)
     address = models.CharField(max_length=50, unique=True)
-    urls = models.JSONField(default=list)
     camera_vpn_peer = models.ForeignKey(
         "device.CameraVPNPeer",
         on_delete=models.SET_NULL,
@@ -139,6 +130,23 @@ class CameraVPN(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return self.name
+    
+
+class CameraVPNUrl(CreatedUpdatedAbstractModel):
+
+    class CameraVPNType(models.TextChoices):
+        HIKVISION = "hikvision", _("Hikvision")
+        DAHUA = "dahua", _("Dahua")
+        EZVIZ = "ezviz", _("Ezviz")
+
+    camera_vpn = models.ForeignKey("device.CameraVPN", on_delete=models.CASCADE, related_name="camera_vpn_urls")
+    camera_vpn_type = models.CharField(
+        choices=CameraVPNType.choices, default=CameraVPNType.HIKVISION
+    )
+    url = models.CharField(max_length=255)
+
+    def __str__(self):
+        return self.url
 
 
 class CameraVPNPeer(CreatedUpdatedAbstractModel):

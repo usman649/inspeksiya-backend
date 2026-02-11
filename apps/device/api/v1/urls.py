@@ -71,5 +71,29 @@ urlpatterns = [
         views.CameraVPNUpdateDetailAPIView.as_view(),
         name="camera-vpn-update",
     ),
-
+    path(
+        "camera-vpn-url/",
+        views.CameraVPNUrlCreateAPIView.as_view(),
+        name="camera-vpn-url-create",
+    ),
+    path(
+        "camera-vpn-url/<int:id>/",
+        views.CameraVPNUrlUpdateAPIView.as_view(),
+        name="camera-vpn-url-update",
+    ),
+    path(
+        "camera-vpn-url/<int:id>/delete/",
+        views.CameraVPNUrlDeleteAPIView.as_view(),
+        name="camera-vpn-url-delete",
+    ),
+    path(
+        "camera-vpn/statistics/",
+        views.CameraVPNStatisticsAPIView.as_view(),
+        name="camera-vpn-statistics"
+    ),
+    path(
+        "camera-and-camera-vpn/statistics",
+        views.CameraAndCameraVPNStatisticsAPIView.as_view(),
+        name="camera-and-camera-vpn-statistics",
+    )
 ]

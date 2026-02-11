@@ -10,9 +10,6 @@ class CameraVPNFilter(django_filters.FilterSet):
     facility = django_filters.NumberFilter(field_name="facility__id")
     region = django_filters.NumberFilter(field_name="facility__region__id")
     city = django_filters.NumberFilter(field_name="facility__city__id")
-    camera_vpn_type = django_filters.ChoiceFilter(
-        field_name="camera_vpn_type", choices=CameraVPN.CameraVPNType.choices
-    )
 
     class Meta:
         model = CameraVPN
@@ -22,7 +19,6 @@ class CameraVPNFilter(django_filters.FilterSet):
             "facility",
             "region",
             "city",
-            "camera_vpn_type",
         ]
 
     def search_filter(self, queryset, name, value):

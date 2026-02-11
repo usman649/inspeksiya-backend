@@ -63,7 +63,7 @@ class FacilityFilter(django_filters.FilterSet):
     def filter_is_camera(self, queryset, name, value):
         queryset = queryset.annotate(
             camera_count=Count("cameras"),
-            camera_vpn_count=Count("cameras_vpn_facility"),
+            camera_vpn_count=Count("cameras_vpn_facility__camera_vpn_urls"),
         )
         if value:
             return queryset.filter(
