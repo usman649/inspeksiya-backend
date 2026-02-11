@@ -11,7 +11,7 @@ from apps.device.api.v1.controllers.camera import (
     CameraVPNUpdateDetailController,
     CameraVPNUrlCreateController,
     CameraVPNUrlUpdateController,
-    CameraAndCameraVPNStatisticsController,
+    CameraAndCameraVPNStatisticsController, CameraVPNUrlDeleteController,
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
@@ -198,7 +198,21 @@ class CameraVPNUrlUpdateAPIView(APIViewObject):
         return CameraVPNUrlUpdateController(
             request=request, camera_vpn_url_obj=self.get_object()
         ).execute()
-    
+
+
+class CameraVPNUrlDeleteAPIView(APIViewObject):
+    permission_classes = [IsOperatorPermission]
+    model = CameraVPNUrl
+    lookup_field = "id"
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlDeleteController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url delete",
+    )
+    def delete(self, request, *args, **kwargs):
+        return CameraVPNUrlDeleteController(
+            request=request, camera_obj=self.get_object()).execute()
 
 class CameraVPNStatisticsAPIView(APIView):
     permission_classes = [IsOperatorPermission]
