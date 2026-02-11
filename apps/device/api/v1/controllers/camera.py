@@ -331,25 +331,21 @@ class CameraVPNUrlUpdateController(BaseCRUDController):
         )
 
 class CameraVPNUrlDeleteController(BaseController):
-    response_serializer_class = CameraVPNUrlListSerializer
-    serializer_class = CameraVPNUrlListSerializer
 
     def __init__(self, request: Request, camera_obj: CameraVPNUrl):
         super().__init__(request)
         self.camera_obj = camera_obj
 
-    def delete(self, *args, **kwargs) -> Response:
-        data = self.serializer_class(self.camera_obj).data
-        self.camera_obj.delete()
-
-        payload = {"data": data}
+    def _execute(self, *args, **kwargs):
         save_log(
             user=self.request.user.id,
             log_type=Log.LogType.FACILITY_CAMERA,
             method=Log.Method.DELETE,
             action=Log.Action.DELETE,
-            payload=payload,
+            payload=self.camera_obj,
         )
+
+        self.camera_obj.delete()
 
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT

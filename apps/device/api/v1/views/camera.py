@@ -206,7 +206,7 @@ class CameraVPNUrlDeleteAPIView(APIViewObject):
     lookup_field = "id"
 
     @auto_schema(
-        controller_map={200: CameraVPNUrlDeleteController},
+        controller_map={204: CameraVPNUrlDeleteController},
         tags=["CameraVPN"],
         operation_description="Camera VPN url delete",
     )
