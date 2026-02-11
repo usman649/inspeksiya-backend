@@ -330,6 +330,19 @@ class CameraVPNUrlUpdateController(BaseCRUDController):
             camera_vpn_url_obj, context={"request": self.request}
         )
 
+class CameraVPNUrlDeleteController(BaseController):
+
+    def __init__(self, request: Request, camera_obj: CameraVPNUrl):
+        super().__init__(request)
+        self.camera_obj = camera_obj
+
+    def _execute(self, *args, **kwargs):
+
+        self.camera_obj.delete()
+
+        return self.get_response_object(
+            context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
+        )
 
 class CameraVPNStatisticsController(BaseController):
     response_serializer_class = CameraVPNStatisticsSerializer
