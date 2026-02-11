@@ -337,13 +337,6 @@ class CameraVPNUrlDeleteController(BaseController):
         self.camera_obj = camera_obj
 
     def _execute(self, *args, **kwargs):
-        save_log(
-            user=self.request.user.id,
-            log_type=Log.LogType.FACILITY_CAMERA,
-            method=Log.Method.DELETE,
-            action=Log.Action.DELETE,
-            payload=self.camera_obj,
-        )
 
         self.camera_obj.delete()
 
