@@ -320,3 +320,12 @@ class CameraVPNAlreadyExists(BaseAPIException):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+
+
+class CameraVPNAlreadyAssignedToFacility(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("Camera VPN already assigned to facility")
+    default_message_key = "cameravpn_already_assigned_to_facility"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)

@@ -6,6 +6,7 @@ from rest_framework.response import Response
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
 from apps.core.exceptions import (
+    CameraVPNAlreadyAssignedToFacility,
     CameraVPNAlreadyExists,
     ObjectNotFoundException,
     VPNServicePrivateKeyNotFoundException,
@@ -285,6 +286,7 @@ class CameraVPNCreateController(BaseController):
 
 class CameraVPNUpdateDetailController(BaseCRUDController):
     response_serializer_class = CameraVPNDetailSerializer
+    serializer_class = CameraVPNUpdateSerializer
 
     def __init__(self, request: Request, camera_vpn_obj: CameraVPN):
         super().__init__(request)
@@ -293,6 +295,34 @@ class CameraVPNUpdateDetailController(BaseCRUDController):
     def get(self, *args, **kwargs):
         return self.get_response_object(
             self.camera_vpn_obj, context={"request": self.request}
+        )
+    
+    def patch(self, *args, **kwargs):
+        serializer = self.serializer_class(
+            data=self.request.data, instance=self.camera_vpn_obj, partial=True
+        )
+        serializer.is_valid(raise_exception=True)
+        facility = serializer.validated_data.get("facility")
+
+        qs = CameraVPN.objects.filter(facility=facility)
+
+        if serializer.instance:
+            qs = qs.exclude(id=serializer.instance.id)
+
+        camera_vpn = qs.first()
+        existing_facility = Facility.objects.filter(id=facility.id).first()
+
+        if camera_vpn:
+            raise CameraVPNAlreadyAssignedToFacility(
+                "Camera VPN already assigned to facility",
+                errors={
+                    "id": existing_facility.id,
+                    "facility": existing_facility.name or existing_facility.object_name,
+                },
+            )
+        camera_vpn_obj = serializer.save()
+        return self.get_response_object(
+            camera_vpn_obj, context={"request": self.request}
         )
 
 

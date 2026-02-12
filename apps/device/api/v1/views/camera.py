@@ -171,6 +171,16 @@ class CameraVPNUpdateDetailAPIView(APIViewObject):
             request=request, camera_vpn_obj=self.get_object()
         ).execute()
     
+    @auto_schema(
+        controller_map={200: CameraVPNUpdateDetailController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN update"
+    )
+    def patch(self, request, *args, **kwargs):
+        return CameraVPNUpdateDetailController(
+            request=request, camera_vpn_obj=self.get_object()
+        ).execute()
+    
 
 class CameraVPNUrlCreateAPIView(APIViewObject):
     permission_classes = [IsOperatorPermission]
