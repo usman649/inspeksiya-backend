@@ -316,7 +316,7 @@ class CameraVPNUpdateDetailController(BaseCRUDController):
             raise CameraVPNAlreadyAssignedToFacility(
                 "Camera VPN already assigned to facility",
                 errors={
-                    "id": existing_facility.id,
+                    "id": camera_vpn.id,
                     "facility": existing_facility.name or existing_facility.object_name,
                 },
             )
