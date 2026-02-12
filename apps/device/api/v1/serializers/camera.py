@@ -132,11 +132,9 @@ class CameraVPNSerializer(serializers.Serializer):
 
 
 class CameraVPNUpdateSerializer(serializers.ModelSerializer):
-    urls = serializers.JSONField(default=[])
-
     class Meta:
         model = CameraVPN
-        fields = ("id", "urls")
+        fields = ("id", "name", "facility")
 
 
 
