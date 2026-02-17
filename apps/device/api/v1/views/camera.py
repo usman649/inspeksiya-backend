@@ -1,4 +1,5 @@
 from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
 from apps.core.swagger import auto_schema
 from apps.core.permissions import IsOperatorPermission, IsRepublicOperatorPermission
 from apps.core.core import APIViewObject
@@ -11,7 +12,9 @@ from apps.device.api.v1.controllers.camera import (
     CameraVPNUpdateDetailController,
     CameraVPNUrlCreateController,
     CameraVPNUrlUpdateController,
-    CameraAndCameraVPNStatisticsController, CameraVPNUrlDeleteController,
+    CameraAndCameraVPNStatisticsController,
+    CameraVPNUrlDeleteController,
+    CameraVPNUrlListController
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
@@ -251,3 +254,16 @@ class CameraAndCameraVPNStatisticsAPIView(APIView):
             request=request
         ).execute()
 
+
+class CameraVPNUrlListAPIView(APIView):
+    permission_classes = [IsRepublicOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlListController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url list"
+    )
+    def get(self, request, *args, **kwargs):
+        return CameraVPNUrlListController(
+            request=request
+        ).execute()
