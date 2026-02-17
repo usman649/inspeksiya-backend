@@ -437,3 +437,11 @@ class CameraAndCameraVPNStatisticsController(BaseController):
         total = total_camera_channels + total_vpn_urls
 
         return self.get_response_object(obj={"total": total}, context={"request": self.request})
+
+
+class CameraVPNUrlListController(BaseController):
+    response_serializer_class = CameraVPNUrlListSerializer
+    
+    def _execute(self, *args, **kwargs):
+        camera_vpn_urls = CameraVPNUrl.objects.all()
+        return self.get_response(camera_vpn_urls, many=True, context={"request": self.request})
