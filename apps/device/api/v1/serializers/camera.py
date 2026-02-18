@@ -102,6 +102,13 @@ class CameraVPNUrlListSerializer(serializers.ModelSerializer):
         fields = ("id", "camera_vpn", "url", "camera_vpn_type")
 
 
+class CameraVPNUrlIntegrationSerializer(serializers.ModelSerializer):
+    facility = serializers.IntegerField(source="camera_vpn.facility.id")
+    class Meta:
+        model = CameraVPNUrl
+        fields = ("id", "camera_vpn", "url", "camera_vpn_type", "facility")
+
+
 class CameraVPNListSerializer(serializers.ModelSerializer):
     user = CameraVPNUserShortSerializer()
     facility = CameraVPNFacilityShortSerializer()
