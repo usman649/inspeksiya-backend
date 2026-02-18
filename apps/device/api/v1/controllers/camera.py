@@ -23,6 +23,7 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNSerializer,
     CameraVPNUpdateSerializer,
     CameraVPNDetailSerializer,
+    CameraVPNUrlIntegrationSerializer,
     CameraVPNUrlListSerializer,
     CameraVPNStatisticsSerializer,
     CameraAndCameraVPNStatisticsSerializer
@@ -440,7 +441,7 @@ class CameraAndCameraVPNStatisticsController(BaseController):
 
 
 class CameraVPNUrlListController(BaseController):
-    response_serializer_class = CameraVPNUrlListSerializer
+    response_serializer_class = CameraVPNUrlIntegrationSerializer
     
     def _execute(self, *args, **kwargs):
         camera_vpn_urls = CameraVPNUrl.objects.all()
