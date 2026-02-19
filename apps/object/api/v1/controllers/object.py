@@ -226,15 +226,14 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    facility_camera_quantity=Coalesce(
+                    camera_channel_sum=Coalesce(
                         Sum(
                             "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
-                    )
-                    +
-                    Coalesce(
+                    ),
+                    vpn_url_count=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
                             filter=Q(
@@ -243,9 +242,8 @@ class ObjectsQuantityController(BaseController):
                             distinct=True,
                         ),
                         0,
-                        output_field=IntegerField(),
-                    )
                 )
+                ).annotate(facility_camera_quantity=F("camera_channel_sum") + F("vpn_url_count"))
                 .values(
                     "name",
                     "region_choices",
@@ -278,15 +276,14 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    facility_camera_quantity=Coalesce(
+                    camera_channel_sum=Coalesce(
                         Sum(
                             "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                         ),
                         0,
-                    )
-                    +
-                    Coalesce(
+                    ),
+                    vpn_url_count=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
                             filter=Q(
@@ -295,9 +292,8 @@ class ObjectsQuantityController(BaseController):
                             distinct=True,
                         ),
                         0,
-                        output_field=IntegerField(),
-                    )
                 )
+                ).annotate(facility_camera_quantity=F("camera_channel_sum") + F("vpn_url_count"))
                 .values(
                     "name",
                     "region_choices",
