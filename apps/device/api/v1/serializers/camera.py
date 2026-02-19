@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from apps.device.models import Camera, CameraVPNUrl, Image, CameraVPN,CameraVPNPeer
+from apps.device.models import Camera, CameraVPNUrl, Image, CameraVPN, CameraVPNPeer, CameraVPNOperator
 from apps.authentication.models import User
 from apps.object.models import Facility, Region
 from django.conf import settings
@@ -182,9 +182,17 @@ class CameraVPNStatisticsAdditionalSerializer(serializers.Serializer):
     camera_vpn_type = serializers.CharField()
     count = serializers.IntegerField()
 
+
 class CameraVPNStatisticsSerializer(serializers.Serializer):
     camera_vpn_total = serializers.IntegerField()
     data = CameraVPNStatisticsAdditionalSerializer(many=True)
 
+
 class CameraAndCameraVPNStatisticsSerializer(serializers.Serializer):
     total = serializers.IntegerField()
+
+
+class CameraVPNOperatorCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CameraVPNOperator
+        fields = ("user",)

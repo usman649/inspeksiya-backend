@@ -14,7 +14,8 @@ from apps.device.api.v1.controllers.camera import (
     CameraVPNUrlUpdateController,
     CameraAndCameraVPNStatisticsController,
     CameraVPNUrlDeleteController,
-    CameraVPNUrlListController
+    CameraVPNUrlListController,
+    CameraVPNOperatorCreateController
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
@@ -265,5 +266,19 @@ class CameraVPNUrlListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return CameraVPNUrlListController(
+            request=request
+        ).execute()
+
+
+class CameraVPNOperatorCreateAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNOperatorCreateController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN operator create"
+    )
+    def post(self, request, *args, **kwargs):
+        return CameraVPNOperatorCreateController(
             request=request
         ).execute()

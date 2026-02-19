@@ -101,4 +101,9 @@ urlpatterns = [
         views.CameraVPNUrlListAPIView.as_view(),
         name="camera-vpn-url-list"
     ),
+    path(
+        "camera-vpn/operator/",
+        views.CameraVPNOperatorCreateAPIView.as_view(),
+        name="camera-vpn-operator-create"
+    )
 ]
