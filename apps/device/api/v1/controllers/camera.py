@@ -26,9 +26,10 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNUrlIntegrationSerializer,
     CameraVPNUrlListSerializer,
     CameraVPNStatisticsSerializer,
-    CameraAndCameraVPNStatisticsSerializer
+    CameraAndCameraVPNStatisticsSerializer,
+    CameraVPNOperatorCreateSerializer,
 )
-from apps.device.models import Camera, CameraVPN, CameraVPNPeer, CameraVPNUrl
+from apps.device.models import Camera, CameraVPN, CameraVPNOperator, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
 from apps.device.api.v1.filters.camera import CameraVPNFilter
 import requests
@@ -446,3 +447,120 @@ class CameraVPNUrlListController(BaseController):
     def _execute(self, *args, **kwargs):
         camera_vpn_urls = CameraVPNUrl.objects.all()
         return self.get_response(camera_vpn_urls, many=True, context={"request": self.request})
+    
+
+class CameraVPNOperatorCreateController(BaseController):
+    response_serializer_class = CameraVPNSerializer
+
+    def get_next_address(self):
+        prefix = f"12.0."
+
+        last_camera = (
+            CameraVPNOperator.objects
+            .filter(address__startswith=prefix)
+            .order_by("-id")
+            .first()
+        )
+
+        if not last_camera:
+            return f"12.0.0.10/32"
+
+        ip_part = last_camera.address.split("/")[0]
+        _, _, x, y = ip_part.split(".")
+        x, y = int(x), int(y)
+
+        y += 1
+        if y > 255:
+            y = 1
+            x += 1
+
+        return f"12.0.{x}.{y}/32"
+
+    def get_or_create_peer(self):
+        peer, _ = CameraVPNPeer.objects.get_or_create(
+            publik_key=os.environ.get("PEER_PUBLIC_KEY"),
+            allowed_ip=os.environ.get("PEER_ALLOWED_IP"),
+            endpoint=os.environ.get("PEER_ENDPOINT"),
+            defaults={
+                "persistent_keep_alive": os.environ.get("PEER_PERSISTENT_KEEPALIVE")
+            },
+        )
+        return peer
+
+    def _execute(self, *args, **kwargs):
+        request = self.request
+        user = request.user
+        peer = self.get_or_create_peer()
+        old_camera_vpn_operator = CameraVPNOperator.objects.filter(user=user).first()
+
+        if old_camera_vpn_operator:
+            response = {
+                "id": old_camera_vpn_operator.id,
+                "private_key": old_camera_vpn_operator.private_key,
+                "address": old_camera_vpn_operator.address,
+                "public_key": peer.publik_key,
+                "allowed_ip": peer.allowed_ip,
+                "endpoint": peer.endpoint,
+                "persistent_keep_alive": peer.persistent_keep_alive,
+            }
+            return self.get_response_object(
+                response,
+                status_code=status.HTTP_200_OK,
+                context={"request": request},
+            )
+        
+        serializer = CameraVPNOperatorCreateSerializer(data=request.data, context={"request": request})
+        serializer.is_valid(raise_exception=True)
+
+        max_attempts = 20
+        for _ in range(max_attempts):
+            try:
+                address = self.get_next_address()
+                camera_vpn_operator = serializer.save(
+                    user=user,
+                    address=address,
+                    camera_vpn_peer=peer,
+                    private_key="TEMP",
+                )
+                break
+            except IntegrityError:
+                continue
+        else:
+            raise VPNServiceCouldNotGenerateException(
+                "Could not generate a unique IP address after several attempts"
+            )
+
+        vpn_response = requests.post(
+            f"http://{os.environ.get("VPN_IP")}:8000/generate-key/",
+            json={"client_ip": camera_vpn_operator.address},
+        )
+
+        if vpn_response.status_code != 200:
+            camera_vpn_operator.delete()
+            raise VPNServiceUnavailableException("VPN service unavailable")
+
+        private_key = vpn_response.json().get("private_key")
+        if not private_key:
+            camera_vpn_operator.delete()
+            raise VPNServicePrivateKeyNotFoundException(
+                "Private key not returned from VPN service"
+            )
+
+        camera_vpn_operator.private_key = private_key
+        camera_vpn_operator.save(update_fields=["private_key"])
+
+        response = {
+            "id": camera_vpn_operator.id,
+            "private_key": private_key,
+            "address": camera_vpn_operator.address,
+            "public_key": peer.publik_key,
+            "allowed_ip": peer.allowed_ip,
+            "endpoint": peer.endpoint,
+            "persistent_keep_alive": peer.persistent_keep_alive,
+        }
+
+        return self.get_response_object(
+            response,
+            status_code=status.HTTP_201_CREATED,
+            context={"request": request},
+        )

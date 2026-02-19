@@ -138,6 +138,7 @@ class CameraVPNUrl(CreatedUpdatedAbstractModel):
         HIKVISION = "hikvision", _("Hikvision")
         DAHUA = "dahua", _("Dahua")
         EZVIZ = "ezviz", _("Ezviz")
+        OTHER = "other", _("Other")
 
     camera_vpn = models.ForeignKey("device.CameraVPN", on_delete=models.CASCADE, related_name="camera_vpn_urls")
     camera_vpn_type = models.CharField(
@@ -154,6 +155,27 @@ class CameraVPNPeer(CreatedUpdatedAbstractModel):
     allowed_ip = models.CharField(max_length=50)
     endpoint = models.CharField(max_length=50)
     persistent_keep_alive = models.PositiveIntegerField(default=25)
+
+    def __str__(self):
+        return str(self.id)
+
+
+class CameraVPNOperator(CreatedUpdatedAbstractModel):
+    user = models.ForeignKey(
+        "authentication.User",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="cameras_vpn_operator_user",
+    )
+    address = models.CharField(max_length=50, unique=True)
+    private_key = models.CharField(max_length=255)
+    camera_vpn_peer = models.ForeignKey(
+        "device.CameraVPNPeer",
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="cameras_vpn_operator_peer",
+    )
+    is_active = models.BooleanField(default=True)
 
     def __str__(self):
         return str(self.id)
