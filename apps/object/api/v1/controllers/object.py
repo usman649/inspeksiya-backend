@@ -239,7 +239,6 @@ class ObjectsQuantityController(BaseController):
                             filter=Q(
                                 facilities_region__cameras_vpn_facility__is_active=True
                             ),
-                            distinct=True,
                         ),
                         0,
                 )
