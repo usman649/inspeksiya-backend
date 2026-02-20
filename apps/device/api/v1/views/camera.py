@@ -22,7 +22,11 @@ from drf_yasg import openapi
 
 
 class CameraCreateListAPIView(APIView):
-    permission_classes = [IsRepublicOperatorPermission]
+
+    def get_permissions(self):
+        if self.request.method == "POST":
+            return [IsRepublicOperatorPermission()]
+        return [IsOperatorPermission()]
 
     @auto_schema(
         controller_map={201: CameraCreateListController},
