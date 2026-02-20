@@ -1,4 +1,5 @@
 from rest_framework.views import APIView
+from rest_framework.permissions import AllowAny
 from apps.core.swagger import auto_schema
 from apps.core.permissions import IsOperatorPermission, IsRepublicOperatorPermission
 from apps.core.core import APIViewObject
@@ -11,7 +12,10 @@ from apps.device.api.v1.controllers.camera import (
     CameraVPNUpdateDetailController,
     CameraVPNUrlCreateController,
     CameraVPNUrlUpdateController,
-    CameraAndCameraVPNStatisticsController, CameraVPNUrlDeleteController,
+    CameraAndCameraVPNStatisticsController,
+    CameraVPNUrlDeleteController,
+    CameraVPNUrlListController,
+    CameraVPNOperatorCreateController
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
@@ -171,6 +175,16 @@ class CameraVPNUpdateDetailAPIView(APIViewObject):
             request=request, camera_vpn_obj=self.get_object()
         ).execute()
     
+    @auto_schema(
+        controller_map={200: CameraVPNUpdateDetailController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN update"
+    )
+    def patch(self, request, *args, **kwargs):
+        return CameraVPNUpdateDetailController(
+            request=request, camera_vpn_obj=self.get_object()
+        ).execute()
+    
 
 class CameraVPNUrlCreateAPIView(APIViewObject):
     permission_classes = [IsOperatorPermission]
@@ -241,3 +255,30 @@ class CameraAndCameraVPNStatisticsAPIView(APIView):
             request=request
         ).execute()
 
+
+class CameraVPNUrlListAPIView(APIView):
+    permission_classes = [IsRepublicOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNUrlListController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url list"
+    )
+    def get(self, request, *args, **kwargs):
+        return CameraVPNUrlListController(
+            request=request
+        ).execute()
+
+
+class CameraVPNOperatorCreateAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: CameraVPNOperatorCreateController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN operator create"
+    )
+    def post(self, request, *args, **kwargs):
+        return CameraVPNOperatorCreateController(
+            request=request
+        ).execute()

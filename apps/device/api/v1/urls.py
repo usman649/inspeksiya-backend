@@ -95,5 +95,15 @@ urlpatterns = [
         "camera-and-camera-vpn/statistics",
         views.CameraAndCameraVPNStatisticsAPIView.as_view(),
         name="camera-and-camera-vpn-statistics",
+    ),
+    path(
+        "camera-vpn/urls/",
+        views.CameraVPNUrlListAPIView.as_view(),
+        name="camera-vpn-url-list"
+    ),
+    path(
+        "camera-vpn/operator/",
+        views.CameraVPNOperatorCreateAPIView.as_view(),
+        name="camera-vpn-operator-create"
     )
 ]

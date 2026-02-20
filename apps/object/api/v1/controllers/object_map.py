@@ -27,7 +27,7 @@ class FacilityMapController(BaseController):
                     facility_application_type=Facility.FacilityApplicationType.FACILITY,
                     is_shaffof=True,
                 ).annotate(
-                    camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
+                    camera_count=Count("cameras", filter=Q(cameras__is_active=True, cameras__channel__gt=0)),
                     camera_vpn_url_count=Count(
                         "cameras_vpn_facility__camera_vpn_urls",
                         filter=Q(
