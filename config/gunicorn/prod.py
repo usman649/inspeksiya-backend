@@ -3,7 +3,7 @@ project_name = "inspeksiya-backend"
 wsgi_app = "config.wsgi:application"
 loglevel = "debug"
 workers = 4
-bind = "0.0.0.0:8012"
+bind = "0.0.0.0:8001"
 reload = False
 accesslog = errorlog = f"/var/log/gunicorn/{project_name}-prod.log"
 capture_output = True
