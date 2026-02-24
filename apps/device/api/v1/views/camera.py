@@ -295,7 +295,7 @@ class CameraVPNUrlActiveAPIView(APIView):
         tags=["CameraVPN"],
         operation_description="Camera VPN url Active"
     )
-    def post(self, request, *args, **kwargs):
+    def get(self, request, *args, **kwargs):
         return CameraVPNUrlActiveController(
             request=request
         ).execute()
