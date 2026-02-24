@@ -27,7 +27,7 @@ from apps.device.api.v1.serializers.camera import (
     CameraVPNUrlListSerializer,
     CameraVPNStatisticsSerializer,
     CameraAndCameraVPNStatisticsSerializer,
-    CameraVPNOperatorCreateSerializer,
+    CameraVPNOperatorCreateSerializer, CameraVPNUrlActiveSerializer,
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNOperator, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
@@ -38,6 +38,7 @@ from apps.object.models import Facility
 from django.db import transaction, IntegrityError
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
+from django.core.cache import cache
 
 
 
@@ -564,3 +565,23 @@ class CameraVPNOperatorCreateController(BaseController):
             status_code=status.HTTP_201_CREATED,
             context={"request": request},
         )
+
+
+class CameraVPNUrlActiveController(BaseController):
+    serializer_class = CameraVPNUrlIntegrationSerializer
+    response_serializer_class = CameraVPNUrlActiveSerializer
+
+    def _execute(self, *args, **kwargs):
+        camera_vpn_urls = CameraVPNUrl.objects.all()
+        serializer = self.serializer_class(camera_vpn_urls, many=True, context={"request": self.request})
+        vpn_response = requests.post(
+            f"http://{os.environ.get("VPN_IP")}:8000/check-cameras",
+            json={"cameras": serializer.data},
+        )
+
+        if vpn_response.status_code != 200:
+            raise VPNServiceUnavailableException("VPN service unavailable")
+
+        cache.set("vpn_camera_statistics", vpn_response.json(), 30*60)
+
+        return self.get_response(vpn_response.json())

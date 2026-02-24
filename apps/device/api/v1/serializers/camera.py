@@ -108,6 +108,11 @@ class CameraVPNUrlIntegrationSerializer(serializers.ModelSerializer):
         model = CameraVPNUrl
         fields = ("id", "camera_vpn", "url", "camera_vpn_type", "facility")
 
+class CameraVPNUrlActiveSerializer(serializers.Serializer):
+    online = serializers.IntegerField(required=False)
+    offline = serializers.IntegerField(required=False)
+    total = serializers.IntegerField(required=False)
+
 
 class CameraVPNListSerializer(serializers.ModelSerializer):
     user = CameraVPNUserShortSerializer()
