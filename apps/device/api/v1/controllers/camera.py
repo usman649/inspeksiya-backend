@@ -38,6 +38,7 @@ from apps.object.models import Facility
 from django.db import transaction, IntegrityError
 from django.db.models import Count, Sum
 from django.db.models.functions import Coalesce
+from django.core.cache import cache
 
 
 
@@ -581,5 +582,6 @@ class CameraVPNUrlActiveController(BaseController):
         if vpn_response.status_code != 200:
             raise VPNServiceUnavailableException("VPN service unavailable")
 
+        cache.set("vpn_camera_statistics", vpn_response.json(), 30*60)
 
         return self.get_response(vpn_response.json())
