@@ -1,3 +1,4 @@
+from requests import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
 from apps.core.swagger import auto_schema
@@ -19,6 +20,7 @@ from apps.device.api.v1.controllers.camera import (
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
+from django.core.cache import cache
 
 
 class CameraCreateListAPIView(APIView):
@@ -296,6 +298,12 @@ class CameraVPNUrlActiveAPIView(APIView):
         operation_description="Camera VPN url Active"
     )
     def get(self, request, *args, **kwargs):
+
+        cache_key = 'vpn_camera_statistics'
+        cached_data = cache.get(cache_key)
+        if cached_data:
+            return Response(cached_data, status=200)
+
         return CameraVPNUrlActiveController(
             request=request
         ).execute()
