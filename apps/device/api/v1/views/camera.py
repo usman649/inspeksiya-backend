@@ -1,6 +1,8 @@
 from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework.permissions import AllowAny
+
+from apps.authentication.models import User
 from apps.core.swagger import auto_schema
 from apps.core.permissions import IsOperatorPermission, IsRepublicOperatorPermission
 from apps.core.core import APIViewObject
@@ -290,7 +292,7 @@ class CameraVPNOperatorCreateAPIView(APIView):
         ).execute()
 
 class CameraVPNUrlActiveAPIView(APIView):
-    permission_classes = [IsRepublicOperatorPermission]
+    permission_classes = [IsOperatorPermission]
 
     @auto_schema(
         controller_map={200: CameraVPNUrlActiveController},
@@ -298,8 +300,10 @@ class CameraVPNUrlActiveAPIView(APIView):
         operation_description="Camera VPN url Active"
     )
     def get(self, request, *args, **kwargs):
-
-        cache_key = 'vpn_camera_statistics'
+        if request.user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            cache_key = 'vpn_camera_statistics'
+        else:
+            cache_key = f'vpn_camera_statistics_{request.user.region}'
         cached_data = cache.get(cache_key)
         if cached_data:
             return Response(cached_data, status=200)

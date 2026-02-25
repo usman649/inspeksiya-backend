@@ -572,7 +572,16 @@ class CameraVPNUrlActiveController(BaseController):
     response_serializer_class = CameraVPNUrlActiveSerializer
 
     def _execute(self, *args, **kwargs):
-        camera_vpn_urls = CameraVPNUrl.objects.all()
+        user = self.request.user
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            camera_vpn_urls = CameraVPNUrl.objects.all()
+            key = "vpn_camera_statistics"
+        else:
+            camera_vpn_urls = CameraVPNUrl.objects.filter(
+                camera_vpn__facility__region=user.region
+            )
+            key = f"vpn_camera_statistics_{user.region}"
+
         serializer = self.serializer_class(camera_vpn_urls, many=True, context={"request": self.request})
         vpn_response = requests.post(
             f"http://{os.environ.get("VPN_IP")}:8000/check-cameras",
@@ -582,6 +591,6 @@ class CameraVPNUrlActiveController(BaseController):
         if vpn_response.status_code != 200:
             raise VPNServiceUnavailableException("VPN service unavailable")
 
-        cache.set("vpn_camera_statistics", vpn_response.json(), 30*60)
+        cache.set(key, vpn_response.json(), 30*60)
 
         return self.get_response(vpn_response.json())
