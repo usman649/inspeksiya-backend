@@ -573,14 +573,14 @@ class CameraVPNUrlActiveController(BaseController):
 
     def _execute(self, *args, **kwargs):
         user = self.request.user
-        key = "vpn_camera_statistics"
-        if user.role == User.UserRoles.OPERATOR:
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            camera_vpn_urls = CameraVPNUrl.objects.all()
+            key = "vpn_camera_statistics"
+        else:
             camera_vpn_urls = CameraVPNUrl.objects.filter(
-                camera_vpn__facility__region=self.request.user.region
+                camera_vpn__facility__region=user.region
             )
             key = f"vpn_camera_statistics_{user.region}"
-        else:
-            camera_vpn_urls = CameraVPNUrl.objects.all()
 
         serializer = self.serializer_class(camera_vpn_urls, many=True, context={"request": self.request})
         vpn_response = requests.post(

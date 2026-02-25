@@ -300,10 +300,10 @@ class CameraVPNUrlActiveAPIView(APIView):
         operation_description="Camera VPN url Active"
     )
     def get(self, request, *args, **kwargs):
-        if request.user.role == User.UserRoles.OPERATOR:
-            cache_key = f'vpn_camera_statistics_{request.user.region}'
-        else:
+        if request.user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             cache_key = 'vpn_camera_statistics'
+        else:
+            cache_key = f'vpn_camera_statistics_{request.user.region}'
         cached_data = cache.get(cache_key)
         if cached_data:
             return Response(cached_data, status=200)
