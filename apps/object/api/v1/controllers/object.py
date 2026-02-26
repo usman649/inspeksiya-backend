@@ -217,13 +217,19 @@ class ObjectsQuantityController(BaseController):
 
     def _execute(self, *args, **kwargs):
         user = self.request.user
+        active_statuses = [
+            Facility.FacilityStatusType.IN_PROCESS,
+            Facility.FacilityStatusType.FREEZED,
+            Facility.FacilityStatusType.STOPPED,
+        ]
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
                 Region.objects.filter(
+                    facilities_region__status__in=active_statuses,
                     facilities_region__facility_application_type=(
                         Facility.FacilityApplicationType.FACILITY
                     )
-                )
+            )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
                     camera_channel_sum=Coalesce(
@@ -269,6 +275,7 @@ class ObjectsQuantityController(BaseController):
             total_objects = (
                 Region.objects.filter(id=user.region.id)
                 .filter(
+                    facilities_region__status__in=active_statuses,
                     facilities_region__facility_application_type=(
                         Facility.FacilityApplicationType.FACILITY
                     )
