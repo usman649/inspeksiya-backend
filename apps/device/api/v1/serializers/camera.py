@@ -111,7 +111,7 @@ class CameraVPNUrlIntegrationSerializer(serializers.ModelSerializer):
 class CameraVPNUrlActiveSerializer(serializers.Serializer):
     online = serializers.IntegerField(required=False)
     offline = serializers.IntegerField(required=False)
-    details = serializers.ListField(child=serializers.CharField())
+    details = serializers.ListField(child=serializers.JSONField())
     total = serializers.IntegerField(required=False)
 
 
