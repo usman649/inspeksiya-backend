@@ -188,13 +188,11 @@ class CameraVPNCreateController(BaseController):
         return f"12.{region_id}.{x}.{y}/32"
 
     def get_or_create_peer(self) -> CameraVPNPeer:
-        peer, _ = CameraVPNPeer.objects.get_or_create(
+        peer = CameraVPNPeer.objects.create(
             publik_key=os.environ.get("PEER_PUBLIC_KEY"),
             allowed_ip=os.environ.get("PEER_ALLOWED_IP"),
             endpoint=os.environ.get("PEER_ENDPOINT"),
-            defaults={
-                "persistent_keep_alive": os.environ.get("PEER_PERSISTENT_KEEPALIVE")
-            },
+            persistent_keep_alive=os.environ.get("PEER_PERSISTENT_KEEPALIVE"),
         )
         return peer
 
