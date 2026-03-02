@@ -188,11 +188,13 @@ class CameraVPNCreateController(BaseController):
         return f"12.{region_id}.{x}.{y}/32"
 
     def get_or_create_peer(self) -> CameraVPNPeer:
-        peer = CameraVPNPeer.objects.create(
+        peer, _ = CameraVPNPeer.objects.get_or_create(
             publik_key=os.environ.get("PEER_PUBLIC_KEY"),
             allowed_ip=os.environ.get("PEER_ALLOWED_IP"),
             endpoint=os.environ.get("PEER_ENDPOINT"),
-            persistent_keep_alive=os.environ.get("PEER_PERSISTENT_KEEPALIVE"),
+            defaults={
+                "persistent_keep_alive": os.environ.get("PEER_PERSISTENT_KEEPALIVE")
+            },
         )
         return peer
 
@@ -203,13 +205,13 @@ class CameraVPNCreateController(BaseController):
         facility = Facility.objects.filter(id=request.data.get("facility")).first()
         if not facility:
             raise ObjectNotFoundException("Facility not found")
-        camera_vpn = CameraVPN.objects.filter(facility=facility).first()
-        if camera_vpn:
-            raise CameraVPNAlreadyExists("CameraVPN already exists", 
-                                         errors={
-                                             "id": camera_vpn.id, 
-                                             "facility": facility.name or facility.object_name
-                                             })
+        # camera_vpn = CameraVPN.objects.filter(facility=facility).first()
+        # if camera_vpn:
+        #     raise CameraVPNAlreadyExists("CameraVPN already exists", 
+        #                                  errors={
+        #                                      "id": camera_vpn.id, 
+        #                                      "facility": facility.name or facility.object_name
+        #                                      })
         region_id = facility.region_id
 
         peer = self.get_or_create_peer()
