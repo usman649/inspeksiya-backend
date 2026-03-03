@@ -572,6 +572,7 @@ class CameraVPNUrlActiveController(BaseController):
     response_serializer_class = CameraVPNUrlActiveSerializer
 
     def _execute(self, *args, **kwargs):
+        
         user = self.request.user
         if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             camera_vpn_urls = CameraVPNUrl.objects.all()
