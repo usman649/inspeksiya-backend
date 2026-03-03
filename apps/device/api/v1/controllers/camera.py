@@ -572,6 +572,7 @@ class CameraVPNUrlActiveController(BaseController):
     response_serializer_class = CameraVPNUrlActiveSerializer
 
     def _execute(self, *args, **kwargs):
+        
         user = self.request.user
         if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             camera_vpn_urls = CameraVPNUrl.objects.all()
@@ -591,6 +592,6 @@ class CameraVPNUrlActiveController(BaseController):
         if vpn_response.status_code != 200:
             raise VPNServiceUnavailableException("VPN service unavailable")
 
-        cache.set(key, vpn_response.json(), 30*60)
+        cache.set(key, vpn_response.json(), 3*60)
 
         return self.get_response(vpn_response.json())
