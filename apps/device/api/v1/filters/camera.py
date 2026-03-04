@@ -47,28 +47,30 @@ class CameraVPNUrlFilter(django_filters.FilterSet):
             Q(camera_vpn__name__icontains=value)
         )
 
-    @classmethod
-    def filter_json(cls, data_list, query_params):
+    def filter_json(data_list, query_params):
         facility_id = query_params.get('facility')
         status = query_params.get('status')
         region_id = query_params.get('region')
         city_id = query_params.get('city')
 
-        items = data_list
-        if facility_id:
-            items = [i for i in items if str(i.get('facility')) == str(facility_id)]
-        if status:
-            items = [i for i in items if str(i.get('status')).lower() == str(status).lower()]
+        allowed_ids = None
         if region_id or city_id:
-            facility_qs = Facility.objects.all()
-            if region_id:
-                facility_qs = facility_qs.filter(region_id=region_id)
-            if city_id:
-                facility_qs = facility_qs.filter(city_id=city_id)
-            allowed_facility_ids = list(facility_qs.values_list('id', flat=True))
-            items = [i for i in items if i.get('facility') in allowed_facility_ids]
+            qs = Facility.objects.all()
+            if region_id: qs = qs.filter(region_id=region_id)
+            if city_id: qs = qs.filter(city_id=city_id)
+            allowed_ids = set(qs.values_list('id', flat=True))
 
-        return items
+        filtered_items = []
+
+        for item in data_list:
+            facility_f = not facility_id or str(item.get('facility')) == str(facility_id)
+            status_f = not status or str(item.get('status')).lower() == str(status).lower()
+            region_f = allowed_ids is None or item.get('facility') in allowed_ids
+
+            if facility_f and status_f and region_f:
+                filtered_items.append(item)
+
+        return filtered_items
 
 class CameraVPNMapFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="facility__region__id")

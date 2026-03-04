@@ -340,10 +340,7 @@ class CameraVPNUrlActiveAPIView(APIView):
             filtered_details = CameraVPNUrlFilter.filter_json(details, request.query_params)
 
             cached_data.update({
-                "details": filtered_details,
-                "total": len(filtered_details),
-                "online": len([i for i in filtered_details if i.get('status') == 'online']),
-                "offline": len([i for i in filtered_details if i.get('status') == 'offline'])
+                "details": filtered_details
             })
             return Response(cached_data, status=200)
 
