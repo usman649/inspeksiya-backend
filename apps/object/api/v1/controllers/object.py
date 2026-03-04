@@ -8,7 +8,7 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
-from apps.device.models import CameraVPN, CameraVPNUrl
+from apps.device.models import CameraVPN, CameraVPNUrl,Camera
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
     ApplicationTypeFilter,
@@ -222,6 +222,16 @@ class ObjectsQuantityController(BaseController):
             Facility.FacilityStatusType.FREEZED,
             Facility.FacilityStatusType.STOPPED,
         ]
+        camera_channel_map = dict(
+            Camera.objects.filter(
+                is_active=True,
+                facility__status__in=active_statuses,
+                facility__facility_application_type=Facility.FacilityApplicationType.FACILITY,
+            )
+            .values("facility__region_id")
+            .annotate(total=Sum("channel"))
+            .values_list("facility__region_id", "total")
+        )
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
                 Region.objects.filter(
@@ -232,28 +242,23 @@ class ObjectsQuantityController(BaseController):
             )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    camera_channel_sum=Coalesce(
-                        Sum(
-                            "facilities_region__cameras__channel",
-                            filter=Q(facilities_region__cameras__is_active=True),
-                        ),
-                        0,
-                    ),
-                    vpn_url_count=Coalesce(
+                    camera_vpn_quantity=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
+                            distinct=True,
                             filter=Q(
                                 facilities_region__cameras_vpn_facility__is_active=True
                             ),
                         ),
                         0,
                 )
-                ).annotate(facility_camera_quantity=F("camera_channel_sum") + F("vpn_url_count"))
+                )
                 .values(
+                    "id",
                     "name",
                     "region_choices",
                     "facility_quantity",
-                    "facility_camera_quantity",
+                    "camera_vpn_quantity",
                 )
                 .prefetch_related("facilities_region")
             )
@@ -282,14 +287,7 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
-                    camera_channel_sum=Coalesce(
-                        Sum(
-                            "facilities_region__cameras__channel",
-                            filter=Q(facilities_region__cameras__is_active=True),
-                        ),
-                        0,
-                    ),
-                    vpn_url_count=Coalesce(
+                    camera_vpn_quantity=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
                             filter=Q(
@@ -299,12 +297,13 @@ class ObjectsQuantityController(BaseController):
                         ),
                         0,
                 )
-                ).annotate(facility_camera_quantity=F("camera_channel_sum") + F("vpn_url_count"))
+                )
                 .values(
+                    "id",
                     "name",
                     "region_choices",
                     "facility_quantity",
-                    "facility_camera_quantity",
+                    "camera_vpn_quantity",
                 )
                 .prefetch_related("facilities_region")
             )
@@ -323,17 +322,21 @@ class ObjectsQuantityController(BaseController):
                 .distinct()
                 .count()
             )
-        regions_data = list(total_objects)
+        regions_data = [
+            {**item, "camera_quantity": camera_channel_map.get(item["id"], 0)}
+            for item in total_objects
+        ]
         total_facilities = total_objects.aggregate(
             total=Sum("facility_quantity"),
-            total_camera=Sum("facility_camera_quantity"),
+            total_vpn_camera_quantity=Sum("camera_vpn_quantity"),
         )
         facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total") or 0,
-                "facility_camera_quantity": total_facilities.get("total_camera") or 0,
                 "facility_with_camera": facility_with_camera,
+                "total_camera_quantity": sum(camera_channel_map.values()),
+                "total_vpn_camera_quantity": total_facilities.get('total_vpn_camera_quantity') or 0,
                 "regions_facility_quantity": regions_data,
             },
             context={"request": self.request},
