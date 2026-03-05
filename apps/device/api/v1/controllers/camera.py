@@ -618,7 +618,7 @@ class CameraVpnUrlStatisticController(BaseController):
                         0
                     )
                 )
-                .values("region_choices", vpn_url_count=F("vpn_url_count"))
+                .values(name=F("region_choices"), url_count=F("vpn_url_count"))
             )
         else:
             results = (
@@ -633,7 +633,7 @@ class CameraVpnUrlStatisticController(BaseController):
                         0
                     )
                 )
-                .values(region_choices=F("name"), vpn_url_count=F("vpn_url_count"))
+                .values("name", url_count=F("vpn_url_count"))
             )
 
         return Response(results, status=status.HTTP_200_OK)
