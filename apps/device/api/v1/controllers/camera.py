@@ -1,3 +1,4 @@
+from os import name
 from urllib.request import Request
 
 from rest_framework import status
@@ -31,7 +32,7 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNOperator, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
-from apps.device.api.v1.filters.camera import CameraVPNFilter
+from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter
 import requests
 import os
 from apps.object.models import Facility, Region, City
@@ -599,42 +600,34 @@ class CameraVPNUrlActiveController(BaseController):
 
 class CameraVpnUrlStatisticController(BaseController):
 
-
     def _execute(self, *args, **kwargs):
         user = self.request.user
-        start_date = self.request.query_params.get('start_date')
-        end_date = self.request.query_params.get('end_date')
+
+        filterset = CameraVPNUrlFilter(self.request.query_params, queryset=CameraVPNUrl.objects.all()).qs
 
         if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
-            filters = Q(facilities_region__cameras_vpn_facility__is_active=True)
-            if start_date and end_date:
-                filters &= Q(
-                    facilities_region__cameras_vpn_facility__camera_vpn_urls__created_at__range=[start_date, end_date])
-
             results = (
                 Region.objects.annotate(
                     vpn_url_count=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
-                            filter=filters,
+                            filter=Q(facilities_region__cameras_vpn_facility__is_active=True,
+                            facilities_region__cameras_vpn_facility__camera_vpn_urls__in=filterset),
                             distinct=True
                         ),
                         0
                     )
                 )
-                .values('region_choices', vpn_url_count=F("vpn_url_count"))            )
+                .values("region_choices", vpn_url_count=F("vpn_url_count"))
+            )
         else:
-            filters = Q(facilities_city__cameras_vpn_facility__is_active=True)
-            if start_date and end_date:
-                filters &= Q(
-                    facilities_city__cameras_vpn_facility__camera_vpn_urls__created_at__range=[start_date, end_date])
-
             results = (
                 City.objects.filter(region_id=user.region.id).annotate(
                     vpn_url_count=Coalesce(
                         Count(
                             "facilities_city__cameras_vpn_facility__camera_vpn_urls",
-                            filter=filters,
+                            filter=Q(facilities_city__cameras_vpn_facility__is_active=True,
+                            facilities_city__cameras_vpn_facility__camera_vpn_urls__in=filterset),
                             distinct=True
                         ),
                         0

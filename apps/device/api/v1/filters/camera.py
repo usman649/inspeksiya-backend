@@ -1,7 +1,7 @@
 import django_filters
 from django.db.models import Q
 
-from apps.device.models import CameraVPN
+from apps.device.models import CameraVPN, CameraVPNUrl
 
 
 class CameraVPNFilter(django_filters.FilterSet):
@@ -33,3 +33,11 @@ class CameraVPNMapFilter(django_filters.FilterSet):
     class Meta:
         model = CameraVPN
         fields = ["region"]
+
+class CameraVPNUrlFilter(django_filters.FilterSet):
+    start_date = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="gte", label="Start Date")
+    end_date = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="lte", label="End Date")
+
+    class Meta:
+        model = CameraVPNUrl
+        fields = ["start_date", "end_date"]
