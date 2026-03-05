@@ -35,10 +35,11 @@ class CameraVPNUrlFilter(django_filters.FilterSet):
     region = django_filters.NumberFilter(field_name="camera_vpn__facility__region__id")
     city = django_filters.NumberFilter(field_name="camera_vpn__facility__city__id")
     status = django_filters.CharFilter(field_name="status", lookup_expr='iexact')
+    type = django_filters.CharFilter(field_name="type", lookup_expr='iexact')
 
     class Meta:
         model = CameraVPNUrl
-        fields = ["search", "user", "facility", "region", "city", "status"]
+        fields = ["search", "user", "facility", "region", "city", "status", "type"]
 
     def search_filter(self, queryset, name, value):
         return queryset.filter(
@@ -52,6 +53,7 @@ class CameraVPNUrlFilter(django_filters.FilterSet):
         status = query_params.get('status')
         region_id = query_params.get('region')
         city_id = query_params.get('city')
+        type = query_params.get('type')
 
         allowed_ids = None
         if region_id or city_id:
@@ -65,9 +67,10 @@ class CameraVPNUrlFilter(django_filters.FilterSet):
         for item in data_list:
             facility_f = not facility_id or str(item.get('facility')) == str(facility_id)
             status_f = not status or str(item.get('status')).lower() == str(status).lower()
+            type_f = not type or str(item.get('camera_vpn_type')).lower() == str(type).lower()
             region_f = allowed_ids is None or item.get('facility') in allowed_ids
 
-            if facility_f and status_f and region_f:
+            if facility_f and status_f and region_f and type_f:
                 filtered_items.append(item)
 
         return filtered_items

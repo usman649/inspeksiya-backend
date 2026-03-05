@@ -324,6 +324,13 @@ class CameraVPNUrlActiveAPIView(APIView):
                 in_=openapi.IN_QUERY,
                 description="Camera VPN search by status",
                 type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by type",
+                type=openapi.TYPE_STRING,
+                enum=['other', 'ezviz', 'dahua', 'hikvision']
             )
         ],
     )
