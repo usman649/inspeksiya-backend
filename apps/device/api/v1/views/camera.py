@@ -18,7 +18,7 @@ from apps.device.api.v1.controllers.camera import (
     CameraAndCameraVPNStatisticsController,
     CameraVPNUrlDeleteController,
     CameraVPNUrlListController,
-    CameraVPNOperatorCreateController, CameraVPNUrlActiveController
+    CameraVPNOperatorCreateController, CameraVPNUrlActiveController, CameraVpnUrlStatisticController
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
@@ -311,3 +311,29 @@ class CameraVPNUrlActiveAPIView(APIView):
         return CameraVPNUrlActiveController(
             request=request
         ).execute()
+
+class CameraVpnUrlStatisticAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+    @auto_schema(
+        controller_map={200: CameraVpnUrlStatisticController},
+        tags=["CameraVPN"],
+        operation_description="Camera VPN url statistics",
+        manual_parameters=[
+            openapi.Parameter(
+                "start_date",
+                openapi.IN_QUERY,
+                description="Filter by start date (YYYY-MM-DD)",
+                type=openapi.TYPE_STRING,
+                format="date",
+            ),
+            openapi.Parameter(
+                "end_date",
+                openapi.IN_QUERY,
+                description="Filter by end date (YYYY-MM-DD)",
+                type=openapi.TYPE_STRING,
+                format="date",
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return CameraVpnUrlStatisticController(request=request).execute()

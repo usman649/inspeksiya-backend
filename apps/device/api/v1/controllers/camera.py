@@ -1,3 +1,4 @@
+from os import name
 from urllib.request import Request
 
 from rest_framework import status
@@ -34,9 +35,9 @@ from apps.device.api.v1.filters.device_filter import CameraFilter
 from apps.device.api.v1.filters.camera import CameraVPNFilter
 import requests
 import os
-from apps.object.models import Facility
+from apps.object.models import Facility, Region, City
 from django.db import transaction, IntegrityError
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q, F
 from django.db.models.functions import Coalesce
 from django.core.cache import cache
 
@@ -595,3 +596,52 @@ class CameraVPNUrlActiveController(BaseController):
         cache.set(key, vpn_response.json(), 3*60)
 
         return self.get_response(vpn_response.json())
+
+
+class CameraVpnUrlStatisticController(BaseController):
+
+
+    def _execute(self, *args, **kwargs):
+        user = self.request.user
+        start_date = self.request.query_params.get('start_date')
+        end_date = self.request.query_params.get('end_date')
+
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            filters = Q(facilities_region__cameras_vpn_facility__is_active=True)
+            if start_date and end_date:
+                filters &= Q(
+                    facilities_region__cameras_vpn_facility__camera_vpn_urls__created_at__range=[start_date, end_date])
+
+            results = (
+                Region.objects.annotate(
+                    vpn_url_count=Coalesce(
+                        Count(
+                            "facilities_region__cameras_vpn_facility__camera_vpn_urls",
+                            filter=filters,
+                            distinct=True
+                        ),
+                        0
+                    )
+                )
+                .values('region_choices', vpn_url_count=F("vpn_url_count"))            )
+        else:
+            filters = Q(facilities_city__cameras_vpn_facility__is_active=True)
+            if start_date and end_date:
+                filters &= Q(
+                    facilities_city__cameras_vpn_facility__camera_vpn_urls__created_at__range=[start_date, end_date])
+
+            results = (
+                City.objects.filter(region_id=user.region.id).annotate(
+                    vpn_url_count=Coalesce(
+                        Count(
+                            "facilities_city__cameras_vpn_facility__camera_vpn_urls",
+                            filter=filters,
+                            distinct=True
+                        ),
+                        0
+                    )
+                )
+                .values(region_choices=F("name"), vpn_url_count=F("vpn_url_count"))
+            )
+
+        return Response(results, status=status.HTTP_200_OK)
