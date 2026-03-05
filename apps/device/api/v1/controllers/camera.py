@@ -31,12 +31,12 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNOperator, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
-from apps.device.api.v1.filters.camera import CameraVPNFilter
+from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter
 import requests
 import os
-from apps.object.models import Facility
+from apps.object.models import Facility, Region, City
 from django.db import transaction, IntegrityError
-from django.db.models import Count, Sum
+from django.db.models import Count, Sum, Q, F
 from django.db.models.functions import Coalesce
 from django.core.cache import cache
 
@@ -595,3 +595,44 @@ class CameraVPNUrlActiveController(BaseController):
         cache.set(key, vpn_response.json(), 3*60)
 
         return self.get_response(vpn_response.json())
+
+
+class CameraVpnUrlStatisticController(BaseController):
+
+    def _execute(self, *args, **kwargs):
+        user = self.request.user
+
+        filterset = CameraVPNUrlFilter(self.request.query_params, queryset=CameraVPNUrl.objects.all()).qs
+
+        if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
+            results = (
+                Region.objects.annotate(
+                    vpn_url_count=Coalesce(
+                        Count(
+                            "facilities_region__cameras_vpn_facility__camera_vpn_urls",
+                            filter=Q(facilities_region__cameras_vpn_facility__is_active=True,
+                            facilities_region__cameras_vpn_facility__camera_vpn_urls__in=filterset),
+                            distinct=True
+                        ),
+                        0
+                    )
+                )
+                .values(name=F("region_choices"), url_count=F("vpn_url_count"))
+            )
+        else:
+            results = (
+                City.objects.filter(region_id=user.region.id).annotate(
+                    vpn_url_count=Coalesce(
+                        Count(
+                            "facilities_city__cameras_vpn_facility__camera_vpn_urls",
+                            filter=Q(facilities_city__cameras_vpn_facility__is_active=True,
+                            facilities_city__cameras_vpn_facility__camera_vpn_urls__in=filterset),
+                            distinct=True
+                        ),
+                        0
+                    )
+                )
+                .values("name", url_count=F("vpn_url_count"))
+            )
+
+        return Response(results, status=status.HTTP_200_OK)
