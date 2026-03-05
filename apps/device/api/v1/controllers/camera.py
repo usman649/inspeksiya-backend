@@ -1,4 +1,3 @@
-from os import name
 from urllib.request import Request
 
 from rest_framework import status
