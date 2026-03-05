@@ -2,7 +2,6 @@ from django.db import models
 from apps.abstraction.base_model import CreatedUpdatedAbstractModel
 from django.core.validators import RegexValidator
 from django.utils.translation import gettext_lazy as _
-from django.core.validators import MaxValueValidator, MinValueValidator
 
 
 class RegionChoices(models.TextChoices):
@@ -308,12 +307,8 @@ class CommissioningApplication(CreatedUpdatedAbstractModel):
 
 
 class Customer(CreatedUpdatedAbstractModel):
-    identification_number = models.IntegerField(
+    identification_number = models.BigIntegerField(
         unique=True,
-        validators=[
-            MinValueValidator(0),
-            MaxValueValidator(999999999),
-        ],
     )
     organization_name = models.CharField(max_length=500, null=True, blank=True)
     phone_number = models.CharField(max_length=224, null=True, blank=True)
