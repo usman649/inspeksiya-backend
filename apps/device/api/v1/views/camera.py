@@ -20,6 +20,8 @@ from apps.device.api.v1.controllers.camera import (
     CameraVPNUrlListController,
     CameraVPNOperatorCreateController, CameraVPNUrlActiveController
 )
+from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter
+from apps.device.api.v1.serializers.camera import CameraVPNUrlActiveSerializer
 from apps.device.models import Camera, CameraVPN, CameraVPNUrl
 from drf_yasg import openapi
 from django.core.cache import cache
@@ -297,17 +299,56 @@ class CameraVPNUrlActiveAPIView(APIView):
     @auto_schema(
         controller_map={200: CameraVPNUrlActiveController},
         tags=["CameraVPN"],
-        operation_description="Camera VPN url Active"
+        operation_description="Camera VPN url Active",
+        manual_parameters=[
+            openapi.Parameter(
+                name="facility",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by facility",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by city",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="status",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by status",
+                type=openapi.TYPE_STRING,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Camera VPN search by type",
+                type=openapi.TYPE_STRING,
+                enum=['other', 'ezviz', 'dahua', 'hikvision']
+            )
+        ],
     )
     def get(self, request, *args, **kwargs):
         if request.user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             cache_key = 'vpn_camera_statistics'
         else:
-            cache_key = f'vpn_camera_statistics_{request.user.region}'
+            cache_key = f'vpn_camera_statistics_{request.user.region.id}'
+
         cached_data = cache.get(cache_key)
+
         if cached_data:
+            details = cached_data.get("details", [])
+            filtered_details = CameraVPNUrlFilter.filter_json(details, request.query_params)
+
+            cached_data.update({
+                "details": filtered_details
+            })
             return Response(cached_data, status=200)
 
-        return CameraVPNUrlActiveController(
-            request=request
-        ).execute()
+        return CameraVPNUrlActiveController(request=request).execute()
