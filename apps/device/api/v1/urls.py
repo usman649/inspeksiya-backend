@@ -110,4 +110,8 @@ urlpatterns = [
          views.CameraVPNUrlActiveAPIView.as_view(),
          name='camera-vpn-url-active'
     ),
+    path('camera-vpn/region/statistics/',
+         views.CameraVpnUrlStatisticAPIView.as_view(),
+         name='camera-vpn-url-statistics'
+    ),
 ]
