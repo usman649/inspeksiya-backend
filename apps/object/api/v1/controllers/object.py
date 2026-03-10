@@ -236,7 +236,7 @@ class ObjectsQuantityController(BaseController):
                     camera_quantity=Coalesce(
                         RawSQL(
                             f"""
-                            SELECT COUNT(dc.id)
+                            SELECT SUM(dc.channel)
                             FROM {Camera._meta.db_table} dc
                                 JOIN {Facility._meta.db_table} f ON f.id = dc.facility_id
                             WHERE f.region_id = "{Region._meta.db_table}"."id"
@@ -298,7 +298,7 @@ class ObjectsQuantityController(BaseController):
                     camera_quantity=Coalesce(
                         RawSQL(
                             f"""
-                            SELECT COUNT(dc.id)
+                            SELECT SUM(dc.channel)
                             FROM {Camera._meta.db_table} dc
                                 JOIN {Facility._meta.db_table} f ON f.id = dc.facility_id
                             WHERE f.region_id = "{Region._meta.db_table}"."id"
