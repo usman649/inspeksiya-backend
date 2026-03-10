@@ -31,7 +31,7 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNOperator, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
-from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter
+from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter, CameraVPNUrlStatisticFilter
 import requests
 import os
 from apps.object.models import Facility, Region, City
@@ -602,7 +602,7 @@ class CameraVpnUrlStatisticController(BaseController):
     def _execute(self, *args, **kwargs):
         user = self.request.user
 
-        filterset = CameraVPNUrlFilter(self.request.query_params, queryset=CameraVPNUrl.objects.all()).qs
+        filterset = CameraVPNUrlStatisticFilter(self.request.query_params, queryset=CameraVPNUrl.objects.all()).qs
 
         if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             results = (
@@ -632,7 +632,7 @@ class CameraVpnUrlStatisticController(BaseController):
                         0
                     )
                 )
-                .values("name", url_count=F("vpn_url_count"))
+                .values(region_choices=F("name"), url_count=F("vpn_url_count"))
             )
 
         return Response(results, status=status.HTTP_200_OK)
