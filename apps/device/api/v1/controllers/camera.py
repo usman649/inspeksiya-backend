@@ -418,28 +418,16 @@ class CameraAndCameraVPNStatisticsController(BaseController):
         user = self.request.user
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             camera_qs = Camera.objects.filter(is_active=True)
-            vpn_qs = CameraVPN.objects.filter(is_active=True)
         else:
             camera_qs = Camera.objects.filter(
                 is_active=True,
                 facility__region=user.region
             )
-            vpn_qs = CameraVPN.objects.filter(
-                is_active=True,
-                facility__region=user.region
-            )
-
         total_camera_channels = camera_qs.aggregate(
             total_channels=Coalesce(Sum('channel'), 0)
         )['total_channels']
 
-        total_vpn_urls = CameraVPNUrl.objects.filter(
-            camera_vpn__in=vpn_qs
-        ).count()
-
-        total = total_camera_channels + total_vpn_urls
-
-        return self.get_response_object(obj={"total": total}, context={"request": self.request})
+        return self.get_response_object(obj={"total": total_camera_channels}, context={"request": self.request})
 
 
 class CameraVPNUrlListController(BaseController):
