@@ -617,7 +617,7 @@ class CameraVpnUrlStatisticController(BaseController):
                         0
                     )
                 )
-                .values(name=F("region_choices"), url_count=F("vpn_url_count"))
+                .values("region_choices", url_count=F("vpn_url_count"))
             )
         else:
             results = (
