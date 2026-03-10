@@ -86,7 +86,7 @@ from apps.core.utils import save_log, make_payload_values_for_update
 from apps.core.models import Log
 import os
 from itertools import chain
-
+from django.db.models.expressions import RawSQL
 
 logger = logging.getLogger(__name__)
 
@@ -222,16 +222,7 @@ class ObjectsQuantityController(BaseController):
             Facility.FacilityStatusType.FREEZED,
             Facility.FacilityStatusType.STOPPED,
         ]
-        camera_channel_map = dict(
-            Camera.objects.filter(
-                is_active=True,
-                facility__status__in=active_statuses,
-                facility__facility_application_type=Facility.FacilityApplicationType.FACILITY,
-            )
-            .values("facility__region_id")
-            .annotate(total=Sum("channel"))
-            .values_list("facility__region_id", "total")
-        )
+
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             total_objects = (
                 Region.objects.filter(
@@ -242,6 +233,22 @@ class ObjectsQuantityController(BaseController):
             )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
+                    camera_quantity=Coalesce(
+                        RawSQL(
+                            f"""
+                            SELECT COUNT(dc.id)
+                            FROM {Camera._meta.db_table} dc
+                                JOIN {Facility._meta.db_table} f ON f.id = dc.facility_id
+                            WHERE f.region_id = "{Region._meta.db_table}"."id"
+                              AND dc.is_active = TRUE
+                              AND f.status IN %s
+                              AND f.facility_application_type = %s
+                            """,
+                            (tuple(active_statuses), Facility.FacilityApplicationType.FACILITY),
+                            output_field=IntegerField()
+                        ),
+                        0
+                    ),
                     camera_vpn_quantity=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
@@ -259,6 +266,7 @@ class ObjectsQuantityController(BaseController):
                     "region_choices",
                     "facility_quantity",
                     "camera_vpn_quantity",
+                    "camera_quantity"
                 )
                 .prefetch_related("facilities_region")
             )
@@ -287,6 +295,22 @@ class ObjectsQuantityController(BaseController):
                 )
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
+                    camera_quantity=Coalesce(
+                        RawSQL(
+                            f"""
+                            SELECT COUNT(dc.id)
+                            FROM {Camera._meta.db_table} dc
+                                JOIN {Facility._meta.db_table} f ON f.id = dc.facility_id
+                            WHERE f.region_id = "{Region._meta.db_table}"."id"
+                              AND dc.is_active = TRUE
+                              AND f.status IN %s
+                              AND f.facility_application_type = %s
+                            """,
+                            (tuple(active_statuses), Facility.FacilityApplicationType.FACILITY),
+                            output_field=IntegerField()
+                        ),
+                        0
+                    ),
                     camera_vpn_quantity=Coalesce(
                         Count(
                             "facilities_region__cameras_vpn_facility__camera_vpn_urls",
@@ -304,6 +328,7 @@ class ObjectsQuantityController(BaseController):
                     "region_choices",
                     "facility_quantity",
                     "camera_vpn_quantity",
+                    "camera_quantity"
                 )
                 .prefetch_related("facilities_region")
             )
@@ -322,20 +347,18 @@ class ObjectsQuantityController(BaseController):
                 .distinct()
                 .count()
             )
-        regions_data = [
-            {**item, "camera_quantity": camera_channel_map.get(item["id"], 0)}
-            for item in total_objects
-        ]
+        regions_data = list(total_objects)
         total_facilities = total_objects.aggregate(
             total=Sum("facility_quantity"),
             total_vpn_camera_quantity=Sum("camera_vpn_quantity"),
+            total_camera_quantity=Sum("camera_quantity"),
         )
         facility_with_camera = facility_camera
         return self.get_response_object(
             obj={
                 "facility_quantity": total_facilities.get("total") or 0,
                 "facility_with_camera": facility_with_camera,
-                "total_camera_quantity": sum(camera_channel_map.values()),
+                "total_camera_quantity": total_facilities.get('total_camera_quantity') or 0,
                 "total_vpn_camera_quantity": total_facilities.get('total_vpn_camera_quantity') or 0,
                 "regions_facility_quantity": regions_data,
             },
