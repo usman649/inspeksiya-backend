@@ -58,8 +58,8 @@ class CameraVPNUrlFilter(django_filters.FilterSet):
         allowed_ids = None
         if region_id or city_id:
             qs = Facility.objects.all()
-            if region_id: qs = qs.filter(region_id=region_id)
             if city_id: qs = qs.filter(city_id=city_id)
+            if region_id: qs = qs.filter(region_id=region_id)
             allowed_ids = set(qs.values_list('id', flat=True))
 
         filtered_items = []

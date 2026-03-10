@@ -592,7 +592,7 @@ class CameraVPNUrlActiveController(BaseController):
         if vpn_response.status_code != 200:
             raise VPNServiceUnavailableException("VPN service unavailable")
 
-        cache.set(key, vpn_response.json(), 3*60)
+        cache.set(key, vpn_response.json(), 5*60)
 
         return self.get_response(vpn_response.json())
 
