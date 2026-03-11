@@ -58,8 +58,8 @@ class CameraVPNUrlFilter(django_filters.FilterSet):
         allowed_ids = None
         if region_id or city_id:
             qs = Facility.objects.all()
-            if city_id: qs = qs.filter(city_id=city_id)
             if region_id: qs = qs.filter(region_id=region_id)
+            if city_id: qs = qs.filter(city_id=city_id)
             allowed_ids = set(qs.values_list('id', flat=True))
 
         filtered_items = []
@@ -83,8 +83,8 @@ class CameraVPNMapFilter(django_filters.FilterSet):
         fields = ["region"]
 
 class CameraVPNUrlStatisticFilter(django_filters.FilterSet):
-    start_date = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="date__gte", label="Start Date")
-    end_date = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="date__lte", label="End Date")
+    start_date = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="gte", label="Start Date")
+    end_date = django_filters.DateTimeFilter(field_name="created_at", lookup_expr="lte", label="End Date")
 
     class Meta:
         model = CameraVPNUrl
