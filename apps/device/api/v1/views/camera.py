@@ -338,7 +338,7 @@ class CameraVPNUrlActiveAPIView(APIView):
         if request.user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             cache_key = 'vpn_camera_statistics'
         else:
-            cache_key = f'vpn_camera_statistics_{request.user.region.id}'
+            cache_key = f'vpn_camera_statistics_{request.user.region}'
 
         cached_data = cache.get(cache_key)
 

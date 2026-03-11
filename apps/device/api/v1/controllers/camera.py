@@ -31,7 +31,7 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera, CameraVPN, CameraVPNOperator, CameraVPNPeer, CameraVPNUrl
 from apps.device.api.v1.filters.device_filter import CameraFilter
-from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter
+from apps.device.api.v1.filters.camera import CameraVPNFilter, CameraVPNUrlFilter, CameraVPNUrlStatisticFilter
 import requests
 import os
 from apps.object.models import Facility, Region, City
@@ -418,28 +418,16 @@ class CameraAndCameraVPNStatisticsController(BaseController):
         user = self.request.user
         if user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
             camera_qs = Camera.objects.filter(is_active=True)
-            vpn_qs = CameraVPN.objects.filter(is_active=True)
         else:
             camera_qs = Camera.objects.filter(
                 is_active=True,
                 facility__region=user.region
             )
-            vpn_qs = CameraVPN.objects.filter(
-                is_active=True,
-                facility__region=user.region
-            )
-
         total_camera_channels = camera_qs.aggregate(
             total_channels=Coalesce(Sum('channel'), 0)
         )['total_channels']
 
-        total_vpn_urls = CameraVPNUrl.objects.filter(
-            camera_vpn__in=vpn_qs
-        ).count()
-
-        total = total_camera_channels + total_vpn_urls
-
-        return self.get_response_object(obj={"total": total}, context={"request": self.request})
+        return self.get_response_object(obj={"total": total_camera_channels}, context={"request": self.request})
 
 
 class CameraVPNUrlListController(BaseController):
@@ -592,7 +580,7 @@ class CameraVPNUrlActiveController(BaseController):
         if vpn_response.status_code != 200:
             raise VPNServiceUnavailableException("VPN service unavailable")
 
-        cache.set(key, vpn_response.json(), 3*60)
+        cache.set(key, vpn_response.json(), 5*60)
 
         return self.get_response(vpn_response.json())
 
@@ -602,7 +590,7 @@ class CameraVpnUrlStatisticController(BaseController):
     def _execute(self, *args, **kwargs):
         user = self.request.user
 
-        filterset = CameraVPNUrlFilter(self.request.query_params, queryset=CameraVPNUrl.objects.all()).qs
+        filterset = CameraVPNUrlStatisticFilter(self.request.query_params, queryset=CameraVPNUrl.objects.all()).qs
 
         if user.role in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_OPERATOR]:
             results = (
@@ -617,7 +605,7 @@ class CameraVpnUrlStatisticController(BaseController):
                         0
                     )
                 )
-                .values(name=F("region_choices"), url_count=F("vpn_url_count"))
+                .values("region_choices", url_count=F("vpn_url_count"))
             )
         else:
             results = (
@@ -632,7 +620,7 @@ class CameraVpnUrlStatisticController(BaseController):
                         0
                     )
                 )
-                .values("name", url_count=F("vpn_url_count"))
+                .values(region_choices=F("name"), url_count=F("vpn_url_count"))
             )
 
         return Response(results, status=status.HTTP_200_OK)
