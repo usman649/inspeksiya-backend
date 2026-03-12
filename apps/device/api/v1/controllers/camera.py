@@ -610,18 +610,18 @@ class CameraVpnUrlStatisticController(BaseController):
             )
         else:
             results = (
-                City.objects.filter(region_id=user.region.id).annotate(
+                Region.objects.filter(id=user.region.id).annotate(
                     vpn_url_count=Coalesce(
                         Count(
-                            "facilities_city__cameras_vpn_facility__camera_vpn_urls",
-                            filter=Q(facilities_city__cameras_vpn_facility__is_active=True,
-                            facilities_city__cameras_vpn_facility__camera_vpn_urls__in=filterset),
+                            "facilities_region__cameras_vpn_facility__camera_vpn_urls",
+                            filter=Q(facilities_region__cameras_vpn_facility__is_active=True,
+                            facilities_region__cameras_vpn_facility__camera_vpn_urls__in=filterset),
                             distinct=True
                         ),
                         0
                     )
                 )
-                .values(region_choices=F("name"), url_count=F("vpn_url_count"))
+                .values("region_choices", url_count=F("vpn_url_count"))
             )
 
         return Response(results, status=status.HTTP_200_OK)
