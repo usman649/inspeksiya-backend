@@ -68,9 +68,13 @@ class ObjectStatisticsSerializer(serializers.Serializer):
 
 
 class RegionSerializer(serializers.ModelSerializer):
+    facility_quantity = serializers.IntegerField(read_only=True, default=0)
+    camera_quantity = serializers.IntegerField(read_only=True, default=0)
+    camera_vpn_quantity = serializers.IntegerField(read_only=True, default=0)
     class Meta:
         model = Region
-        fields = ("id", "name", "shaffof_region_id", "region_choices")
+        fields = ("id", "name", "shaffof_region_id", "region_choices",
+                  "facility_quantity", "camera_quantity", "camera_vpn_quantity")
 
 
 class CitySerializer(serializers.ModelSerializer):

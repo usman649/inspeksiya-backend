@@ -9,6 +9,7 @@ from rest_framework import status
 
 from apps.authentication.models import User
 from apps.core.controllers import BaseCRUDController, BaseController
+from apps.device.api.v1.serializers.camera import CameraVPNFacilityShortSerializer
 from apps.device.models import CameraVPN, CameraVPNUrl,Camera
 from apps.object.api.v1.filters.object_filter import (
     FacilityFilter,
@@ -51,6 +52,7 @@ from apps.object.api.v1.serializers.object import (
     FacilityCustomCreateUpdateSerializer,
     ApplicationStatusSerializer,
     FacilityCameraVPNStreamSerializer,
+    RegionSerializer
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -218,114 +220,61 @@ class ObjectsQuantityController(BaseController):
 
     def _execute(self, *args, **kwargs):
         user = self.request.user
+        active_statuses = ('in_process', 'freezed', 'stopped')
+        fac_type = Facility.FacilityApplicationType.FACILITY
 
-        is_global_user = user.role in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]
-        region_filter_sql = "" if is_global_user else "AND r.id = %s"
-        params = [] if is_global_user else [user.region.id]
+        region_filter = ""
+        params = [active_statuses, fac_type]
 
-        query = f"""
-        WITH camera AS (
-            SELECT facility_id, SUM(channel) AS cam_count
-            FROM device_camera
-            WHERE is_active = TRUE
+        if user.role not in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+            region_filter = "WHERE r.id = %s"
+            params.append(user.region.id)
+
+        sql = f"""
+        SELECT 
+            r.id, r.name, r.region_choices, r.shaffof_region_id,
+            COUNT(DISTINCT f.id) AS facility_quantity,
+            COALESCE(SUM(cam.total_ch), 0) AS camera_quantity,
+            COALESCE(SUM(vpn.total_urls), 0) AS camera_vpn_quantity,
+            COUNT(DISTINCT CASE WHEN cam.total_ch > 0 OR vpn.total_urls > 0 THEN f.id END) AS has_camera_count
+        FROM {Region._meta.db_table} r
+        LEFT JOIN {Facility._meta.db_table} f 
+            ON f.region_id = r.id 
+            AND f.status IN %s 
+            AND f.facility_application_type = %s
+        LEFT JOIN (
+            SELECT facility_id, SUM(channel) as total_ch 
+            FROM {Camera._meta.db_table} 
+            WHERE is_active = TRUE 
             GROUP BY facility_id
-        ),
-        vpn AS (
-            SELECT cv.facility_id, COUNT(cvu.id) AS vpn_count
-            FROM device_cameravpn cv
-            JOIN device_cameravpnurl cvu 
-                ON cvu.camera_vpn_id = cv.id
-            WHERE cv.is_active = TRUE
-            GROUP BY cv.facility_id
-        ),
-        facility AS (
-            SELECT
-                f.id,
-                f.region_id,
-                COALESCE(c.cam_count,0) AS cam_count,
-                COALESCE(v.vpn_count,0) AS vpn_count,
-                CASE 
-                    WHEN COALESCE(c.cam_count,0) > 0 
-                      OR COALESCE(v.vpn_count,0) > 0 
-                    THEN 1 ELSE 0 
-                END AS has_camera
-            FROM object_facility f
-            LEFT JOIN camera c ON c.facility_id = f.id
-            LEFT JOIN vpn v ON v.facility_id = f.id
-            WHERE f.facility_application_type = 'facility'
-              AND f.status IN ('in_process','freezed','stopped')
-        ),
-        region_list AS (
-            SELECT
-                r.id,
-                r.name,
-                r.region_choices,
-                COUNT(f.id) AS facility_quantity,
-                SUM(f.cam_count) AS camera_quantity,
-                SUM(f.vpn_count) AS camera_vpn_quantity,
-                SUM(f.has_camera) AS facility_with_camera
-            FROM object_region r
-            LEFT JOIN facility f ON f.region_id = r.id
-            WHERE 1=1 {region_filter_sql}
-            GROUP BY r.id, r.name, r.region_choices
-        )
-        
-        SELECT
-            SUM(facility_quantity) OVER() AS total_fac_qty,
-            SUM(camera_quantity) OVER() AS total_cam_qty,
-            SUM(camera_vpn_quantity) OVER() AS total_vpn_qty,
-            SUM(facility_with_camera) OVER() AS total_fac_with_camera,
-            id,
-            name,
-            region_choices,
-            facility_quantity,
-            camera_quantity,
-            camera_vpn_quantity
-        FROM region_list
-        ORDER BY id;
+        ) cam ON cam.facility_id = f.id
+        LEFT JOIN (
+            SELECT cvp.facility_id, COUNT(cvu.id) as total_urls
+            FROM {CameraVPN._meta.db_table} cvp
+            JOIN {CameraVPNUrl._meta.db_table} cvu ON cvu.camera_vpn_id = cvp.id
+            WHERE cvp.is_active = TRUE
+            GROUP BY cvp.facility_id
+        ) vpn ON vpn.facility_id = f.id
 
+        {region_filter}
+        GROUP BY r.id, r.name, r.region_choices, r.shaffof_region_id
+        ORDER BY r.id
         """
 
-        with connection.cursor() as cursor:
-            cursor.execute(query, params)
-            rows = cursor.fetchall()
+        regions = list(Region.objects.raw(sql, params))
 
-        if not rows:
-            return self.get_response_object(obj={
-                "facility_quantity": 0,
-                "facility_with_camera": 0,
-                "total_camera_quantity": 0,
-                "total_vpn_camera_quantity": 0,
-                "regions_facility_quantity": [],
-            }, context={"request": self.request})
+        data = {
+            "facility_quantity": sum(r.facility_quantity for r in regions),
+            "facility_with_camera": sum(r.has_camera_count for r in regions),
+            "total_camera_quantity": sum(r.camera_quantity for r in regions),
+            "total_vpn_camera_quantity": sum(r.camera_vpn_quantity for r in regions),
+            "regions_facility_quantity": RegionSerializer(regions, many=True).data,
+        }
 
-        total_fac_qty = rows[0][0] or 0
-        total_cam_qty = rows[0][1] or 0
-        total_vpn_qty = rows[0][2] or 0
-        total_fac_with_camera = rows[0][3] or 0
+        return self.get_response_object(obj=data, context={"request": self.request})
 
-        regions_data = [
-            {
-                "id": row[4],
-                "name": row[5],
-                "region_choices": row[6],
-                "facility_quantity": row[7] or 0,
-                "camera_quantity": row[8] or 0,
-                "camera_vpn_quantity": row[9] or 0,
-            }
-            for row in rows
-        ]
 
-        return self.get_response_object(
-            obj={
-                "facility_quantity": total_fac_qty,
-                "facility_with_camera": total_fac_with_camera,
-                "total_camera_quantity": total_cam_qty,
-                "total_vpn_camera_quantity": total_vpn_qty,
-                "regions_facility_quantity": regions_data,
-            },
-            context={"request": self.request},
-        )
+
 
 class FacilityListController(BaseCRUDController):
     response_serializer_class = FacilityShortSerializer
