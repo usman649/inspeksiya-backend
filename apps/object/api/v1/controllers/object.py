@@ -234,20 +234,12 @@ class ObjectsQuantityController(BaseController):
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
                     camera_quantity=Coalesce(
-                        RawSQL(
-                            f"""
-                            SELECT SUM(dc.channel)
-                            FROM {Camera._meta.db_table} dc
-                                JOIN {Facility._meta.db_table} f ON f.id = dc.facility_id
-                            WHERE f.region_id = "{Region._meta.db_table}"."id"
-                              AND dc.is_active = TRUE
-                              AND f.status IN %s
-                              AND f.facility_application_type = %s
-                            """,
-                            (tuple(active_statuses), Facility.FacilityApplicationType.FACILITY),
-                            output_field=IntegerField()
+                        Count(
+                            "facilities_region__cameras",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                            distinct=True,
                         ),
-                        0
+                        0,
                     ),
                     camera_vpn_quantity=Coalesce(
                         Count(
@@ -296,20 +288,12 @@ class ObjectsQuantityController(BaseController):
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
                     camera_quantity=Coalesce(
-                        RawSQL(
-                            f"""
-                            SELECT SUM(dc.channel)
-                            FROM {Camera._meta.db_table} dc
-                                JOIN {Facility._meta.db_table} f ON f.id = dc.facility_id
-                            WHERE f.region_id = "{Region._meta.db_table}"."id"
-                              AND dc.is_active = TRUE
-                              AND f.status IN %s
-                              AND f.facility_application_type = %s
-                            """,
-                            (tuple(active_statuses), Facility.FacilityApplicationType.FACILITY),
-                            output_field=IntegerField()
+                        Count(
+                            "facilities_region__cameras",
+                            filter=Q(facilities_region__cameras__is_active=True),
+                            distinct=True,
                         ),
-                        0
+                        0,
                     ),
                     camera_vpn_quantity=Coalesce(
                         Count(
