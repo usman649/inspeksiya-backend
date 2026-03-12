@@ -2097,21 +2097,3 @@ class FacilityCameraVPNStreamController(BaseCRUDController):
 
         return self.get_response_object(streams, context={"request": self.request})
 
-# SELECT
-#     r.id,
-#     r.name,
-#     r.region_choices,
-#     COUNT(DISTINCT f.id) AS facility_quantity,
-#     COALESCE(SUM(c.channel), 0) AS camera_quantity, COALESCE(count(cv.id)) as camera_vpn_quantity
-# FROM object_region r
-# LEFT JOIN object_facility f ON r.id = f.region_id
-#     AND f.status IN ('in_process', 'freezed', 'stopped')
-#     AND f.facility_application_type = 'facility'
-# LEFT JOIN device_camera c ON f.id = c.facility_id AND c.is_active = TRUE
-# LEFT JOIN device_cameravpn cv ON f.id = cv.facility_id
-# LEFT JOIN device_cameravpnurl cvu ON cv.id = cvu.camera_vpn_id
-# GROUP BY r.id, r.name, r.region_choices
-
-#  select
-# (select count(1) from object_facility as f where f.facility_application_type = 'facility' and f.status in ('in_process', 'freezed', 'stopped')) as facility_quantity
-# ;
