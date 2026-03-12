@@ -234,8 +234,8 @@ class ObjectsQuantityController(BaseController):
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
                     camera_quantity=Coalesce(
-                        Count(
-                            "facilities_region__cameras",
+                        Sum(
+                            "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                             distinct=True,
                         ),
@@ -288,8 +288,8 @@ class ObjectsQuantityController(BaseController):
                 .annotate(
                     facility_quantity=Count("facilities_region", distinct=True),
                     camera_quantity=Coalesce(
-                        Count(
-                            "facilities_region__cameras",
+                        Sum(
+                            "facilities_region__cameras__channel",
                             filter=Q(facilities_region__cameras__is_active=True),
                             distinct=True,
                         ),
