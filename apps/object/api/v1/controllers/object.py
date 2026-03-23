@@ -331,6 +331,7 @@ class ObjectsQuantityController(BaseController):
                 "total_vpn_camera_quantity": total_object.get("total_v") or 0,
                 "regions_facility_quantity": regions_data,
             },
+
             context={"request": self.request},
         )
 
