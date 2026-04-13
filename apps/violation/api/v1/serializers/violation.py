@@ -82,7 +82,6 @@ class ViolationListSerializer(serializers.ModelSerializer):
             "description",
             "violation_type",
             "violation_status",
-            "violation_ai_data",
             "created_at",
         )
 
