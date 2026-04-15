@@ -105,9 +105,31 @@ class ViolationTypeCountListSerializer(serializers.Serializer):
     car_wash = serializers.IntegerField(default=0)
     action_detected = serializers.IntegerField(default=0)
 
+class ViolationSecondListSerializer(serializers.ModelSerializer):
+    facility = FacilityViolationShortSerializer(read_only=True)
+    inspector = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Violation
+        fields = (
+            "id",
+            "facility",
+            "inspector",
+            "video",
+            "image",
+            "description",
+            "violation_type",
+            "violation_status",
+            "created_at",
+        )
+
+    def get_inspector(self, obj):
+        if obj.facility and obj.facility.inspector:
+            return InspectorViolationShortSerializer(obj.facility.inspector).data
+        return None
 
 class ViolationOperatorViolationCalendarSerializer(serializers.Serializer):
-    violations = ViolationListSerializer(many=True)
+    violations = ViolationSecondListSerializer(many=True)
     operator_violations = OperatorViolationListSerializer(many=True)
 
 
