@@ -11,6 +11,7 @@ from apps.device.api.v1.serializers.camera import (
 )
 from apps.device.models import Camera
 from apps.device.api.v1.filters.device_filter import CameraFilter
+from apps.core.api.v1.serializers.log import LogSerializer
 
 
 class CameraCreateListController(BaseCRUDController):
@@ -21,6 +22,18 @@ class CameraCreateListController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         camera = serializer.save()
+
+        log_data = {
+            "user": self.request.user.id,
+            "log_type": "facility_camera",
+            "method": "post",
+            "action": "add",
+            "payload": {"id": camera.id},
+        }
+        log_serializer = LogSerializer(data=log_data)
+        if log_serializer.is_valid():
+            log_serializer.save()
+
         return self.get_response_object(
             camera,
             status_code=status.HTTP_201_CREATED,
@@ -32,8 +45,10 @@ class CameraCreateListController(BaseCRUDController):
             User.UserRoles.SUPERADMIN,
             User.UserRoles.REPUBLIC_OPERATOR,
         ]:
-            return Camera.objects.all()
-        return Camera.objects.filter(facility__region=self.request.user.region)
+            return Camera.objects.filter(is_active=True)
+        return Camera.objects.filter(
+            facility__region=self.request.user.region, is_active=True
+        )
 
     def get(self, *args, **kwargs) -> Response:
         cameras = CameraFilter(
@@ -56,6 +71,7 @@ class CameraUpdateDetailDeleteController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         camera_obj = serializer.save()
+
         return self.get_response_object(camera_obj, context={"request": self.request})
 
     def get(self, *args, **kwargs) -> Response:

@@ -2,12 +2,14 @@ from requests import Response
 from rest_framework import status
 
 from apps.authentication.models import User
+from apps.core.api.v1.filters.base import LogFilter
 from apps.core.api.v1.serializers.event import (
     EventCreatUpdateSerializer,
 )
+from apps.core.api.v1.serializers.log import LogSerializer
 from apps.core.controllers import BaseCRUDController
 from apps.core.controllers.controllers import BaseController
-from apps.core.models import Event
+from apps.core.models import Event, Log
 from apps.object.api.v1.serializers.object import (
     RegionSerializer,
     CitySerializer,
@@ -96,3 +98,18 @@ class EventUpdateDeleteController(BaseCRUDController):
             status_code=status.HTTP_204_NO_CONTENT,
             context={"request": self.request},
         )
+
+
+class LogListController(BaseController):
+    response_serializer_class = LogSerializer
+
+    def _execute(self, *args, **kwargs):
+        user = self.request.user
+        if user.role in [
+            User.UserRoles.SUPERADMIN,
+        ]:
+            logs = Log.objects.all().order_by("-created_at")
+        else:
+            logs = Log.objects.exclude(method=Log.Method.ERROR)
+        logs = LogFilter(self.request.query_params, queryset=logs).qs
+        return self.get_paginated_response(logs, context={"request": self.request})

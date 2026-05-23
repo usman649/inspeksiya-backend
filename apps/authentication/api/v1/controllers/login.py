@@ -1,6 +1,7 @@
 from apps.authentication.api.v1.filters.user_filter import UserFilter
-from drf_yasg.openapi import Response
 from rest_framework import status
+from rest_framework.response import Response
+
 
 from apps.authentication.api.v1.business_logic.user_manager import UserManager
 from apps.authentication.api.v1.serializers.user import (
@@ -11,6 +12,7 @@ from apps.authentication.api.v1.serializers.user import (
     InspectorQuantitySerializer,
     UserAdditionalInformationSerializer,
     UserSerializerCreateUpdateWithoutShaffof,
+    MeSerializer,
 )
 from apps.authentication.models import User
 from apps.core.controllers import BaseController, BaseCRUDController
@@ -24,15 +26,15 @@ class InspektorStatisticsController(BaseController):
         if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
 
             inspector_count = (
-                User.objects.filter(
-                    role="inspector",
-                )
+                User.objects.filter(role="inspector", is_active=True)
                 .select_related("region", "city")
                 .count()
             )
         else:
             inspector_count = (
-                User.objects.filter(role="inspector", region=user.region)
+                User.objects.filter(
+                    role="inspector", region=user.region, is_active=True
+                )
                 .select_related("region", "city")
                 .count()
             )
@@ -62,9 +64,106 @@ class UserLoginController(BaseController):
         )
 
 
-class UserByIDADetailUpdateController(BaseCRUDController):
+class UserByIDADetailUpdateDeleteController(BaseCRUDController):
     response_serializer_class = UserGetSerializer
     serializer_class = UserSerializerCreateUpdateWithoutShaffof
+
+    def __init__(self, request, user_obj: User):
+        super().__init__(request)
+        self.user_obj = user_obj
+
+    def get(self, *args, **kwargs) -> Response:
+        return self.get_response_object(
+            self.user_obj,
+            context={"request": self.request},
+            status_code=status.HTTP_200_OK,
+        )
+
+    def patch(self, *args, **kwargs) -> Response:
+        serializer = self.serializer_class(
+            data=self.request.data,
+            instance=self.user_obj,
+            context={"request": self.request},
+            partial=True,
+        )
+        serializer.is_valid(raise_exception=True)
+        user_obj = serializer.save()
+        return self.get_response_object(
+            user_obj, status_code=status.HTTP_200_OK, context={"request": self.request}
+        )
+
+    def delete(self, *args, **kwargs) -> Response:
+        user_id = self.user_obj.id
+        current_user = self.request.user
+
+        if not user_id:
+            return Response(
+                {"message": "user_id is required"}, status=status.HTTP_400_BAD_REQUEST
+            )
+
+        allowed_deletable_roles = {
+            User.UserRoles.SUPERADMIN: {
+                User.UserRoles.REPUBLIC_HR,
+                User.UserRoles.REPUBLIC_OPERATOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+            },
+            User.UserRoles.REPUBLIC_HR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+            },
+            User.UserRoles.REPUBLIC_OPERATOR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+            },
+            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
+            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
+            User.UserRoles.INSPECTOR: set(),
+        }
+
+        target_user = User.objects.filter(id=user_id).first()
+        if not target_user:
+            return Response(
+                {"message": "self_delete"}, status=status.HTTP_404_NOT_FOUND
+            )
+
+        if target_user.role not in allowed_deletable_roles.get(
+            current_user.role, set()
+        ):
+            return Response(
+                {"message": "not_access"}, status=status.HTTP_405_METHOD_NOT_ALLOWED
+            )
+
+        allowed_region_roles = {
+            User.UserRoles.OPERATOR: {User.UserRoles.INSPECTOR},
+            User.UserRoles.HR: {User.UserRoles.OPERATOR, User.UserRoles.INSPECTOR},
+        }
+        allowed_targets = allowed_region_roles.get(current_user.role, set())
+        if (
+            target_user.role in allowed_targets
+            and target_user.region != current_user.region
+        ):
+            return Response(
+                {"message": "not_belong_to_delete"},
+                status=status.HTTP_405_METHOD_NOT_ALLOWED,
+            )
+
+        target_user.delete()
+        return self.get_response_object(
+            status_code=status.HTTP_204_NO_CONTENT,
+            context={"request": self.request},
+        )
+
+
+class UserMeDetailController(BaseCRUDController):
+    response_serializer_class = UserGetSerializer
+    serializer_class = MeSerializer
 
     def __init__(self, request, user_obj: User):
         super().__init__(request)
@@ -134,7 +233,11 @@ class UserCreateListController(BaseCRUDController):
     def _get_user_queryset(self):
         user = self.request.user
 
-        if user.get_role() in [User.UserRoles.SUPERADMIN, User.UserRoles.REPUBLIC_HR]:
+        if user.get_role() in [
+            User.UserRoles.SUPERADMIN,
+            User.UserRoles.REPUBLIC_HR,
+            User.UserRoles.REPUBLIC_OPERATOR,
+        ]:
             queryset = User.objects.select_related("region", "city").prefetch_related(
                 "user_additional_informations"
             )
@@ -167,4 +270,52 @@ class UserCreateListController(BaseCRUDController):
 
     def get(self, *args, **kwargs) -> Response:
         users = self._get_user_queryset()
+        current_user = self.request.user
+
+        user_filter = {
+            User.UserRoles.SUPERADMIN: {
+                User.UserRoles.REPUBLIC_HR,
+                User.UserRoles.REPUBLIC_OPERATOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+                User.UserRoles.REPUBLIC_INSPECTOR,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+            },
+            User.UserRoles.REPUBLIC_HR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.HR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.REPUBLIC_OPERATOR,
+                User.UserRoles.REPUBLIC_INSPECTOR,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+            },
+            User.UserRoles.REPUBLIC_OPERATOR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+                User.UserRoles.REPUBLIC_COMPLAINANT,
+                User.UserRoles.REPUBLIC_INSPECTOR,
+            },
+            User.UserRoles.OPERATOR: {
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+            },
+            User.UserRoles.HR: {
+                User.UserRoles.OPERATOR,
+                User.UserRoles.INSPECTOR,
+                User.UserRoles.COMPLAINANT,
+            },
+        }
+
+        if current_user.role not in user_filter:
+            raise ValueError(status.HTTP_405_METHOD_NOT_ALLOWED)
+
+        allowed_roles = user_filter[current_user.role]
+        users = users.filter(role__in=allowed_roles)
+
+        users = users.exclude(id=current_user.id)
+
         return self.get_paginated_response(users, context={"request": self.request})

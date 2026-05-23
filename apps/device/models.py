@@ -43,6 +43,7 @@ class Camera(CreatedUpdatedAbstractModel):
     devic_token = models.CharField(max_length=255, null=True, blank=True)
     is_active = models.BooleanField(default=True)
     camera_type = models.CharField(choices=CameraType.choices, default=CameraType.IP)
+    channel = models.PositiveIntegerField(null=True)
 
     def __str__(self):
         return f"{self.device_no} - {self.name} - {self.facility}"
@@ -68,7 +69,7 @@ class Tablet(CreatedUpdatedAbstractModel):
         null=True,
         related_name="inspector_tablet",
     )
-    device_no = models.PositiveIntegerField()
+    device_no = models.CharField()
     given_at = models.DateField(blank=True, null=True)
     tablet_type = models.CharField(
         choices=TabletType.choices, default=TabletType.SAMSUNG
@@ -87,3 +88,20 @@ class Image(CreatedUpdatedAbstractModel):
 
     def __str__(self):
         return f"Image {self.id}"
+
+
+class TabletData(CreatedUpdatedAbstractModel):
+    class ConnectionStatus(models.TextChoices):
+        HAS_INTERNET = "has_internet", _("Has internet")
+        NO_INTERNET = "no_internet", _("No internet")
+
+    device_id = models.CharField(max_length=255)
+    lat = models.CharField()
+    long = models.CharField()
+    battery_percentage = models.PositiveSmallIntegerField()
+    connection_status = models.CharField(
+        choices=ConnectionStatus.choices, default=ConnectionStatus.HAS_INTERNET
+    )
+
+    def __str__(self):
+        return str(self.id)

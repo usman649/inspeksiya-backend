@@ -9,6 +9,7 @@ from apps.object.models import Facility
 from apps.authentication.models import User
 from apps.object.api.v1.filters.object_filter import FacilityMapFilter
 from apps.device.api.v1.filters.device_filter import CameraMapFilter
+from django.db.models import Case, When, Count, Q
 
 
 class FacilityMapController(BaseController):
@@ -22,14 +23,37 @@ class FacilityMapController(BaseController):
         ]:
             return (
                 Facility.objects.filter(
-                    facility_application_type=Facility.FacilityApplicationType.FACILITY
+                    facility_application_type=Facility.FacilityApplicationType.FACILITY,
+                    is_shaffof=True,
+                ).annotate(
+                    camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
+                    has_camera=Case(
+                        When(camera_count__gt=0, then=True),
+                        default=False,
+                    ),
+                    facility_camera_count=Count(
+                        "id", filter=Q(cameras__is_active=True), distinct=True
+                    ),
                 ),
-                Camera.objects.all(),
+                Camera.objects.filter(is_active=True),
             )
-        return Facility.objects.filter(
-            facility_application_type=Facility.FacilityApplicationType.FACILITY
-        ).filter(region=user.region), Camera.objects.filter(
-            facility__region=user.region
+        return (
+            Facility.objects.filter(
+                facility_application_type=Facility.FacilityApplicationType.FACILITY,
+                is_shaffof=True,
+            )
+            .filter(region=user.region)
+            .annotate(
+                camera_count=Count("cameras", filter=Q(cameras__is_active=True)),
+                has_camera=Case(
+                    When(camera_count__gt=0, then=True),
+                    default=False,
+                ),
+                facility_camera_count=Count(
+                    "id", filter=Q(cameras__is_active=True), distinct=True
+                ),
+            ),
+            Camera.objects.filter(facility__region=user.region, is_active=True),
         )
 
     def _execute(self, *args, **kwargs) -> Response:
@@ -40,6 +64,12 @@ class FacilityMapController(BaseController):
         filterset_camera = CameraMapFilter(
             self.request.query_params, queryset=camera_objects
         ).qs
+
+        total_channels = sum(camera.channel or 0 for camera in filterset_camera)
+        total_facilities = sum(
+            facility.facility_camera_count or 0 for facility in filterset_facility
+        )
+
         return Response(
             data={
                 "data": self.response_serializer_class(
@@ -47,7 +77,8 @@ class FacilityMapController(BaseController):
                 ).data,
                 "statistics": {
                     "total": len(filterset_facility),
-                    "camera_quantity": len(filterset_camera),
+                    "camera_quantity": total_channels,
+                    "facility_camera_count": total_facilities,
                 },
             }
         )

@@ -1,7 +1,12 @@
 from django.contrib import admin
 from django import forms
 from django.utils import timezone
-from apps.authentication.models import User, UserAdditionalInformation, Attendance
+from apps.authentication.models import (
+    User,
+    UserAdditionalInformation,
+    Attendance,
+    EmploymentContract,
+)
 from django.core.exceptions import ValidationError
 from apps.object.models import (
     City,
@@ -9,15 +14,16 @@ from apps.object.models import (
     Organization,
     Facility,
     FacilityFile,
-    FacilityStatus,
     Conclution,
-    FacilityApplicationStatus,
     FacilityBlocks,
     FacilitySupervisors,
+    CommissioningApplication,
+    Customer,
 )
-from apps.core.models import Event
-from apps.device.models import BodyCamera, Camera, Tablet, Image
+from apps.core.models import Event, Log
+from apps.device.models import BodyCamera, Camera, Tablet, Image, TabletData
 from apps.violation.models import Violation, OperatorViolation
+from apps.admin_panel.filter import FacilityTypeGroupFilter
 
 
 @admin.register(Conclution)
@@ -25,6 +31,11 @@ class ConclutionsAdmin(admin.ModelAdmin):
     list_display = ["id", "inspector", "facility", "created_at", "ended_at"]
     autocomplete_fields = ["inspector", "facility", "compliance"]
     search_fields = ["inspector__name", "facility__name"]
+
+
+@admin.register(EmploymentContract)
+class EmploymentContractAdmin(admin.ModelAdmin):
+    list_display = ["id", "user", "created_at"]
 
 
 @admin.register(Violation)
@@ -43,7 +54,7 @@ class BodyCameraAdmin(admin.ModelAdmin):
 
 @admin.register(Camera)
 class CameraAdmin(admin.ModelAdmin):
-    list_display = ["id", "facility", "device_no"]
+    list_display = ["id", "facility", "device_no", "is_active"]
     autocomplete_fields = ["facility"]
     search_fields = ["name", "facility__name"]
 
@@ -55,20 +66,8 @@ class ImageAdmin(admin.ModelAdmin):
     autocomplete_fields = ["camera"]
 
 
-@admin.register(FacilityApplicationStatus)
-class FacilityApplicationStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "facility", "status"]
-    autocomplete_fields = ["facility"]
-    list_filter = ["status"]
-
-
 class UserAdditionalInformationInline(admin.TabularInline):
     model = UserAdditionalInformation
-    extra = 0
-
-
-class FacilityApplicationStatusInline(admin.TabularInline):
-    model = FacilityApplicationStatus
     extra = 0
 
 
@@ -147,18 +146,6 @@ class FacilityFileAdmin(admin.ModelAdmin):
     autocomplete_fields = ["facility"]
 
 
-@admin.register(FacilityStatus)
-class FacilityStatusAdmin(admin.ModelAdmin):
-    list_display = ["id", "status"]
-    list_filter = ["status"]
-    autocomplete_fields = ["facility"]
-
-
-class FacilityStatusTabularInline(admin.TabularInline):
-    model = FacilityStatus
-    extra = 0
-
-
 class FacilityFileTabularInline(admin.TabularInline):
     model = FacilityFile
     extra = 0
@@ -175,15 +162,16 @@ class FacilityAdmin(admin.ModelAdmin):
         "id",
         "name",
     ]
+    list_filter = [
+        FacilityTypeGroupFilter,
+    ]
     search_fields = ["name"]
     autocomplete_fields = ["city", "inspector", "region"]
     inlines = [
         FacilityFileTabularInline,
         OrganizationTabularInline,
-        FacilityApplicationStatusInline,
         FacilityBlockInline,
         FacilitySupervisorsInline,
-        FacilityStatusTabularInline,
     ]
 
 
@@ -216,3 +204,31 @@ class OperatorViolationAdmin(admin.ModelAdmin):
         "facility__name",
     ]
     autocomplete_fields = ["inspector", "facility"]
+
+
+@admin.register(CommissioningApplication)
+class CommissioningApplicationAdmin(admin.ModelAdmin):
+    list_display = ["id", "customer", "status"]
+    list_filter = ["status"]
+
+
+admin.site.register(FacilityBlocks)
+
+
+@admin.register(Customer)
+class CustomerAdmin(admin.ModelAdmin):
+    list_display = ("id", "phone_number", "identification_number", "organization_name")
+    search_fields = ("id", "phone_number", "identification_number", "organization_name")
+
+
+@admin.register(TabletData)
+class TabletData(admin.ModelAdmin):
+    list_display = ("id", "device_id", "battery_percentage", "connection_status")
+    list_filter = ("connection_status",)
+    search_fields = ("device_id",)
+
+
+@admin.register(Log)
+class LogAdmin(admin.ModelAdmin):
+    list_display = ("id", "method", "action")
+    list_filter = ("method", "action")

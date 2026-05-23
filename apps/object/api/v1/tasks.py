@@ -1,19 +1,24 @@
 import logging
+import time
+
 import requests
 from celery import shared_task
 from django.conf import settings
-from apps.object.models import Facility
+
+from apps.authentication.models import UserAdditionalInformation
+from apps.object.models import Facility, CommissioningApplication, Customer
 from apps.object.api.v1.serializers import (
     FacilityShaffofUpdateSerializer,
     FacilityShaffofCreateSerializer,
     FacilityBlockSerializer,
     FacilitySupervisorSerializer,
-    FacilityApplicationStatusSerializer,
-    FacilityStatusCreateUpdateSerializer,
+    CommissioningApplicationSyncSerializer,
+    CommissioningApplicationBlockSerializer,
 )
 from apps.object.api.v1.business_logic.shaffof_integration import (
     ShaffofFacilityApplicationBusinessLogic,
 )
+
 
 logger = logging.getLogger(__name__)
 
@@ -33,7 +38,6 @@ def process_facility_sync_task(self, type_value, task_id):
         1: "registration",
         2: "re_registration",
         3: "facility",
-        4: "commissioning",
     }
 
     facility_type = types_mapping.get(type_value)
@@ -41,9 +45,10 @@ def process_facility_sync_task(self, type_value, task_id):
     logger.info(f"Processing sync - task_id: {task_id}, type: {facility_type}")
 
     try:
+        time.sleep(0.5)
         status_code, shaffof_data = (
             ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
-                type_=type_value, task_id=task_id
+                type_=type_value, task_id=task_id, self=self
             )
         )
 
@@ -66,27 +71,26 @@ def process_facility_sync_task(self, type_value, task_id):
             }
 
         facility = Facility.objects.filter(
-            task_id=task_id, facility_application_type=facility_type
+            shaffof_id=task_id, facility_application_type=facility_type
         ).first()
-
         if facility:
             result = _update_facility(facility, shaffof_data)
-            telegram_msg = (
-                f"Shaffof task_id: {task_id}, type: {facility_type}, "
-                f"status: {status_code}\n"
-                f"ZeroDev status: Updated successfully"
-            )
+            # telegram_msg = (
+            #     f"Shaffof task_id: {task_id}, type: {facility_type}, "
+            #     f"status: {status_code}\n"
+            #     f"ZeroDev status: Updated successfully"
+            # )
             logger.info(f"Facility updated - task_id: {task_id}")
         else:
             result = _create_facility(shaffof_data, facility_type, task_id)
-            telegram_msg = (
-                f"Shaffof task_id: {task_id}, type: {facility_type}, "
-                f"status: {status_code}\n"
-                f"ZeroDev status: Created successfully"
-            )
+            # telegram_msg = (
+            #     f"Shaffof task_id: {task_id}, type: {facility_type}, "
+            #     f"status: {status_code}\n"
+            #     f"ZeroDev status: Created successfully"
+            # )
             logger.info(f"Facility created - task_id: {task_id}")
 
-        send_telegram_notification(telegram_msg)
+        # send_telegram_notification(telegram_msg)
 
         return {"success": True, "task_id": task_id}
 
@@ -99,9 +103,27 @@ def process_facility_sync_task(self, type_value, task_id):
             f"status: {status_code if 'status_code' in locals() else 'N/A'}\n"
             f"ZeroDev status: ERROR - {error_msg}"
         )
-        send_telegram_notification(telegram_msg)
 
-        raise self.retry(exc=e, countdown=60)
+        # send_telegram_notification(telegram_msg)
+
+        raise self.retry(exc=e, countdown=10 * self.request.retries)
+
+
+@shared_task(bind=True, max_retries=1)
+def process_commissioning_sync_task(self, type_value, task_id):
+    status_code, shaffof_data = (
+        ShaffofFacilityApplicationBusinessLogic.get_applications_facilities(
+            type_=type_value, task_id=task_id, self=self
+        )
+    )
+    if status_code != 200:
+        return {
+            "success": False,
+            "task_id": task_id,
+            "reason": "Status code is not 200",
+        }
+    _create_commissioning_application(shaffof_data, task_id)
+    return
 
 
 def _update_facility(facility, shaffof_data):
@@ -110,8 +132,94 @@ def _update_facility(facility, shaffof_data):
     if data.get("region"):
         data["region"] = data["region"].get("id")
 
+    if data.get("district"):
+        data["city"] = data["district"].get("id")
+
     if data.get("inspector"):
         data["inspector"] = data["inspector"].get("id")
+
+    blocks = data.pop("blocks", None)
+    supervisors = data.pop("users", [])
+    shaffof_status = data.pop("status", {})
+
+    customer = None
+    for supervisor in supervisors:
+        if supervisor["role"]["id"] == 8:
+
+            data_customer = {
+                "organization_name": supervisor["organization_name"],
+                "identification_number": supervisor["identification_number"],
+                "phone_number": supervisor["phone_number"],
+            }
+
+            customer = Customer.objects.filter(
+                identification_number=data_customer["identification_number"]
+            ).first()
+
+            if customer is None:
+                customer = Customer.objects.create(**data_customer)
+            else:
+                customer.organization_name = data_customer["organization_name"]
+                customer.phone_number = data_customer["phone_number"]
+                customer.save()
+
+            supervisors.remove(supervisor)
+            break
+
+    if customer:
+        data["customer"] = customer.id
+
+    if (
+        facility.facility_application_type == "facility"
+        and data.get("inspector") is None
+    ):
+        data["inspector"] = _find_inspektor_shaffof_id(supervisors)
+
+    supervisors = [s for s in supervisors if s["role"]["id"] != 3]
+
+    if not UserAdditionalInformation.objects.filter(
+        shaffof_id=data.get("inspector")
+    ).exists():
+        data["inspector"] = None
+
+    # supervisors, blocks,
+
+    if blocks:
+        for block in blocks:
+            block["facility"] = facility.id
+            serializer_block = FacilityBlockSerializer(data=block)
+            serializer_block.is_valid(raise_exception=True)
+
+            if facility.blocks.filter(
+                shaffof_block_id=serializer_block.validated_data.get("shaffof_block_id")
+            ).exists():
+                continue
+
+            serializer_block.save()
+
+    if supervisors:
+        # facility.supervisors
+        for supervisor in supervisors:
+            supervisor["facility"] = facility.id
+            serializer_supervisor = FacilitySupervisorSerializer(data=supervisor)
+            serializer_supervisor.is_valid(raise_exception=True)
+
+            if facility.supervisors.filter(
+                shaffof_id=serializer_supervisor.validated_data.get("shaffof_id")
+            ).exists():
+                continue
+
+            serializer_supervisor.save()
+
+    if facility.facility_application_type in [
+        "registration",
+        "re_registration",
+        "commissioning",
+    ]:
+        data["application_status"] = _convert_application_status(shaffof_status)
+    else:
+
+        data["status"] = _convert_facility_status(shaffof_status)
 
     update_serializer = FacilityShaffofUpdateSerializer(
         facility, data=data, partial=True
@@ -127,19 +235,62 @@ def _create_facility(shaffof_data, facility_type, task_id):
     data = shaffof_data.get("data", {})
 
     blocks = data.pop("blocks", None)
-    supervisors = data.pop("supervisors", None)
+    supervisors = data.pop("users", [])
     shaffof_status = data.pop("status", {})
-    data.pop("users", [])
 
     if data.get("region"):
         data["region"] = data["region"].get("id")
+
+    if data.get("district"):
+        data["city"] = data["district"].get("id")
 
     if data.get("inspector"):
         data["inspector"] = data["inspector"].get("id")
 
     data["facility_application_type"] = facility_type
 
+    data["shaffof_id"] = task_id
+
+    customer = None
+    for supervisor in supervisors:
+        if supervisor["role"]["id"] == 8:
+
+            data_customer = {
+                "organization_name": supervisor["organization_name"],
+                "identification_number": supervisor["identification_number"],
+                "phone_number": supervisor["phone_number"],
+            }
+
+            customer = Customer.objects.filter(
+                identification_number=data_customer["identification_number"]
+            ).first()
+
+            if customer is None:
+                customer = Customer.objects.create(**data_customer)
+
+            supervisors.remove(supervisor)
+            break
+
+    if customer:
+        data["customer"] = customer.id
+
+    if facility_type == "facility" and data.get("inspector") is None:
+        data["inspector"] = _find_inspektor_shaffof_id(supervisors)
+
+    if not UserAdditionalInformation.objects.filter(
+        shaffof_id=data.get("inspector")
+    ).exists():
+        data["inspector"] = None
+
+    supervisors = [s for s in supervisors if s["role"]["id"] != 3]
+
+    if facility_type in ["registration", "re_registration", "commissioning"]:
+        data["application_status"] = _convert_application_status(shaffof_status)
+    else:
+        data["status"] = _convert_facility_status(shaffof_status)
+
     create_serializer = FacilityShaffofCreateSerializer(data=data)
+
     create_serializer.is_valid(raise_exception=True)
     create_serializer.save()
 
@@ -165,51 +316,81 @@ def _create_facility(shaffof_data, facility_type, task_id):
         )
     logger.info(f"No Created supervisors for facility {facility_id}")
 
-    if facility_type in ["registration", "re_registration", "commissioning"]:
-        _create_application_status(shaffof_status, facility_id)
-    else:
-        _create_facility_status(shaffof_status, facility_id)
-
     return {"created": True, "facility_id": facility_id}
 
 
-def _create_application_status(shaffof_status, facility_id):
+def _convert_application_status(shaffof_status):
     status_mapping = {
-        "Yangi": "new",
-        "Inspektorga yuborilgan": "inspector",
-        "Registratorda": "register",
-        "Qabul qilingan": "accepted",
-        "Rad etilgan": "rejected",
-        "Bekor qilingan": "cancelled",
-        "Inspeksiya boshlig'iga yuborildi": "inspector_director",
+        1: "new",
+        2: "inspector",
+        3: "register",
+        4: "accepted",
+        5: "rejected",
+        6: "cancelled",
+        7: "inspector_director",
+    }
+    application_status = status_mapping.get(shaffof_status.get("id"))
+
+    return application_status
+
+
+def _convert_facility_status(shaffof_status):
+    status_mapping = {
+        2: "in_process",
+        3: "freezed",
+        4: "stopped",
+        5: "finished",
+        6: "cancelled",
+    }
+    facility_status = status_mapping.get(shaffof_status.get("id"))
+
+    return facility_status
+
+
+def _find_inspektor_shaffof_id(supervisor_list):
+    for supervisor in supervisor_list:
+        if supervisor["role"]["id"] == 3 or supervisor["role"]["name"] == "Inspektor":
+            return supervisor["id"]
+
+
+def _create_commissioning_application(shaffof_data, task_id):
+    data = shaffof_data.get("data", {})
+    blocks = data.pop("blocks", None)
+    statuses = {
+        1: "new",
+        3: "assign_object",
+        4: "sent_to_organizations",
+        5: "at_inspector",
+        12: "at_operator",
+        13: "boss_reviewing",
+        20: "permit_issued",
+        11: "sent_to_department",
+        15: "inspection_rejected",
+        9: "organization_rejected",
+        10: "canceled",
+    }
+    status = statuses.get(data.get("status")) or "new"
+    payload = {
+        **data,
+        "task_id": task_id,
+        "shaffof_id": int(data.get("id")),
+        "status": status,
+        "city": data.get("district"),
     }
 
-    application_status = status_mapping.get(shaffof_status.get("name"))
-    shaffof_status["facility"] = facility_id
-    shaffof_status["status"] = application_status
-
-    serializer = FacilityApplicationStatusSerializer(data=shaffof_status)
+    serializer = CommissioningApplicationSyncSerializer(data=payload)
     serializer.is_valid(raise_exception=True)
-    serializer.save()
 
-    logger.info(f"Application status created for facility {facility_id}")
+    application, _ = CommissioningApplication.objects.update_or_create(
+        shaffof_id=serializer.validated_data["shaffof_id"],
+        defaults=serializer.validated_data,
+    )
 
+    if blocks:
+        for block in blocks:
+            block["commissioning_application"] = application.id
+            serializer_block = CommissioningApplicationBlockSerializer(data=block)
+            serializer_block.is_valid(raise_exception=True)
+            serializer_block.save()
 
-def _create_facility_status(shaffof_status, facility_id):
-    status_mapping = {
-        "Jarayonda": "in_process",
-        "Muzlatilgan": "freezed",
-        "To'xtatilgan": "stopped",
-        "Topshirilgan": "finished",
-        "Bekor qilingan": "cancelled",
-    }
-
-    facility_status = status_mapping.get(shaffof_status.get("name"))
-    shaffof_status["facility"] = facility_id
-    shaffof_status["name"] = facility_status
-
-    serializer = FacilityStatusCreateUpdateSerializer(data=shaffof_status)
-    serializer.is_valid(raise_exception=True)
-    serializer.save()
-
-    logger.info(f"Facility status created for facility {facility_id}")
+    return application

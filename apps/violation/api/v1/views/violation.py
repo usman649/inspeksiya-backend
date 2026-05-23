@@ -8,9 +8,14 @@ from apps.violation.api.v1.controllers.violation import (
     ViolationUpdateDetailController,
     ViolationRegionCountListController,
     ViolationTypeCountListController,
+    ViolationOperatorViolationCalendarController,
+    ViolationShaffofListController,
+    ViolationReportPageController,
+    ViolationExcelReportPageController,
 )
 from drf_yasg import openapi
 from apps.core.permissions import IsOperatorPermission
+from rest_framework.authentication import TokenAuthentication
 
 
 class ViolationUpdateDetailAPIView(APIViewObject):
@@ -157,3 +162,87 @@ class ViolationTypeCountListAPIView(APIView):
     )
     def get(self, request, *args, **kwargs):
         return ViolationTypeCountListController(request=request).execute()
+
+
+class ViolationOperatorViolationCalendarListAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ViolationOperatorViolationCalendarController},
+        tags=["Violation"],
+        operation_description="Violation Operator Violation Calendar",
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationOperatorViolationCalendarController(request=request).execute()
+
+
+class ViolationShaffofListAPIView(APIView):
+    authentication_classes = [TokenAuthentication]
+
+    @auto_schema(
+        controller_map={200: ViolationShaffofListController},
+        tags=["Violation"],
+        operation_description="Violation shaffof list",
+        manual_parameters=[
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Filter violation by type",
+                type=openapi.TYPE_INTEGER,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationShaffofListController(request=request).execute()
+
+
+class ViolationReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ViolationReportPageController},
+        tags=["ReportPage"],
+        operation_description="Violation report page",
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get all cities according to region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationReportPageController(request=request).execute()
+
+
+class ViolationExcelReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: ViolationExcelReportPageController},
+        tags=["ReportPage"],
+        operation_description="Violation excel report page",
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get all cities according to region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return ViolationExcelReportPageController(request=request).execute()
