@@ -5,6 +5,13 @@ from django.db.models import Q
 
 class EmploymentContractListFilter(filters.FilterSet):
     search = filters.CharFilter(method="filter_search", label="Search")
+    user = filters.NumberFilter(field_name="user__id")
+    start_date = filters.DateTimeFilter(
+        field_name="start_date", lookup_expr="gte", label="Start date"
+    )
+    end_date = filters.DateTimeFilter(
+        field_name="end_date", lookup_expr="lte", label="End date"
+    )
 
     class Meta:
         model = EmploymentContract
@@ -28,6 +35,12 @@ class EmploymentContractListFilter(filters.FilterSet):
 
 class UniversalDocumentFilter(filters.FilterSet):
     search = filters.CharFilter(method="filter_search", label="Search")
+    start_date = filters.DateTimeFilter(
+        field_name="created_at", lookup_expr="gte", label="Start date"
+    )
+    end_date = filters.DateTimeFilter(
+        field_name="created_at", lookup_expr="lte", label="End date"
+    )
 
     class Meta:
         model = UniversalDocument

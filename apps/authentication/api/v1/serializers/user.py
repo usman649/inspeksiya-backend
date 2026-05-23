@@ -1,6 +1,10 @@
 from rest_framework import serializers
+
 from apps.core.exceptions import ValidationError
-from apps.authentication.models import User, UserAdditionalInformation
+from apps.authentication.models import (
+    User,
+    UserAdditionalInformation,
+)
 from apps.device.api.v1.serializers.tablet import TabletListSerializer
 from apps.object.models import Region, City
 from apps.device.api.v1.serializers.device import BodyCameraListSerializer
@@ -109,7 +113,9 @@ class UserSerializerCreateUpdateWithoutShaffof(serializers.ModelSerializer):
             "is_active",
             "additional_info",
         )
-        write_only_fields = ("password",)
+        write_only_fields = (
+            "password",
+        )
 
     def create(self, validated_data):
         return User.objects.create_user(**validated_data)
@@ -165,6 +171,7 @@ class UserGetSerializer(serializers.ModelSerializer):
     region_choices = serializers.CharField(
         source="region.region_choices", read_only=True, allow_null=True
     )
+    is_contracted = serializers.SerializerMethodField()
 
     class Meta:
         model = User
@@ -183,6 +190,7 @@ class UserGetSerializer(serializers.ModelSerializer):
             "is_active",
             "additional_info",
             "inspector_tablet",
+            "is_contracted",
         )
 
     def get_region_name(self, obj):
@@ -191,10 +199,65 @@ class UserGetSerializer(serializers.ModelSerializer):
     def get_city_name(self, obj):
         return getattr(obj.city, "name", "")
 
+    def get_is_contracted(self, obj):
+        return obj.user_contracts.exists()
 
-class UserSelfUpdateSerializer(UserSerializerCreateUpdate):
-    class Meta(UserSerializerCreateUpdate.Meta):
+
+class MeSerializer(serializers.ModelSerializer):
+    old_password = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
+    password = serializers.CharField(
+        write_only=True,
+        required=False,
+        allow_blank=True,
+    )
+
+    class Meta:
+        model = User
+        fields = (
+            "id",
+            "username",
+            "old_password",
+            "password",
+            "full_name",
+            "phone_number",
+
+        )
+        write_only_fields = ("password", "old_password")
+
+    def update(self, instance, validated_data):
+        old_password = validated_data.pop("old_password", None)
+        new_password = validated_data.pop("password", None)
+        for attr, value in validated_data.items():
+            setattr(instance, attr, value)
+        if new_password is not None:
+            if not old_password:
+                raise serializers.ValidationError(
+                    {"old_password": "Old password is required."}
+                )
+
+            if not instance.check_password(old_password):
+                raise serializers.ValidationError(
+                    {"old_password": "Old password is incorrect."}
+                )
+
+            instance.set_password(new_password)
+
+        instance.save()
+        return instance
+
+
+class UserSelfUpdateSerializer(MeSerializer):
+    class Meta(MeSerializer.Meta):
         read_only_fields = ("role",)
+
+    def update(self, instance, validated_data):
+        if "username" in validated_data:
+            validated_data["username"] = validated_data["username"].lower().strip()
+        return super().update(instance, validated_data)
 
 
 class UserLoginSerializer(serializers.Serializer):
@@ -252,8 +315,8 @@ class InspectorSyncSerializer(serializers.Serializer):
     name = serializers.CharField(required=False, allow_blank=True)
     surname = serializers.CharField(required=False, allow_blank=True)
     middle_name = serializers.CharField(required=False, allow_blank=True)
-    login = serializers.CharField()
-    pinfl = serializers.CharField(max_length=14)
+    login = serializers.CharField(required=False, allow_blank=True)
+    pinfl = serializers.CharField(max_length=14, required=False, allow_blank=True)
     phone = serializers.CharField(required=False, allow_blank=True, max_length=14)
     organization_name = serializers.CharField(required=False, allow_blank=True)
     region = serializers.DictField(required=False)
@@ -286,21 +349,22 @@ class InspectorSyncSerializer(serializers.Serializer):
         ).strip()
 
         user = User.objects.create(
-            username=f"{validated_data['login']}_{validated_data['pinfl']}",
+            username=f"{validated_data.get('login', full_name)}_"
+                     f"{validated_data.get('pinfl', '')}",
             full_name=full_name,
             phone_number=validated_data.get("phone", ""),
-            region=validated_data["region"],
+            region=validated_data.get("region", None),
             role=User.UserRoles.INSPECTOR,
             is_active=True,
         )
-        user.set_password(validated_data["pinfl"])
+        user.set_password(validated_data.get("pinfl", full_name))
         user.save()
 
         return UserAdditionalInformation.objects.create(
             user=user,
-            shaffof_id=validated_data["id"],
-            organization_name=validated_data.get("organization_name", ""),
-            pinfl=validated_data["pinfl"],
+            shaffof_id=validated_data.get("id", 1),
+            organization_name=validated_data.get("organization_name", "Kiritilmagan"),
+            pinfl=validated_data.get("pinfl", ""),
         )
 
     def update(self, instance, validated_data):
@@ -330,3 +394,39 @@ class InspectorSyncSerializer(serializers.Serializer):
         instance.save()
 
         return instance
+
+
+class UserRoleCountSerializer(serializers.Serializer):
+    name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+
+    super_admin = serializers.IntegerField(required=False)
+    hr = serializers.IntegerField(required=False)
+    republic_hr = serializers.IntegerField(required=False)
+    operator = serializers.IntegerField(required=False)
+    republic_operator = serializers.IntegerField(required=False)
+    inspector = serializers.IntegerField(required=False)
+    republic_inspector = serializers.IntegerField(required=False)
+    complainant = serializers.IntegerField(required=False)
+    republic_complainant = serializers.IntegerField(required=False)
+
+    total = serializers.IntegerField(required=False)
+
+
+class OperatorViolationsSerializer(serializers.Serializer):
+    id = serializers.IntegerField(required=False)
+    full_name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+    region_name = serializers.CharField(required=False)
+    name = serializers.CharField(required=False)
+    ai_violation = serializers.IntegerField(required=False)
+    operator_violation = serializers.IntegerField(required=False)
+
+
+class InspectorFacilitySerializer(serializers.Serializer):
+    id = serializers.IntegerField()
+    full_name = serializers.CharField(required=False)
+    region_choices = serializers.CharField(required=False)
+    city_name = serializers.CharField(required=False)
+    facility_count = serializers.IntegerField(required=False)
+    conclusion_count = serializers.IntegerField(required=False)

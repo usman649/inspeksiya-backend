@@ -214,10 +214,28 @@ CELERY_ENABLE_UTC = True
 CELERY_BEAT_SCHEDULE = {
     "get-inspectors-1:00": {
         "task": "apps.authentication.tasks.get_inspectors",
-        "schedule": crontab(hour=1, minute=0),
+        "schedule": crontab(hour=0, minute=2),
     },
     "create-daily-camera-snapshots": {
         "task": "create_daily_camera_snapshots",
         "schedule": crontab(hour=10, minute=00),
     },
+    "clean-logs": {
+        "task": "apps.core.api.v1.tasks.clean_logs",
+        "schedule": crontab(hour=1, minute=0),
+    },
+    "fetch-body-cameras": {
+        "task": "fetch_body_cameras",
+        "schedule": crontab(hour=2, minute=0),
+    },
+}
+
+CACHES = {
+    "default": {
+        "BACKEND": "django_redis.cache.RedisCache",
+        "LOCATION": f"redis://{os.getenv('REDIS_HOST', '127.0.0.1')}:{os.getenv('REDIS_PORT', '6379')}/{os.getenv('REDIS_DB', '0')}",
+        "OPTIONS": {
+            "CLIENT_CLASS": "django_redis.client.DefaultClient",
+        }
+    }
 }

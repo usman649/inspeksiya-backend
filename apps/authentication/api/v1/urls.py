@@ -24,12 +24,42 @@ urlpatterns = [
     ),
     path(
         "users/<int:id>/",
-        views.UserByIDDetailUpdateAPIView.as_view(),
-        name="users-detail-update",
+        views.UserByIDDetailUpdateDeleteAPIView.as_view(),
+        name="users-detail-update-delete",
     ),
     path(
         "statistics/",
         views.InspektorStatisticsAPIView.as_view(),
         name="inspektor-statistics",
     ),
+
+    path("report-page/user/count/",
+         views.UserRoleCountView.as_view(),
+         name="report-page-user-count"),
+    path("report-page/user/excel/",
+         views.UserRoleExcelView.as_view(),
+         name="report-page-user-excel"),
+
+    path("report-page/operator-violation/count/",
+         views.OperatorViolationsView.as_view(),
+         name="report-page-operator-count-violations"),
+    path("report-page/operator-violation/count/excel/",
+         views.OperatorViolationsExcelView.as_view(),
+         name="report-page-operator-count-violations-excel"),
+
+    path("report-page/inspector/facility/",
+         views.InspectorFacilityView.as_view(),
+         name="report-page-inspector-facility"),
+
+    path("report-page/inspector/facility/excel/",
+         views.InspectorFacilityExcelView.as_view(),
+         name="report-page-inspector-facility-excel"),
+
+    path("report-page/user/conclusion/",
+         views.UserConclusionView.as_view(),
+         name="report-page-user-conclusion"),
+    path("report-page/user/conclusion/excel/",
+         views.UserConclusionExcelView.as_view(),
+         name="report-page-user-conclusion-excel"),
+
 ]

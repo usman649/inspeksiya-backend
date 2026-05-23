@@ -8,6 +8,8 @@ from apps.violation.api.v1.controllers.operator_violation import (
     OperatorViolationListController,
     OperatorViolationCreateController,
     OperatorViolationUpdateController,
+    OperatorViolationReportPageController,
+    OperatorViolationExcelReportPageController,
 )
 from drf_yasg import openapi
 
@@ -96,3 +98,55 @@ class OperatorViolationUpdateAPIView(APIViewObject):
         return OperatorViolationUpdateController(
             request=request, operator_violation_obj=self.get_object()
         ).execute()
+
+
+class OperatorViolationReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: OperatorViolationReportPageController},
+        tags=["ReportPage"],
+        operation_description="Operator violation report page",
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get all cities according to region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get operator violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return OperatorViolationReportPageController(request=request).execute()
+
+
+class OperatorViolationExcelReportPageAPIView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: OperatorViolationExcelReportPageController},
+        tags=["ReportPage"],
+        operation_description="Operator violation excel report page",
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Get all cities according to region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="type",
+                in_=openapi.IN_QUERY,
+                description="Get operator violations according to status or type",
+                type=openapi.TYPE_STRING,
+            ),
+        ],
+    )
+    def get(self, request, *args, **kwargs):
+        return OperatorViolationExcelReportPageController(request=request).execute()

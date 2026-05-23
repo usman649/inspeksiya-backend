@@ -1,7 +1,6 @@
 from django.urls import path
 from apps.object.api.v1 import views
 
-
 urlpatterns = [
     path("", views.FacilityListAPIView.as_view(), name="facility-list"),
     path("<int:id>/", views.FacilityCRUDAPIView.as_view(), name="facility-detail"),
@@ -24,16 +23,6 @@ urlpatterns = [
         "files/<int:id>/",
         views.FacilityFileUpdateDeleteAPIView.as_view(),
         name="facility-file-create",
-    ),
-    path(
-        "<int:id>/facilitiy-status/",
-        views.FacilityStatusCreateAPIView.as_view(),
-        name="facility-status-create",
-    ),
-    path(
-        "facilitiy-status/<int:id>/",
-        views.FacilityStatusUpdateDeleteAPIView.as_view(),
-        name="facility-status-create",
     ),
     path("map/", views.FacilityMapListAPIView.as_view(), name="facility-map-list"),
     path(
@@ -100,5 +89,76 @@ urlpatterns = [
         "applications-calendar/",
         views.ApplicationCalendarListAPIView.as_view(),
         name="applications-calendar-list",
+    ),
+    path(
+        "conclution/excel/",
+        views.ConclutionExcelAPIView.as_view(),
+        name="conclution-excel",
+    ),
+    path(
+        "commissioning-application/",
+        views.CommissioningApplicationListAPIView.as_view(),
+        name="commissioning-application-list",
+    ),
+    path(
+        "commissioning-application/<int:id>/",
+        views.CommissioningApplicationDetailAPIView.as_view(),
+        name="commissioning-application-detail",
+    ),
+    path("customer/", views.CustomerListAPIView.as_view(), name="customer-list"),
+    path(
+        "custom/",
+        views.FacilityCustomCreateAPIView.as_view(),
+        name="facility-custom-create",
+    ),
+    path(
+        "custom/<int:id>/",
+        views.FacilityCustomUpdateDeleteAPIView.as_view(),
+        name="facility-custom-update-delete",
+    ),
+    path(
+        "report-page/conclution/",
+        views.ConclutionReportPageAPIView.as_view(),
+        name="conclution-report-page",
+    ),
+    path(
+        "report-page/conclution/excel",
+        views.ConclutionExcelReportPageAPIView.as_view(),
+        name="conclution-excel-report-page",
+    ),
+    path(
+        "report-page/application/",
+        views.ApplicationResultView.as_view(),
+        name="report-page-application",
+    ),
+    path(
+        "report-page/excel/",
+        views.ApplicationResultExcelView.as_view(),
+        name="report-page-excel",
+    ),
+    path(
+        "report-page/facility/region/",
+        views.FacilityRegionCountReportPageView.as_view(),
+        name="report-page-facility-region-count",
+    ),
+    path(
+        "report-page/facility/region/excel/",
+        views.FacilityRegionCountReportPageExcelView.as_view(),
+        name="report-page-facility-region-count-excel",
+    ),
+    path(
+        "report-page/facility/violation/",
+        views.FacilityViolationsCountReportPageView.as_view(),
+        name="report-page-facility-violation-count",
+    ),
+    path(
+        "report-page/facility/violation/excel/",
+        views.FacilityViolationsCountReportPageExcelView.as_view(),
+        name="report-page-facility-violation-count-excel",
+    ),
+    path(
+        "<int:id>/camera-vpn/stream",
+        views.FacilityCameraVPNStreamAPIView.as_view(),
+        name="facility-camera-vpn-stream",
     ),
 ]
