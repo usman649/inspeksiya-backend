@@ -126,6 +126,39 @@ urlpatterns = [
         views.ConclutionExcelReportPageAPIView.as_view(),
         name="conclution-excel-report-page",
     ),
-    path("report-page/application/", views.ApplicationResultView.as_view(), name="report-page-application"),
-    path("report-page/excel/", views.ApplicationResultExcelView.as_view(), name="report-page-excel"),
+    path(
+        "report-page/application/",
+        views.ApplicationResultView.as_view(),
+        name="report-page-application",
+    ),
+    path(
+        "report-page/excel/",
+        views.ApplicationResultExcelView.as_view(),
+        name="report-page-excel",
+    ),
+    path(
+        "report-page/facility/region/",
+        views.FacilityRegionCountReportPageView.as_view(),
+        name="report-page-facility-region-count",
+    ),
+    path(
+        "report-page/facility/region/excel/",
+        views.FacilityRegionCountReportPageExcelView.as_view(),
+        name="report-page-facility-region-count-excel",
+    ),
+    path(
+        "report-page/facility/violation/",
+        views.FacilityViolationsCountReportPageView.as_view(),
+        name="report-page-facility-violation-count",
+    ),
+    path(
+        "report-page/facility/violation/excel/",
+        views.FacilityViolationsCountReportPageExcelView.as_view(),
+        name="report-page-facility-violation-count-excel",
+    ),
+    path(
+        "<int:id>/camera-vpn/stream",
+        views.FacilityCameraVPNStreamAPIView.as_view(),
+        name="facility-camera-vpn-stream",
+    ),
 ]

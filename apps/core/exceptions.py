@@ -232,6 +232,15 @@ class BodyCameraTrackingException(BaseAPIException):
         super().__init__(*args, **kwargs)
 
 
+class BodyCameraGetException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("Body camera external service get error")
+    default_message_key = "external_service_get_error"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
 class BodyCameraNotFoundException(BaseAPIException):
     status_code = status.HTTP_404_NOT_FOUND
     default_message = _("Body camera does not exist")
@@ -272,6 +281,51 @@ class InspectorNotFoundException(BaseAPIException):
     status_code = status.HTTP_404_NOT_FOUND
     default_message = _("Inspector not found")
     default_message_key = "inspector_not_found"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class VPNServiceUnavailableException(BaseAPIException):
+    status_code = status.HTTP_400_BAD_REQUEST
+    default_message = _("VPN service unavailable")
+    default_message_key = "vpn_service_unavailable"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class VPNServicePrivateKeyNotFoundException(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("Private key not returned from VPN service")
+    default_message_key = "private_key_not_returned"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class VPNServiceCouldNotGenerateException(BaseAPIException):
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    default_message = _("Could not generate a unique IP address after several attempts")
+    default_message_key = "could_not_generate"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class CameraVPNAlreadyExists(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("CameraVPN already exists")
+    default_message_key = "cameravpn_already_exists"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+
+
+class CameraVPNAlreadyAssignedToFacility(BaseAPIException):
+    status_code = status.HTTP_409_CONFLICT
+    default_message = _("Camera VPN already assigned to facility")
+    default_message_key = "cameravpn_already_assigned_to_facility"
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

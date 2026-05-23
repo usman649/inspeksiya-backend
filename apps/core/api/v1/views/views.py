@@ -136,6 +136,12 @@ class LogListAPIView(APIView):
                 description="Conclution filter by end date",
                 type=openapi.FORMAT_DATETIME,
             ),
+            openapi.Parameter(
+                name="is_integration",
+                in_=openapi.IN_QUERY,
+                description="Filter logs by integration",
+                type=openapi.TYPE_BOOLEAN,
+            ),
         ],
     )
     def get(self, request, *args, **kwargs):

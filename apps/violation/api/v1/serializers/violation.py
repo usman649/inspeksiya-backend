@@ -34,6 +34,8 @@ class ViolationStatisticsSerializer(serializers.Serializer):
 
 
 class ViolationCreateSerializer(serializers.ModelSerializer):
+    violation_ai_data = serializers.JSONField(default=[])
+
     class Meta:
         model = Violation
         fields = (

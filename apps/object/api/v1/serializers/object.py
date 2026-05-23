@@ -1,7 +1,10 @@
 from rest_framework import serializers
 
 from apps.authentication.models import User
-from apps.device.api.v1.serializers.camera import CameraResponseSerializer
+from apps.device.api.v1.serializers.camera import (
+    CameraResponseSerializer,
+    CameraVPNDetailSerializer,
+)
 from apps.object.models import (
     Facility,
     Region,
@@ -62,6 +65,8 @@ class ConclutionCreateSerializer(serializers.ModelSerializer):
 class ObjectStatisticsSerializer(serializers.Serializer):
     facility_quantity = serializers.IntegerField()
     facility_with_camera = serializers.IntegerField()
+    total_camera_quantity = serializers.IntegerField()
+    total_vpn_camera_quantity = serializers.IntegerField()
     regions_facility_quantity = serializers.ListField()
 
 
@@ -367,6 +372,7 @@ class OrganizationCreateUpdateSerializer(OrganizationSerializer):
 
 class FacilityDetailSerializer(FacilityShortSerializer):
     cameras = serializers.SerializerMethodField()
+    cameras_vpn_facility = serializers.SerializerMethodField()
     blocks = FacilityBlockSerializer(many=True, read_only=True)
     city = CitySerializer()
     customer = CustomerListSerializer()
@@ -397,12 +403,19 @@ class FacilityDetailSerializer(FacilityShortSerializer):
             "blocks",
             "cameras",
             "customer",
+            "cameras_vpn_facility",
         )
 
     def get_cameras(self, obj):
         active_cameras = obj.cameras.filter(is_active=True)
         return CameraResponseSerializer(
             active_cameras, many=True, context=self.context
+        ).data
+
+    def get_cameras_vpn_facility(self, obj):
+        active_cameras_vpn = obj.cameras_vpn_facility.filter(is_active=True)
+        return CameraVPNDetailSerializer(
+            active_cameras_vpn, many=True, context=self.context
         ).data
 
 
@@ -691,16 +704,15 @@ class ConclutionReportPageSerializer(serializers.Serializer):
     total = serializers.IntegerField()
 
 
-
 class ApplicationStatusSerializer(serializers.Serializer):
-    #type
+    # type
     name = serializers.CharField(required=False)
     region_choices = serializers.CharField(required=False)
     registration = serializers.IntegerField(required=False)
     re_registration = serializers.IntegerField(required=False)
     commissioning = serializers.IntegerField(required=False)
 
-    #status
+    # status
     new = serializers.IntegerField(required=False)
     inspector = serializers.IntegerField(required=False)
     register = serializers.IntegerField(required=False)
@@ -709,7 +721,7 @@ class ApplicationStatusSerializer(serializers.Serializer):
     cancelled = serializers.IntegerField(required=False)
     inspector_director = serializers.IntegerField(required=False)
 
-    #commissioning
+    # commissioning
     assign_object = serializers.IntegerField(required=False)
     sent_to_organizations = serializers.IntegerField(required=False)
     at_inspector = serializers.IntegerField(required=False)
@@ -723,6 +735,16 @@ class ApplicationStatusSerializer(serializers.Serializer):
     total = serializers.IntegerField(required=False)
 
 
+class FacilityStatusSerializer(serializers.Serializer):
+    facility_id = serializers.IntegerField(required=False)
+    name = serializers.CharField(required=False)
+    facility = serializers.CharField(required=False)
+    facility_count = serializers.IntegerField(required=False)
+    region_choices = serializers.CharField(required=False)
+    violation = serializers.IntegerField(required=False)
+    ai_violation = serializers.IntegerField(required=False)
+    camera = serializers.IntegerField(required=False)
 
 
-
+class FacilityCameraVPNStreamSerializer(serializers.Serializer):
+    streams = serializers.ListField()

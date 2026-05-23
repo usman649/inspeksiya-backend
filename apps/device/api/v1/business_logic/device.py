@@ -5,6 +5,7 @@ from apps.core.exceptions import (
     BodyCameraServiceLoginException,
     BodyCameraServiceLocationException,
     BodyCameraTrackingException,
+    BodyCameraGetException,
 )
 
 load_dotenv()
@@ -61,3 +62,16 @@ class DeviceBusinessLogic:
             return response_data
         except Exception:
             raise BodyCameraTrackingException()
+
+    @staticmethod
+    def get_all_devices_service(jsession):
+        url = (
+            f"{os.getenv("BASE_URL", "")}StandardApiAction_getDeviceByVehicle.action?"
+            f"jsession={jsession}"
+        )
+        try:
+            response = requests.get(url=url)
+            response_data = response.json().get("devices")
+            return response_data
+        except Exception:
+            return BodyCameraGetException()

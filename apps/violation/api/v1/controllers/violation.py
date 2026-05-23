@@ -105,7 +105,9 @@ class ViolationCreateListController(BaseCRUDController):
         return self.get_paginated_response(filterset, context={"request": self.request})
 
     def post(self, *args, **kwargs):
-        serializer = self.serializer_class(data=self.request.data)
+        serializer = self.serializer_class(
+            data=self.request.data, context={"request": self.request}
+        )
         serializer.is_valid(raise_exception=True)
         violation = serializer.save()
 
@@ -153,6 +155,7 @@ class ViolationUpdateDetailController(BaseCRUDController):
             user=self.request.user.id,
             payload={
                 "id": self.violation.id,
+                "violation_type": old.get('violation_type', ''),
                 "values": make_payload_values_for_update(old=old, new=new),
             },
         )

@@ -60,4 +60,58 @@ urlpatterns = [
         views.BodyCameraSyncAPIView.as_view(),
         name="body-camera-sync",
     ),
+    path("camera-vpn/", views.CameraVPNListAPIView.as_view(), name="camera-vpn-list"),
+    path(
+        "camera-vpn/create",
+        views.CameraVPNCreateAPIVIew.as_view(),
+        name="camera-vpn-create",
+    ),
+    path(
+        "camera-vpn/<int:id>/",
+        views.CameraVPNUpdateDetailAPIView.as_view(),
+        name="camera-vpn-update",
+    ),
+    path(
+        "camera-vpn-url/",
+        views.CameraVPNUrlCreateAPIView.as_view(),
+        name="camera-vpn-url-create",
+    ),
+    path(
+        "camera-vpn-url/<int:id>/",
+        views.CameraVPNUrlUpdateAPIView.as_view(),
+        name="camera-vpn-url-update",
+    ),
+    path(
+        "camera-vpn-url/<int:id>/delete/",
+        views.CameraVPNUrlDeleteAPIView.as_view(),
+        name="camera-vpn-url-delete",
+    ),
+    path(
+        "camera-vpn/statistics/",
+        views.CameraVPNStatisticsAPIView.as_view(),
+        name="camera-vpn-statistics"
+    ),
+    path(
+        "camera-and-camera-vpn/statistics",
+        views.CameraAndCameraVPNStatisticsAPIView.as_view(),
+        name="camera-and-camera-vpn-statistics",
+    ),
+    path(
+        "camera-vpn/urls/",
+        views.CameraVPNUrlListAPIView.as_view(),
+        name="camera-vpn-url-list"
+    ),
+    path(
+        "camera-vpn/operator/",
+        views.CameraVPNOperatorCreateAPIView.as_view(),
+        name="camera-vpn-operator-create"
+    ),
+    path('camera-vpn/status/statistics/',
+         views.CameraVPNUrlActiveAPIView.as_view(),
+         name='camera-vpn-url-active'
+    ),
+    path('camera-vpn/region/statistics/',
+         views.CameraVpnUrlStatisticAPIView.as_view(),
+         name='camera-vpn-url-statistics'
+    ),
 ]
