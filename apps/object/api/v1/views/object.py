@@ -857,7 +857,6 @@ class ConclutionExcelReportPageAPIView(APIView):
 
 class ApplicationResultView(APIView):
     permission_classes = [IsOperatorPermission]
-    model = CommissioningApplication
 
     @auto_schema(
         controller_map={200: ApplicationResultController},

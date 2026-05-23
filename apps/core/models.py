@@ -35,6 +35,7 @@ class Log(CreatedUpdatedAbstractModel):
         VACATION = "vacation", _("Vacation")
         BODY_CAMERA = "body_camera", _("Body_camera")
         FACILITY_CAMERA = "facility_camera", _("Facility_camera")
+        TABLET = "tablet", _("Tablet")
 
     class Method(models.TextChoices):
         GET = "get", _("GET")

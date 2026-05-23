@@ -23,6 +23,7 @@ class FacilityOperatorViolationShortSerializer(serializers.ModelSerializer):
             "name",
             "object_name",
             "region",
+            "task_id",
         )
 
 

@@ -13,6 +13,14 @@ from apps.authentication.api.v1.controllers.login import (
     InspektorStatisticsController,
     InspektorStatisticsController,
     UserMeDetailController,
+    UserRoleCountController,
+    UserRoleExcelController,
+    OperatorViolationsController,
+    OperatorViolationsExcelController,
+    InspectorFacilityController,
+    InspectorFacilityExcelController,
+    UserConclusionController,
+    UserConclusionExcelController
 )
 from apps.core.exceptions import ObjectNotFoundException
 from apps.core.permissions import IsHrPermission, IsOperatorPermission
@@ -164,3 +172,203 @@ class UserMeAPIView(APIViewObject):
     )
     def patch(self, *args, **kwargs) -> Response:
         return UserMeController(request=self.request).execute()
+
+
+class UserRoleCountView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: UserRoleCountController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="User information filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return UserRoleCountController(request=request).execute()
+
+
+class UserRoleExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: UserRoleExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="User information filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return UserRoleExcelController(request=request).execute()
+
+
+class OperatorViolationsView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: OperatorViolationsController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Operator violation count filter by region",
+                type=openapi.TYPE_INTEGER,
+
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Operator violation count filter by city",
+                type=openapi.TYPE_INTEGER,
+
+            )
+
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return OperatorViolationsController(request=request).execute()
+
+
+class OperatorViolationsExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: OperatorViolationsExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Operator violation count filter by region",
+                type=openapi.TYPE_INTEGER,
+
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Operator violation count filter by city",
+                type=openapi.TYPE_INTEGER,
+
+            )
+
+        ]
+    )
+    def get(self, request, *args, **kwargs):
+        return OperatorViolationsExcelController(request=request).execute()
+
+
+class InspectorFacilityView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: InspectorFacilityController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by city",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+
+    )
+    def get(self, request, *args, **kwargs):
+        return InspectorFacilityController(request=request).execute()
+
+
+class InspectorFacilityExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: InspectorFacilityExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by city",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+
+    )
+    def get(self, request, *args, **kwargs):
+        return InspectorFacilityExcelController(request=request).execute()
+
+
+class UserConclusionView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: UserConclusionController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by city",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+
+    )
+    def get(self, request, *args, **kwargs):
+        return UserConclusionController(request=request).execute()
+
+
+class UserConclusionExcelView(APIView):
+    permission_classes = [IsOperatorPermission]
+
+    @auto_schema(
+        controller_map={200: UserConclusionExcelController},
+        tags=["ReportPage"],
+        manual_parameters=[
+            openapi.Parameter(
+                name="region",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by region",
+                type=openapi.TYPE_INTEGER,
+            ),
+            openapi.Parameter(
+                name="city",
+                in_=openapi.IN_QUERY,
+                description="Facility filter by city",
+                type=openapi.TYPE_INTEGER,
+            )
+        ]
+
+    )
+    def get(self, request, *args, **kwargs):
+        return UserConclusionExcelController(request=request).execute()

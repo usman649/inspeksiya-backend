@@ -2,7 +2,6 @@ from urllib.request import Request
 
 from io import BytesIO
 from openpyxl import Workbook
-from django.http import HttpResponse
 
 from rest_framework import status
 
@@ -44,10 +43,9 @@ from apps.object.api.v1.serializers.object import (
     CommissioningApplicationListSerializer,
     CommissioningApplicationDetailSerializer,
     CustomerListSerializer,
-    FacilityCustomCreateUpdateSerializer,
     ConclutionReportPageSerializer,
-    FacilityCustomCreateUpdateSerializer, RegionSerializer, ApplicationStatusSerializer
-
+    FacilityCustomCreateUpdateSerializer,
+    ApplicationStatusSerializer,
 )
 from apps.object.api.v1.tasks import (
     send_telegram_notification,
@@ -68,7 +66,10 @@ from apps.violation.models import Violation
 from rest_framework.response import Response
 from django.db.models import Count, Sum, F, Q
 from django.db.models.functions import Coalesce
-from apps.core.exceptions import ConclutionEndedAtTimeException, ValidationError, ObjectNotFoundException
+from apps.core.exceptions import (
+    ConclutionEndedAtTimeException,
+    ValidationError,
+)
 from datetime import datetime
 import csv
 from io import StringIO
@@ -76,6 +77,8 @@ from django.http import HttpResponse
 from django.conf import settings
 import requests
 import logging
+from apps.core.utils import save_log, make_payload_values_for_update
+from apps.core.models import Log
 
 logger = logging.getLogger(__name__)
 
@@ -112,6 +115,16 @@ class ConclutionCreateListController(BaseCRUDController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.CONCLUSION,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            integration_name="Shaffof",
+            payload={"data": new},
+        )
+
         return self.get_response_object(
             context={"request": self.request},
             status_code=status.HTTP_201_CREATED,
@@ -135,6 +148,19 @@ class ConclutionShaffofFinishedController(BaseController):
 
         conclution.ended_at = datetime.now()
         conclution.save(update_fields=["ended_at"])
+        
+        payload = {
+            "id": conclution.id,
+            "values": [
+                {
+                    "field_name": "ended_at",
+                    "old": None,
+                    "new": str(conclution.ended_at)
+                }
+            ]
+        }
+        save_log(user=self.request.user.id, log_type=Log.LogType.CONCLUSION, action=Log.Action.UPDATE, method=Log.Method.PATCH, payload=payload)
+
         return self.get_response_object(context={"request": self.request})
 
 
@@ -152,6 +178,7 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         )
 
     def patch(self, *args, **kwargs):
+        old = self.serializer_class(self.conclution).data
         serializer = self.serializer_class(
             instance=self.conclution,
             data=self.request.data,
@@ -160,6 +187,16 @@ class ConclutionDetailUpdateController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.CONCLUSION,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            user=self.request.user.id,
+            payload={"values": make_payload_values_for_update(old=old, new=new)},
+        )
+
         return self.get_response_object(
             self.conclution, context={"request": self.request}
         )
@@ -1190,6 +1227,14 @@ class FacilityCustomerCreateController(BaseController):
         serializer = self.serializer_class(data=self.request.data)
         serializer.is_valid(raise_exception=True)
         facility = serializer.save()
+        save_log(
+            log_type=Log.LogType.FACILITY,
+            method=Log.Method.POST,
+            action=Log.Action.ADD,
+            user=self.request.user.id,
+            payload={"data": serializer.data},
+        )
+
         return self.get_response_object(
             facility,
             context={"request": self.request},
@@ -1206,6 +1251,8 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
 
     def patch(self, *args, **kwargs) -> Response:
         facility_obj = self.facility_obj
+        old = self.serializer_class(facility_obj).data
+
         serializer = self.serializer_class(
             instance=facility_obj,
             data=self.request.data,
@@ -1214,15 +1261,31 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+
+        new = serializer.data
+        save_log(
+            log_type=Log.LogType.FACILITY,
+            method=Log.Method.PATCH,
+            action=Log.Action.UPDATE,
+            user=self.request.user.id,
+            payload={
+                "id": facility_obj.id,
+                "values": make_payload_values_for_update(old, new),
+            },
+        )
+
         return self.get_response_object(facility_obj, context={"request": self.request})
 
     def delete(self, *args, **kwargs) -> Response:
         facility_obj = self.facility_obj
+        old = self.serializer_class(facility_obj).data
+
         is_shaffof = facility_obj.is_shaffof
         if is_shaffof:
             raise ValidationError(
                 message="Facility that is from shaffof can not be deleted"
             )
+
         if facility_obj.status in [
             Facility.FacilityStatusType.FINISHED,
             Facility.FacilityStatusType.CANCELLED,
@@ -1230,7 +1293,17 @@ class FacilityCustomUpdateDeleteController(BaseCRUDController):
             raise ValidationError(
                 message="Cannot delete facility with finished or cancelled status."
             )
+
         facility_obj.delete()
+
+        save_log(
+            log_type=Log.LogType.FACILITY,
+            method=Log.Method.DELETE,
+            action=Log.Action.DELETE,
+            user=self.request.user.id,
+            payload={"data": old},
+        )
+
         return self.get_response_object(
             context={"request": self.request}, status_code=status.HTTP_204_NO_CONTENT
         )
@@ -1354,50 +1427,58 @@ class ApplicationResultController(BaseController):
     response_serializer_class = ApplicationStatusSerializer
 
     def get_city_statistics(self, user, region_id):
-        if user.role not in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
             if str(region_id) != str(user.region_id):
                 return []
 
         queryset = City.objects.filter(region_id=region_id)
 
-        return queryset.annotate(
-            region_choices=F("region__region_choices"),
-            registration=Coalesce(
-                Count(
-                    "facilities_city",
-                    filter=Q(
-                        facilities_city__facility_application_type=
-                        Facility.FacilityApplicationType.REGISTRATION
+        return (
+            queryset.annotate(
+                region_choices=F("region__region_choices"),
+                registration=Coalesce(
+                    Count(
+                        "facilities_city",
+                        filter=Q(
+                            facilities_city__facility_application_type=(
+                                Facility.FacilityApplicationType.REGISTRATION
+                            )
+                        ),
                     ),
+                    0,
                 ),
-                0,
-            ),
-            re_registration=Coalesce(
-                Count(
-                    "facilities_city",
-                    filter=Q(
-                        facilities_city__facility_application_type=
-                        Facility.FacilityApplicationType.RE_REGISTRATION
+                re_registration=Coalesce(
+                    Count(
+                        "facilities_city",
+                        filter=Q(
+                            facilities_city__facility_application_type=(
+                                Facility.FacilityApplicationType.RE_REGISTRATION
+                            )
+                        ),
                     ),
+                    0,
                 ),
-                0,
-            ),
-            commissioning=Coalesce(
-                Count(
-                    "commissioning_application_city",
+                commissioning=Coalesce(
+                    Count(
+                        "commissioning_application_city",
+                    ),
+                    0,
                 ),
-                0,
-            ),
-        ).annotate(
-            total=F("registration") + F("re_registration") + F("commissioning")
-        ).values(
-            "name",
-            "region_choices",
-            "registration",
-            "re_registration",
-            "commissioning",
-            "total",
-
+            )
+            .annotate(
+                total=F("registration") + F("re_registration") + F("commissioning")
+            )
+            .values(
+                "name",
+                "region_choices",
+                "registration",
+                "re_registration",
+                "commissioning",
+                "total",
+            )
         )
 
     def get_region_statistics(self, user):
@@ -1406,580 +1487,172 @@ class ApplicationResultController(BaseController):
         else:
             queryset = Region.objects.filter(id=user.region_id)
 
-        return queryset.annotate(
-            registration=Coalesce(
-                Count(
-                    "facilities_region",
-                    filter=Q(
-                        facilities_region__facility_application_type=
-                        Facility.FacilityApplicationType.REGISTRATION
+        return (
+            queryset.annotate(
+                registration=Coalesce(
+                    Count(
+                        "facilities_region",
+                        filter=Q(
+                            facilities_region__facility_application_type=(
+                                Facility.FacilityApplicationType.REGISTRATION
+                            )
+                        ),
                     ),
+                    0,
                 ),
-                0,
-            ),
-            re_registration=Coalesce(
-                Count(
-                    "facilities_region",
-                    filter=Q(
-                        facilities_region__facility_application_type=
-                        Facility.FacilityApplicationType.RE_REGISTRATION
+                re_registration=Coalesce(
+                    Count(
+                        "facilities_region",
+                        filter=Q(
+                            facilities_region__facility_application_type=(
+                                Facility.FacilityApplicationType.RE_REGISTRATION
+                            )
+                        ),
                     ),
+                    0,
                 ),
-                0,
-            ),
-
-            commissioning=Coalesce(
-                Count(
-                    "commissioning_application_region",
-                ),
-                0,
-            ),
-        ).annotate(
-            total=F("registration") + F("re_registration") + F("commissioning")
-        ).values(
-            "name",
-            "region_choices",
-            "registration",
-            "re_registration",
-            "commissioning",
-            "total",
-
+                commissioning=Coalesce(Count("commissioning_application_region"), 0),
+            )
+            .annotate(
+                total=Coalesce(
+                    F("registration") + F("re_registration") + F("commissioning"), 0
+                )
+            )
+            .values(
+                "name",
+                "region_choices",
+                "registration",
+                "re_registration",
+                "commissioning",
+                "total",
+            )
         )
 
-    def get_application_region_result(self, user, region_id, application_type):
-        if user.role not in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
-            if str(region_id) != str(user.region_id):
-                return []
-
-        queryset = Region.objects.filter(id=region_id) if region_id else Region.objects.all()
+    def get_application_region_result(self, user, application_type):
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
+            return []
 
         if application_type == "commissioning":
-            return queryset.annotate(
-                new=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.NEW
-                        ),
-                    ),
-                    0,
-                ),
-                assign_object=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.ASSIGN_OBJECT,
 
-                        ),
-                    ),
-                    0,
-                ),
-                sent_to_organizations=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.SENT_TO_ORGANIZATION,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                at_inspector=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.AT_INSPECTOR,
-
-                        ),
-                    ),
-                    0,
-                ),
-                at_operator=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.AT_OPERATOR,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                boss_reviewing=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.BOSS_REVIEWING,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                permit_issued=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.PERMIT_ISSUED,
-
-                        ),
-                    ),
-                    0,
-                ),
-                sent_to_department=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.SENT_TO_DEPARTMENT,
-
-                        ),
-                    ),
-                    0,
-                ),
-                inspection_rejected=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.INSPECTION_REJECTED,
-
-                        ),
-                    ),
-                    0,
-                ),
-                organization_rejected=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.ORGANIZATION_REJECTED,
-
-                        ),
-                    ),
-                    0,
-                ),
-                canceled=Coalesce(
-                    Count(
-                        "commissioning_application_region",
-                        filter=Q(
-                            commissioning_application_region__status=
-                            CommissioningApplication.CommissioningApplicationStatus.CANCELED,
-
-                        ),
-                    ),
-                    0,
-                ),
-            ).annotate(
-                total=F("new") + F("assign_object") + F("sent_to_organizations") + F("at_inspector") + F(
-                    "at_operator")
-                          + F("boss_reviewing") + F("permit_issued") + F("sent_to_department") + F(
-                    "inspection_rejected") +
-                          F("organization_rejected") + F("canceled")
-
-            ).values(
-                "name",
-                "new",
-                "assign_object",
-                "sent_to_organizations",
-                "at_inspector",
-                "at_operator",
-                "boss_reviewing",
-                "permit_issued",
-                "sent_to_department",
-                "inspection_rejected",
-                "organization_rejected",
-                "canceled",
-                "total",
-
+            all_statuses = (
+                CommissioningApplication.CommissioningApplicationStatus.values
             )
 
-        elif application_type == "registration" or "re_registration":
-            return queryset.annotate(
-                new=Coalesce(
-                    Count(
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "commissioning_application_region",
+                    filter=Q(commissioning_application_region__status=status),
+                )
+                for status in all_statuses
+            }
+            return (
+                Region.objects.all()
+                .annotate(
+                    total=Count("commissioning_application_region"),
+                    **dynamic_annotations,
+                )
+                .values("name", "region_choices", "total", *dynamic_annotations.keys())
+            )
+
+        elif application_type in ["registration", "re_registration"]:
+            all_statuses = Facility.FacilityApplicationStatusType.values
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "facilities_region",
+                    filter=Q(
+                        facilities_region__application_status=status,
+                        facilities_region__facility_application_type=application_type,
+                    ),
+                )
+                for status in all_statuses
+            }
+            return (
+                Region.objects.all()
+                .annotate(
+                    total=Count(
                         "facilities_region",
                         filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.NEW,
-                            facilities_region__facility_application_type=application_type
-
+                            facilities_region__facility_application_type=(
+                                application_type
+                            )
                         ),
                     ),
-                    0,
-                ),
-                inspector=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.INSPECTOR,
-                            facilities_region__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-                register=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.REGISTER,
-                            facilities_region__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                accepted=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.ACCEPTED,
-                            facilities_region__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-                rejected=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.REJECTED,
-                            facilities_region__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                cancelled=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.CANCELLED,
-                            facilities_region__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                inspector_director=Coalesce(
-                    Count(
-                        "facilities_region",
-                        filter=Q(
-                            facilities_region__application_status=
-                            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
-                            facilities_region__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-            ).annotate(
-                total=F("new") + F("inspector") + F("register") + F("accepted") + F("rejected") + F("cancelled")
-                         + F("inspector_director")
-
-            ).values(
-                "name",
-                "new",
-                "inspector",
-                "register",
-                "accepted",
-                "rejected",
-                "cancelled",
-                "inspector_director",
-                "total",
+                    **dynamic_annotations,
+                )
+                .values("name", "region_choices", "total", *dynamic_annotations.keys())
             )
 
     def get_application_city_result(self, user, region_id, application_type):
-        if user.role not in [User.UserRoles.REPUBLIC_OPERATOR, User.UserRoles.SUPERADMIN]:
+        if user.role not in [
+            User.UserRoles.REPUBLIC_OPERATOR,
+            User.UserRoles.SUPERADMIN,
+        ]:
             if str(region_id) != str(user.region_id):
                 return []
 
         queryset = City.objects.filter(region_id=region_id)
 
         if application_type == "commissioning":
-            return queryset.annotate(
-                new=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.NEW
-                        ),
-                    ),
-                    0,
-                ),
-                assign_object=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.ASSIGN_OBJECT,
 
-                        ),
-                    ),
-                    0,
-                ),
-                sent_to_organizations=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.SENT_TO_ORGANIZATION,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                at_inspector=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.AT_INSPECTOR,
-
-                        ),
-                    ),
-                    0,
-                ),
-                at_operator=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.AT_OPERATOR,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                boss_reviewing=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.BOSS_REVIEWING,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                permit_issued=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.PERMIT_ISSUED,
-
-                        ),
-                    ),
-                    0,
-                ),
-                sent_to_department=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.SENT_TO_DEPARTMENT,
-
-                        ),
-                    ),
-                    0,
-                ),
-                inspection_rejected=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.INSPECTION_REJECTED,
-
-                        ),
-                    ),
-                    0,
-                ),
-                organization_rejected=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.ORGANIZATION_REJECTED,
-
-                        ),
-                    ),
-                    0,
-                ),
-                canceled=Coalesce(
-                    Count(
-                        "commissioning_application_city",
-                        filter=Q(
-                            commissioning_application_city__status=
-                            CommissioningApplication.CommissioningApplicationStatus.CANCELED,
-
-                        ),
-                    ),
-                    0,
-                ),
-
-            ).annotate(
-                total=F("new") + F("assign_object") + F("sent_to_organizations") + F("at_inspector") + F(
-                    "at_operator")
-                          + F("boss_reviewing") + F("permit_issued") + F("sent_to_department") + F(
-                    "inspection_rejected") +
-                          F("organization_rejected") + F("canceled")
-
-            ).values(
-                "name",
-                "new",
-                "assign_object",
-                "sent_to_organizations",
-                "at_inspector",
-                "at_operator",
-                "boss_reviewing",
-                "permit_issued",
-                "sent_to_department",
-                "inspection_rejected",
-                "organization_rejected",
-                "canceled",
-                "total",
-
+            all_statuses = (
+                CommissioningApplication.CommissioningApplicationStatus.values
             )
 
-        elif application_type == "registration" or "re_registration":
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "commissioning_application_city",
+                    filter=Q(commissioning_application_city__status=status),
+                )
+                for status in all_statuses
+            }
             return queryset.annotate(
-                new=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.NEW,
-                            facilities_city__facility_application_type=application_type
+                region_choices=F("region__region_choices"),
+                total=Count("commissioning_application_city"),
+                **dynamic_annotations,
+            ).values("name", "region_choices", "total", *dynamic_annotations.keys())
 
-                        ),
+        elif application_type in ["registration", "re_registration"]:
+            all_statuses = Facility.FacilityApplicationStatusType.values
+            dynamic_annotations = {
+                status.lower(): Count(
+                    "facilities_city",
+                    filter=Q(
+                        facilities_city__application_status=status,
+                        facilities_city__facility_application_type=application_type,
                     ),
-                    0,
-                ),
-                inspector=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.INSPECTOR,
-                            facilities_city__facility_application_type=application_type
-
-                        ),
+                )
+                for status in all_statuses
+            }
+            return queryset.annotate(
+                region_choices=F("region__region_choices"),
+                total=Count(
+                    "facilities_city",
+                    filter=Q(
+                        facilities_city__facility_application_type=application_type
                     ),
-                    0,
                 ),
-                register=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.REGISTER,
-                            facilities_city__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                accepted=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.ACCEPTED,
-                            facilities_city__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-                rejected=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.REJECTED,
-                            facilities_city__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                cancelled=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.CANCELLED,
-                            facilities_city__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-
-                inspector_director=Coalesce(
-                    Count(
-                        "facilities_city",
-                        filter=Q(
-                            facilities_city__application_status=
-                            Facility.FacilityApplicationStatusType.INSPECTOR_DIRECTOR,
-                            facilities_city__facility_application_type=application_type
-
-                        ),
-                    ),
-                    0,
-                ),
-            ).annotate(
-                total=F("new") + F("inspector") + F("register") + F("accepted") + F("rejected") + F("cancelled")
-                       + F("inspector_director")
-
-            ).values(
-                "name",
-                "new",
-                "inspector",
-                "register",
-                "accepted",
-                "rejected",
-                "cancelled",
-                "inspector_director",
-                "total",
-            )
+                **dynamic_annotations,
+            ).values("name", "region_choices", "total", *dynamic_annotations.keys())
+        else:
+            return []
 
     def get_queryset(self):
         user = self.request.user
         region_id = self.request.query_params.get("region")
         application_type = self.request.query_params.get("type")
 
-
         if application_type and region_id:
-            return self.get_application_city_result(user=user, region_id=region_id, application_type=application_type)
+            return self.get_application_city_result(
+                user=user, region_id=region_id, application_type=application_type
+            )
 
         if application_type:
-            return self.get_application_region_result(user=user, region_id=region_id, application_type=application_type)
+            return self.get_application_region_result(
+                user=user, application_type=application_type
+            )
 
         if region_id:
             return self.get_city_statistics(user=user, region_id=region_id)
@@ -1988,7 +1661,9 @@ class ApplicationResultController(BaseController):
 
     def _execute(self, *args, **kwargs):
         applications = self.get_queryset()
-        return self.get_response(applications, many=True, context={"request": self.request})
+        return self.get_response(
+            applications, many=True, context={"request": self.request}
+        )
 
 
 class ApplicationResultExcelController(ApplicationResultController):
@@ -1996,89 +1671,100 @@ class ApplicationResultExcelController(ApplicationResultController):
     def _execute(self, *args, **kwargs):
         data = self.get_queryset()
         application_type = self.request.query_params.get("type")
-        region_id = self.request.query_params.get("region")
 
         wb = Workbook()
         ws = wb.active
         ws.title = "Applications Report"
 
         if application_type == "commissioning":
-            ws.append([
-                "Name",
-                "New",
-                "Assign Object",
-                "Sent To Organization",
-                "At Inspector",
-                "At Operator",
-                "Boss Reviewing",
-                "Permit Issued",
-                "Sent To Department",
-                "Inspection Rejected",
-                "Organization Rejected",
-                "Canceled",
-                "Total",
-            ])
+            ws.append(
+                [
+                    "Name",
+                    "New",
+                    "Assign Object",
+                    "Sent To Organization",
+                    "At Inspector",
+                    "At Operator",
+                    "Boss Reviewing",
+                    "Permit Issued",
+                    "Sent To Department",
+                    "Inspection Rejected",
+                    "Organization Rejected",
+                    "Canceled",
+                    "Total",
+                ]
+            )
 
             for item in data:
-                ws.append([
-                    item.get("name", "-"),
-                    item.get("new", 0),
-                    item.get("assign_object", 0),
-                    item.get("sent_to_organizations", 0),
-                    item.get("at_inspector", 0),
-                    item.get("at_operator", 0),
-                    item.get("boss_reviewing", 0),
-                    item.get("permit_issued", 0),
-                    item.get("sent_to_department", 0),
-                    item.get("inspection_rejected", 0),
-                    item.get("organization_rejected", 0),
-                    item.get("canceled", 0),
-                    item.get("com_total", 0),
-                ])
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("new", 0),
+                        item.get("assign_object", 0),
+                        item.get("sent_to_organizations", 0),
+                        item.get("at_inspector", 0),
+                        item.get("at_operator", 0),
+                        item.get("boss_reviewing", 0),
+                        item.get("permit_issued", 0),
+                        item.get("sent_to_department", 0),
+                        item.get("inspection_rejected", 0),
+                        item.get("organization_rejected", 0),
+                        item.get("canceled", 0),
+                        item.get("com_total", 0),
+                    ]
+                )
 
         elif application_type in ["registration", "re_registration"]:
-            ws.append([
-                "Name",
-                "New",
-                "Inspector",
-                "Register",
-                "Accepted",
-                "Rejected",
-                "Cancelled",
-                "Inspector Director",
-                "Total",
-            ])
+            ws.append(
+                [
+                    "Name",
+                    "New",
+                    "Inspector",
+                    "Register",
+                    "Accepted",
+                    "Rejected",
+                    "Cancelled",
+                    "Inspector Director",
+                    "Total",
+                ]
+            )
 
             for item in data:
-                ws.append([
-                    item.get("name", "-"),
-                    item.get("new", 0),
-                    item.get("inspector", 0),
-                    item.get("register", 0),
-                    item.get("accepted", 0),
-                    item.get("rejected", 0),
-                    item.get("cancelled", 0),
-                    item.get("inspector_director", 0),
-                    item.get("re_total", 0),
-                ])
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("new", 0),
+                        item.get("inspector", 0),
+                        item.get("register", 0),
+                        item.get("accepted", 0),
+                        item.get("rejected", 0),
+                        item.get("cancelled", 0),
+                        item.get("inspector_director", 0),
+                        item.get("re_total", 0),
+                    ]
+                )
 
         else:
-            ws.append([
-                "Name",
-                "Registration",
-                "Re-registration",
-                "Commissioning",
-                "Total",
-            ])
+            ws.append(
+                [
+                    "Name",
+                    "Registration",
+                    "Re-registration",
+                    "Commissioning",
+                    "Total",
+                ]
+            )
 
             for item in data:
-                ws.append([
-                    item.get("name", "-"),
-                    item.get("registration", 0),
-                    item.get("re_registration", 0),
-                    item.get("commissioning", 0),
-                    item.get("total", 0),
-                ])
+                ws.append(
+                    [
+                        item.get("name", "-"),
+                        item.get("registration", 0),
+                        item.get("re_registration", 0),
+                        item.get("commissioning", 0),
+                        item.get("total", 0),
+                    ]
+                )
 
         output = BytesIO()
         wb.save(output)
@@ -2086,8 +1772,11 @@ class ApplicationResultExcelController(ApplicationResultController):
 
         response = HttpResponse(
             output.getvalue(),
-            content_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            content_type="application/vnd.openxmlformats-"
+            "officedocument.spreadsheetml.sheet",
         )
-        response["Content-Disposition"] = 'attachment; filename="applications_report.xlsx"'
+        response["Content-Disposition"] = (
+            'attachment; filename="applications_report.xlsx"'
+        )
 
         return response
